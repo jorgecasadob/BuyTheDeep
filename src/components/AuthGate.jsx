@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { apiFetch, getAuthClient } from '../lib/auth-client.js'
+import { apiFetch, getAuthClient, getAuthConfig } from '../lib/auth-client.js'
 import { authMessage, registrationFields, recoveryRedirect } from '../lib/account.js'
 import CountrySelect from './CountrySelect.jsx'
 
@@ -31,7 +31,7 @@ function Input({ label, id, type='text', ...props }) {
   )
 }
 
-export function AuthForm({ client, recovering=false, recoveryEmail='', onRecoveryDone, initialMode='login', initialNotice='', initialError='', onLoginComplete }) {
+export function AuthForm({ client, recovering=false, recoveryEmail='', onRecoveryDone, initialMode='login', registrationEnabled=true, initialNotice='', initialError='', onLoginComplete }) {
   const [mode,setMode] = useState(recovering?'reset':initialMode)
   const [form,setForm] = useState(emptyForm)
   const [showPassword,setShowPassword] = useState(false)
@@ -54,6 +54,7 @@ export function AuthForm({ client, recovering=false, recoveryEmail='', onRecover
     setBusy(true);setError('');setNotice('')
     try {
       if (isRegister) {
+        if (!registrationEnabled) { setError('Registration is closed for this preview.'); return }
         let fields
         try { fields = registrationFields(form) } catch (validation) { setError(validation.message); return }
         const { data,error: authError } = await client.auth.signUp({
@@ -91,7 +92,7 @@ export function AuthForm({ client, recovering=false, recoveryEmail='', onRecover
   }
 
   return <Shell>
-    {!isReset&&!isForgot&&<div className="mb-6 grid grid-cols-2 gap-1 rounded-lg border border-neutral-800 bg-neutral-950 p-1">
+    {registrationEnabled&&!isReset&&!isForgot&&<div className="mb-6 grid grid-cols-2 gap-1 rounded-lg border border-neutral-800 bg-neutral-950 p-1">
       {[['login','Sign in'],['register','Register']].map(([value,label])=><button type="button" disabled={busy} key={value} onClick={()=>switchMode(value)} aria-pressed={mode===value} className={`rounded-md px-3 py-2 text-sm font-semibold ${mode===value?'bg-neutral-800 text-white':'text-neutral-400 hover:text-white'}`}>{label}</button>)}
     </div>}
     <h2 className="mb-2 text-xl font-bold tracking-tight">{isRegister?'Create your account':isForgot?'Reset your password':isReset?'Choose a new password':'Welcome back'}</h2>
@@ -129,6 +130,7 @@ export function AuthForm({ client, recovering=false, recoveryEmail='', onRecover
 
 export default function AuthGate({ children }) {
   const [client,setClient] = useState(null)
+  const [registrationEnabled,setRegistrationEnabled] = useState(true)
   const [session,setSession] = useState(null)
   const [initializing,setInitializing] = useState(true)
   const [setupError,setSetupError] = useState('')
@@ -145,9 +147,10 @@ export default function AuthGate({ children }) {
   useEffect(()=>{
     let active=true
     let subscription
-    getAuthClient().then(supabase=>{
+    Promise.all([getAuthClient(),getAuthConfig()]).then(([supabase, config])=>{
       if(!active)return
       setClient(supabase)
+      setRegistrationEnabled(config.registrationEnabled !== false)
       subscription=supabase.auth.onAuthStateChange((event,nextSession)=>{
         if(!active)return
         const token=redirectRef.current.token
@@ -203,7 +206,7 @@ export default function AuthGate({ children }) {
   if(linkError&&session)return <Shell><h2 className="text-xl font-bold">Email link unavailable</h2><p role="alert" className="mt-3 text-sm text-neutral-400">{linkError}</p><button type="button" onClick={logout} className={'mt-5 '+actionClass}>Sign out and request a new link</button><button type="button" onClick={()=>setLinkError('')} className="mt-3 w-full text-center text-sm text-neutral-400">Continue to dashboard</button>{logoutError&&<p role="alert" className="mt-2 text-xs text-rose-300">{logoutError}</p>}</Shell>
   if(recoveryUpdated&&session)return <Shell><h2 className="text-xl font-bold text-emerald-400">Password updated</h2><p role="status" className="mt-3 text-sm text-neutral-300">Your new password is saved. Sign out and sign back in to verify it.</p><button type="button" onClick={logout} className={'mt-5 '+actionClass}>Return to sign in</button>{logoutError&&<p role="alert" className="mt-2 text-xs text-rose-300">{logoutError}</p>}</Shell>
   if(recovering&&session)return <AuthForm key="recover" client={client} recovering recoveryEmail={session.user.email} onRecoveryDone={()=>{setRecoveryUpdated(true);setLoginNotice('Password updated. Sign in with your new password.')}}/>
-  if(!session)return <AuthForm key="signin" client={client} initialError={linkError} initialNotice={loginNotice} onLoginComplete={()=>{setLoginNotice('');setLinkError('')}}/>
+  if(!session)return <AuthForm key="signin" client={client} registrationEnabled={registrationEnabled} initialError={linkError} initialNotice={loginNotice} onLoginComplete={()=>{setLoginNotice('');setLinkError('')}}/>
   if(account?.id!==userId)return <Shell><h2 className="text-xl font-bold">{accountError?'Unable to load your account':'Loading your account'}</h2><p role="status" className="mt-3 text-sm text-neutral-400">{accountError||'Verifying your session and profile…'}</p>{accountError&&<button type="button" onClick={()=>setAccountAttempt(n=>n+1)} className={'mt-5 '+actionClass}>Retry</button>}<button type="button" onClick={logout} className="mt-4 text-sm text-emerald-400">Sign out</button>{logoutError&&<p role="alert" className="mt-2 text-xs text-rose-300">{logoutError}</p>}</Shell>
   return children({account,onSignOut:logout,logoutError,onCountrySaved:countryCode=>setProfileState(previous=>previous?.account?{...previous,account:{...previous.account,countryCode}}:previous)})
 }

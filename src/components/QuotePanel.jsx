@@ -61,10 +61,10 @@ export default function QuotePanel({ quote }) {
       </dl>
       {quote.dataType === 'end-of-day' && <p className="text-sm text-amber-300">End-of-day price only. The quote endpoint is unavailable on your plan; the missing metrics have not been estimated.</p>}
       <div className="space-y-1 border-t border-neutral-800 pt-3 text-xs leading-relaxed text-neutral-400">
-        <p>Source: {quote.source} · {quote.dataType === 'quote' ? 'Provider quote' : 'End-of-day history'}{quote.cached ? ' · Cached' : ''}</p>
+        <p>Source: {quote.source} · {quote.simulated ? 'Fictional quote' : quote.dataType === 'quote' ? 'Provider quote' : 'End-of-day history'}{quote.cached ? ' · Cached' : ''}</p>
         <p>Market data as of: {marketTime}</p>
         <p>Retrieved: {new Date(quote.retrievedAt).toLocaleString()}</p>
-        <p className="text-neutral-500">Data may be delayed or incomplete depending on your plan. Currency is omitted when not established.</p>
+        <p className="text-neutral-500">{quote.simulated ? 'Synthetic prices and company metrics; not actual market data.' : 'Data may be delayed or incomplete depending on your plan. Currency is omitted when not established.'}</p>
       </div>
     </div>
   )

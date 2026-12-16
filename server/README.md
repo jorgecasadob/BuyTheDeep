@@ -27,9 +27,7 @@ missing keys, rate limits, access errors and malformed data without disclosing
 provider URLs or secrets. Market timestamps and retrieval times remain separate.
 
 Tests use synthetic fixtures to verify behaviour; a real quote requires your own
-valid FMP API key and network access. The server binds to loopback only. No
-authentication, persistence, full-market scan, production deployment, or public
-data licensing is implemented yet.
+valid FMP API key and network access. The development server binds to loopback only. See the security and deployment notes below.
 
 Docs: https://site.financialmodelingprep.com/developer/docs/quickstart
 
@@ -44,3 +42,11 @@ Docs: https://site.financialmodelingprep.com/developer/docs/quickstart
 ## v0.6 authentication
 
 All market endpoints now require a verified Supabase bearer token and the user's own valid profile. `GET /api/auth/config` is the only public API route and returns only the public project URL/publishable key (or configured: false). `GET /api/account` returns the authenticated user's profile. Configure `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` in the existing ignored server/.env; see docs/authentication.md and supabase/schema.sql. Authentication fails closed. Never use a secret or service-role key.
+
+
+## v0.7 hosted preview
+
+See [docs/deployment.md](../docs/deployment.md). The hosted server serves only
+the built frontend files, provides a public health check, restricts all market
+routes to the verified owner email, and uses synthetic examples exclusively.
+Local live data caches and request budgeting are unchanged.

@@ -148,7 +148,7 @@ export default function CompanyAnalysis({ report }) {
           <Stat label="Beta" data={value(profile.beta)}/>
           <Stat label="Daily history" data={`${metrics.historyCount} bars`} detail={metrics.lastDailyDate || 'No recent daily data'}/>
         </dl>
-        <p className="mt-3 text-xs leading-relaxed text-neutral-500">Financial Modeling Prep · Market timestamp: {quote.marketTimestamp ? new Date(quote.marketTimestamp).toLocaleString() : quote.marketDate || 'not supplied'} · Analysis generated {new Date(report.analysedAt).toLocaleString()}{report.cached ? ' · Cached' : ''}.</p>
+        <p className="mt-3 text-xs leading-relaxed text-neutral-500">{quote.source} · {quote.simulated ? 'Example date' : 'Market timestamp'}: {quote.marketTimestamp ? new Date(quote.marketTimestamp).toLocaleString() : quote.marketDate || 'not supplied'} · Analysis generated {new Date(report.analysedAt).toLocaleString()}{report.cached ? ' · Cached' : ''}.</p>
       </div>
       <PriceHistory key={quote.symbol} symbol={quote.symbol} currency={usd ? 'USD' : profile.currency || quote.currency}/>
       <div className="grid gap-5 lg:grid-cols-2">

@@ -11,11 +11,10 @@ the profile table. The initial prototype is for adults (ages 18–120) only.
 A self-reported age is not identity or age verification.
 
 The Express server checks a verified, email-confirmed Supabase session and its
-matching profile before **every** data API route. The sole anonymous endpoint
-returns the public Supabase URL and publishable key. Auth verification is cached
+matching profile before **every** data API route. The public auth-config endpoint returns only the public Supabase URL and publishable key, plus the hosted registration availability flag. Auth verification is cached
 in server memory for at most 30 seconds, never beyond JWT expiry. Profiles are
 protected with row-level security; users can read only their own profile and
-cannot directly write it. Local development remains loopback-only.
+can update only their own country after the v0.6.1 migration. Local development remains loopback-only.
 
 ## Connect a new Supabase project
 
@@ -68,8 +67,7 @@ cannot directly write it. Local development remains loopback-only.
 - Deploy both the React frontend and Express backend to an HTTPS host, with a
   same-origin API reverse proxy; localhost is not externally accessible.
 - Add a closed-beta access policy (e.g. email allowlist) before exposing public
-  signup or provider quota to the internet. This build does not enforce an
-  invitation list yet.
+  signup or provider quota to the internet. The v0.7 hosted preview enforces access by owner email. External invitation support remains pending.
 - Provide a privacy notice and account-deletion process; do not collect
   unnecessary personal information. Review the purpose and retention of age.
 - Agree the appropriate market-data display/redistribution rights with the
@@ -121,3 +119,5 @@ external beta, establish the applicable privacy notice, lawful basis, retention,
 and user-rights process. Any new data-use or sharing purpose requires a separate
 lawful-basis and compatibility assessment; prefer anonymised aggregate
 statistics over sharing individual records.
+
+For the owner-only hosted demonstration, follow [deployment.md](deployment.md). Do not enable external signups until the remaining beta requirements have been addressed.

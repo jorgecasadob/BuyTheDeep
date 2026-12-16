@@ -2,7 +2,7 @@ import { apiFetch } from '../lib/auth-client.js'
 import { useState } from 'react'
 import QuotePanel from './QuotePanel.jsx'
 
-export default function QuoteTest({ initialSymbol = 'AAPL', onQuote, onFailure, onAnalysis, onClearAnalysis }) {
+export default function QuoteTest({ initialSymbol = 'AAPL', demo=false, onQuote, onFailure, onAnalysis, onClearAnalysis }) {
   const [symbol, setSymbol] = useState(initialSymbol)
   const [quote, setQuote] = useState(null)
   const [error, setError] = useState('')
@@ -33,7 +33,7 @@ export default function QuoteTest({ initialSymbol = 'AAPL', onQuote, onFailure, 
       const message = err instanceof SyntaxError
         ? 'The Buy the Deep server returned an invalid response. Check that the backend is running.'
         : err.message === 'Failed to fetch'
-          ? 'Could not reach the Buy the Deep server. Restart the development server.'
+          ? 'Could not reach the Buy the Deep server. Please try again.'
           : err.message
       setError(message || 'Unable to retrieve quote.')
       onFailure()
@@ -67,7 +67,7 @@ export default function QuoteTest({ initialSymbol = 'AAPL', onQuote, onFailure, 
         </form>
         {error && <div role="alert" className="rounded-lg border border-rose-900 bg-rose-950/30 p-3 text-sm text-rose-200">{error}</div>}
         {quote && <QuotePanel quote={quote} />}
-        {!quote && !error && !busy && <p className="py-8 text-center text-sm text-neutral-400">Enter a US stock ticker to retrieve market data or examine company fundamentals.</p>}
+        {!quote && !error && !busy && <p className="py-8 text-center text-sm text-neutral-400">{demo ? 'Enter a fictional symbol from DEMO01 through DEMO24 to test the research tools.' : 'Enter a US stock ticker to retrieve market data or examine company fundamentals.'}</p>}
         {busy && <p role="status" className="py-8 text-center text-sm text-neutral-400">{mode === "analyse" ? "Retrieving daily history and financial statements…" : "Requesting market data…"}</p>}
       </div>
     </section>

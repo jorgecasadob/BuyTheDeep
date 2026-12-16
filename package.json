@@ -1,7 +1,7 @@
 {
   "name": "buy-app",
   "private": true,
-  "version": "0.6.1",
+  "version": "0.7.0",
   "type": "module",
   "scripts": {
     "dev": "concurrently --kill-others --names API,WEB \"npm:dev:server\" \"npm:dev:client\"",
@@ -10,7 +10,8 @@
     "preview": "vite preview",
     "dev:client": "vite",
     "dev:server": "node --env-file-if-exists=server/.env server/index.js",
-    "test": "node --test server/test/*.test.js"
+    "test": "node --test server/test/*.test.js",
+    "start": "node --env-file-if-exists=server/.env server/index.js --serve"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.120.1",

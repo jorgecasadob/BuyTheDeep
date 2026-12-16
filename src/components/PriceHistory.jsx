@@ -65,7 +65,7 @@ function HistoryLine({ data, currency }) {
       <div><dt className="text-neutral-500">Below highest close</dt><dd className="mt-1 font-semibold">{amount.format((1-latest.price/peak)*100)}%</dd></div>
       <div><dt className="text-neutral-500">Price change in range</dt><dd className={`mt-1 font-semibold ${change>=0?'text-emerald-300':'text-rose-300'}`}>{change>=0?'+':''}{amount.format(change)}%</dd></div>
     </dl>
-    <p className="mt-3 text-xs text-neutral-500">Available history: {dateLabel(data.from)} – {dateLabel(data.to)} · {points.length.toLocaleString()} closing prices · FMP. No prices are extrapolated; history may be limited by listing date or plan.</p>
+    <p className="mt-3 text-xs text-neutral-500">Available history: {dateLabel(data.from)} – {dateLabel(data.to)} · {points.length.toLocaleString()} closing prices · {data.source}. {data.simulated ? 'Fictional price series for demonstration only.' : 'No prices are extrapolated; history may be limited by listing date or plan.'}</p>
   </div>
 }
 

@@ -61,8 +61,14 @@ npm test
 npm run build
 ```
 
-The Vite production output does not include the backend. Deployment and
-production reverse-proxy configuration are future milestones.
+## Hosted preview (v0.7.0)
+
+`npm start` serves the built Vite frontend and Express API on the same origin.
+It requires the existing Supabase public configuration and
+`BETA_OWNER_EMAIL`. The hosted preview is restricted to that verified account,
+uses only clearly labeled fictional data, and never invokes the FMP API.
+See [docs/deployment.md](docs/deployment.md) for the free Render setup and
+remaining external-beta requirements.
 
 ## Structure
 

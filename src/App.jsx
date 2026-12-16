@@ -15,11 +15,12 @@ const criteria = [
 ]
 
 export default function App({ account, onSignOut, logoutError, onCountrySaved }) {
+  const demo = account?.dataMode === 'demo'
   const [results, setResults] = useState({})
   const [status, setStatus] = useState('Unverified')
   const [lastUpdated, setLastUpdated] = useState(null)
   const [activeTab, setActiveTab] = useState('scanner')
-  const [selectedTicker, setSelectedTicker] = useState('AAPL')
+  const [selectedTicker, setSelectedTicker] = useState(demo ? 'DEMO01' : 'AAPL')
   const [report, setReport] = useState(null)
   const onScannerConnection = useCallback(()=>setStatus('Connected'),[])
   function viewReport(analysis) {
@@ -44,7 +45,7 @@ export default function App({ account, onSignOut, logoutError, onCountrySaved })
           <div className="flex items-center gap-4">
             <div className={`hidden items-center gap-2 text-xs sm:flex ${status === "Connected" ? "text-emerald-400" : "text-amber-300"}`} role="status">
               <span className="size-2 rounded-full bg-current" aria-hidden="true" />
-              {status === "Connected" ? "Provider connected" : status === "Error" ? "Request failed" : "Provider unverified"}
+              {demo ? "Demo preview" : status === "Connected" ? "Provider connected" : status === "Error" ? "Request failed" : "Provider unverified"}
             </div>
             {account && <details className="relative">
               <summary className="cursor-pointer rounded-lg border border-neutral-700 px-3 py-2 text-xs font-semibold text-neutral-300 hover:bg-neutral-800">@{account.username}</summary>
@@ -59,14 +60,15 @@ export default function App({ account, onSignOut, logoutError, onCountrySaved })
         </div>
       </header>
       <main className="mx-auto max-w-6xl px-5 py-9 sm:px-8 sm:py-12">
+        {demo && <div role="note" className="mb-6 rounded-xl border border-amber-700/60 bg-amber-950/30 px-4 py-3 text-sm text-amber-200"><strong>Owner-only demonstration.</strong> All companies, prices and financials are fictional. Live market data is disabled; do not use these examples for trading.</div>}
         <section aria-labelledby="scanner-title">
           <h1 id="scanner-title" className="text-3xl font-semibold tracking-tight sm:text-4xl">{activeTab === 'scanner' ? 'Opportunity scanner' : 'Company research'}</h1>
-          <p className="mt-2 text-sm text-neutral-400">US equities · Provisional research</p>
+          <p className="mt-2 text-sm text-neutral-400">{demo ? 'Fictional equities · Demonstration' : 'US equities · Provisional research'}</p>
           <nav aria-label="Buy the Deep sections" className="mt-5 flex gap-2 border-b border-neutral-800">
             {[['scanner','Scanner'],['research','Company research']].map(([tab,label]) => <button key={tab} type="button" aria-current={activeTab===tab?'page':undefined} onClick={()=>setActiveTab(tab)} className={`border-b-2 px-4 py-2.5 text-sm font-semibold ${activeTab===tab?'border-emerald-400 text-emerald-400':'border-transparent text-neutral-400 hover:text-neutral-100'}`}>{label}</button>)}
           </nav>
           <div hidden={activeTab !== 'scanner'}>
-            <OpportunityScanner onViewReport={viewReport} onConnection={onScannerConnection}/>
+            <OpportunityScanner demo={demo} onViewReport={viewReport} onConnection={onScannerConnection}/>
           </div>
           <div hidden={activeTab !== 'research'}>
           <dl className="mt-7 grid grid-cols-1 gap-3 sm:grid-cols-3">
@@ -75,7 +77,7 @@ export default function App({ account, onSignOut, logoutError, onCountrySaved })
             <Metric label="Last retrieved" value={lastUpdated ? new Date(lastUpdated).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "—"} note={lastUpdated ? "Provider response" : "No market snapshot"} />
           </dl>
           <div className="mt-6 grid gap-5 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
-            <QuoteTest key={selectedTicker} initialSymbol={selectedTicker} onQuote={onQuote} onFailure={() => setStatus("Error")} onAnalysis={setReport} onClearAnalysis={() => setReport(null)} />
+            <QuoteTest demo={demo} key={selectedTicker} initialSymbol={selectedTicker} onQuote={onQuote} onFailure={() => setStatus("Error")} onAnalysis={setReport} onClearAnalysis={() => setReport(null)} />
             <section aria-labelledby="criteria-title" className="rounded-xl border border-neutral-800 bg-[#101112]">
               <div className="border-b border-neutral-800 px-5 py-4">
                 <h2 id="criteria-title" className="font-semibold">Strategy criteria</h2>

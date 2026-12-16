@@ -1,18 +1,24 @@
 import { createClient } from '@supabase/supabase-js'
 
-let clientPromise
+let clientPromise, configPromise
+
+export function getAuthConfig() {
+  if (!configPromise) configPromise = (async () => {
+    const response = await fetch('/api/auth/config', { cache: 'no-store' })
+    if (!response.ok) throw new Error('Authentication server unavailable. Check that the app server is running.')
+    const config = await response.json()
+    if (!config.configured) throw new Error('Supabase has not been configured on the server yet.')
+    if (!config.url || !config.publishableKey?.startsWith('sb_publishable_')) throw new Error('Invalid public authentication configuration.')
+    return config
+  })().catch(error => { configPromise = undefined; throw error })
+  return configPromise
+}
+
 export function getAuthClient() {
   if (!clientPromise) {
-    clientPromise = (async () => {
-      const response = await fetch('/api/auth/config', { cache: 'no-store' })
-      if (!response.ok) throw new Error('Authentication server unavailable. Check that the development server is running.')
-      const config = await response.json()
-      if (!config.configured) throw new Error('Supabase has not been configured on the server yet.')
-      if (!config.url || !config.publishableKey?.startsWith('sb_publishable_')) throw new Error('Invalid public authentication configuration.')
-      return createClient(config.url, config.publishableKey, {
-        auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true },
-      })
-    })().catch(error => { clientPromise = undefined; throw error })
+    clientPromise = getAuthConfig().then(config => createClient(config.url, config.publishableKey, {
+      auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true },
+    })).catch(error => { clientPromise = undefined; configPromise = undefined; throw error })
   }
   return clientPromise
 }
