@@ -4,16 +4,17 @@ import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { createApp } from '../app.js'
 import { createSupabaseAuth } from './auth.js'
+import { readBetaPrivacy } from './beta.js'
 
 const defaultDist = fileURLToPath(new URL('../../dist/', import.meta.url))
 
-export function createHostedApp({ auth = createSupabaseAuth(), ownerEmail = process.env.BETA_OWNER_EMAIL || '', ownerId = process.env.BETA_OWNER_ID || '', dist = defaultDist } = {}) {
+export function createHostedApp({ auth = createSupabaseAuth(), ownerEmail = process.env.BETA_OWNER_EMAIL || '', ownerId = process.env.BETA_OWNER_ID || '', betaMode = process.env.BETA_ACCESS_MODE || 'owner', privacy = { ...readBetaPrivacy(), reviewed: process.env.BETA_PRIVACY_REVIEWED === 'true' }, dist = defaultDist } = {}) {
   const index = resolve(dist, 'index.html')
   if (!existsSync(index)) throw new Error('Missing production build. Run npm run build first.')
   const app = express()
   app.disable('x-powered-by')
   // Only serve the built frontend. Never expose the source tree or .env file.
-  const api = createApp({ auth, demo: true, ownerEmail, ownerId })
+  const api = createApp({ auth, demo: true, ownerEmail, ownerId, betaMode, privacy })
   const supabase = new URL(auth.publicConfig.url).origin
   app.use((_req, res, next) => {
     res.set({

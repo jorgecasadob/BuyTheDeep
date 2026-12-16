@@ -79,3 +79,8 @@ References:
 ## v0.7.2 upgrade
 
 Apply the [new migration](risk-disclosure-and-account.md) before pushing this release. Optionally add BETA_OWNER_ID to the Render environment using the verified owner's Supabase account UUID. The UUID takes precedence over the existing BETA_OWNER_EMAIL and permits confirmed email changes without locking the owner out. No live market data or external beta access is enabled.
+
+## v0.8.0 private beta extension
+
+Use [the private beta guide](private-beta.md) to prepare invited access. The
+existing owner-only, synthetic-data deployment remains the default.

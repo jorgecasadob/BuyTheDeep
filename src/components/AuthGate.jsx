@@ -1,4 +1,5 @@
 import Brand from './Brand.jsx'
+import BetaPrivacy from './BetaPrivacy.jsx'
 import { useEffect, useRef, useState } from 'react'
 import { apiFetch, getAuthClient, getAuthConfig } from '../lib/auth-client.js'
 import { authMessage, registrationFields, recoveryRedirect } from '../lib/account.js'
@@ -34,7 +35,7 @@ function Input({ label, id, type='text', ...props }) {
   )
 }
 
-export function AuthForm({ client, recovering=false, recoveryEmail='', onRecoveryDone, initialMode='login', registrationEnabled=true, initialNotice='', initialError='', onLoginComplete }) {
+export function AuthForm({ client, recovering=false, recoveryEmail='', onRecoveryDone, initialMode='login', registrationEnabled=true, initialNotice='', initialError='', onLoginComplete, betaMode, privacy }) {
   const [mode,setMode] = useState(recovering?'reset':initialMode)
   const [form,setForm] = useState(emptyForm)
   const [showPassword,setShowPassword] = useState(false)
@@ -90,7 +91,7 @@ export function AuthForm({ client, recovering=false, recoveryEmail='', onRecover
         onLoginComplete?.()
       }
     } catch (err) {
-      setError(authMessage(err,activeMode))
+      setError(authMessage(err,activeMode,betaMode==='invited'))
     } finally { setBusy(false) }
   }
 
@@ -99,7 +100,8 @@ export function AuthForm({ client, recovering=false, recoveryEmail='', onRecover
       {[['login','Sign in'],['register','Register']].map(([value,label])=><button type="button" disabled={busy} key={value} onClick={()=>switchMode(value)} aria-pressed={mode===value} className="glass-segment min-h-11 px-3 py-2 text-sm font-semibold text-neutral-300">{label}</button>)}
     </div>}
     <h2 className="mb-2 text-xl font-bold tracking-tight">{isRegister?'Create your account':isForgot?'Reset your password':isReset?'Choose a new password':'Welcome back'}</h2>
-    <p className="mb-5 text-sm text-neutral-400">{isRegister?'Join the private beta. You must be 18 or older.':isForgot?'Enter the email address associated with your account.':isReset?'Use a strong, unique password.':'Sign in to your research dashboard.'}</p>
+    <p className="mb-5 text-sm text-neutral-400">{isRegister?(betaMode==='invited'?'Use the exact email address you were invited with. You must be 18 or older.':'Join the private beta. You must be 18 or older.'):isForgot?'Enter the email address associated with your account.':isReset?'Use a strong, unique password.':'Sign in to your research dashboard.'}</p>
+    {privacy&&<div className="mb-4"><BetaPrivacy privacy={privacy}/></div>}
     <form onSubmit={submit} className="space-y-4">
       {isRegister&&<>
         <div className="grid grid-cols-2 gap-3">
@@ -135,7 +137,8 @@ export function AuthForm({ client, recovering=false, recoveryEmail='', onRecover
 
 export default function AuthGate({ children }) {
   const [client,setClient] = useState(null)
-  const [registrationEnabled,setRegistrationEnabled] = useState(true)
+  const [registrationEnabled,setRegistrationEnabled] = useState(false)
+  const [betaConfig,setBetaConfig] = useState(null)
   const [session,setSession] = useState(null)
   const [initializing,setInitializing] = useState(true)
   const [setupError,setSetupError] = useState('')
@@ -156,6 +159,7 @@ export default function AuthGate({ children }) {
       if(!active)return
       setClient(supabase)
       setRegistrationEnabled(config.registrationEnabled !== false)
+      setBetaConfig({ betaMode: config.betaMode, privacy: config.privacy })
       subscription=supabase.auth.onAuthStateChange((event,nextSession)=>{
         if(!active)return
         const token=redirectRef.current.token
@@ -222,9 +226,9 @@ export default function AuthGate({ children }) {
   if(setupError)return <Shell><h2 className="text-xl font-bold">Account setup required</h2><p role="alert" className="mt-3 text-sm text-neutral-400">{setupError}</p><p className="mt-3 text-sm text-neutral-400">Create a Supabase project and configure the public project URL and publishable key in <code>server/.env</code>.</p><button onClick={()=>{setInitializing(true);setSetupError('');setSetupAttempt(n=>n+1)}} type="button" className={'mt-5 '+actionClass}>Retry connection</button></Shell>
   if(linkError&&session)return <Shell><h2 className="text-xl font-bold">Email link unavailable</h2><p role="alert" className="mt-3 text-sm text-neutral-400">{linkError}</p><button type="button" onClick={logout} className={'mt-5 '+actionClass}>Sign out and request a new link</button><button type="button" onClick={()=>setLinkError('')} className="mt-3 w-full text-center text-sm text-neutral-400">Continue to dashboard</button>{logoutError&&<p role="alert" className="mt-2 text-xs text-rose-300">{logoutError}</p>}</Shell>
   if(recoveryUpdated&&session)return <Shell><h2 className="text-xl font-bold text-brand-emerald-soft">Password updated</h2><p role="status" className="mt-3 text-sm text-neutral-300">Your new password is saved. Sign out and sign back in to verify it.</p><button type="button" onClick={logout} className={'mt-5 '+actionClass}>Return to sign in</button>{logoutError&&<p role="alert" className="mt-2 text-xs text-rose-300">{logoutError}</p>}</Shell>
-  if(recovering&&session)return <AuthForm key="recover" client={client} recovering recoveryEmail={session.user.email} onRecoveryDone={()=>{setRecoveryUpdated(true);setLoginNotice('Password updated. Sign in with your new password.')}}/>
-  if(!session)return <AuthForm key="signin" client={client} registrationEnabled={registrationEnabled} initialError={linkError} initialNotice={loginNotice} onLoginComplete={()=>{setLoginNotice('');setLinkError('')}}/>
+  if(recovering&&session)return <AuthForm key="recover" client={client} betaMode={betaConfig?.betaMode} privacy={betaConfig?.privacy} recovering recoveryEmail={session.user.email} onRecoveryDone={()=>{setRecoveryUpdated(true);setLoginNotice('Password updated. Sign in with your new password.')}}/>
+  if(!session)return <AuthForm key="signin" client={client} betaMode={betaConfig?.betaMode} privacy={betaConfig?.privacy} registrationEnabled={registrationEnabled} initialError={linkError} initialNotice={loginNotice} onLoginComplete={()=>{setLoginNotice('');setLinkError('')}}/>
   if(account?.id!==userId)return <Shell><h2 className="text-xl font-bold">{accountError?'Unable to load your account':'Loading your account'}</h2><p role="status" className="mt-3 text-sm text-neutral-400">{accountError||'Verifying your session and profile…'}</p>{accountError&&<button type="button" onClick={()=>setAccountAttempt(n=>n+1)} className={'mt-5 '+actionClass}>Retry</button>}<button type="button" onClick={logout} className="mt-4 text-sm text-brand-emerald-soft">Sign out</button>{logoutError&&<p role="alert" className="mt-2 text-xs text-rose-300">{logoutError}</p>}</Shell>
-  if(!hasAcceptedRiskDisclosure(account.riskDisclosure))return <Shell wide><RiskDisclosureGate key={userId} account={account} onAccept={acceptRiskDisclosure} onDecline={logout} logoutError={logoutError}/></Shell>
-  return children({account,onSignOut:logout,logoutError,onProfileSaved:profile=>setProfileState(previous=>previous?.userId===userId&&previous.account?{...previous,account:{...previous.account,...profile}}:previous)})
+  if(!hasAcceptedRiskDisclosure(account.riskDisclosure))return <Shell wide><RiskDisclosureGate key={userId} account={account} onAccept={acceptRiskDisclosure} onDecline={logout} logoutError={logoutError}/><div className="mt-4"><BetaPrivacy privacy={betaConfig?.privacy}/></div></Shell>
+  return children({account,privacy:betaConfig?.privacy,onSignOut:logout,logoutError,onProfileSaved:profile=>setProfileState(previous=>previous?.userId===userId&&previous.account?{...previous,account:{...previous.account,...profile}}:previous)})
 }

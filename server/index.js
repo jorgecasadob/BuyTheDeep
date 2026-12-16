@@ -20,5 +20,5 @@ if (hosted) {
 }
 app.listen(port, host, () => {
   console.log(`BUY THE DEEP server listening at http://${host}:${port}`)
-  console.log(hosted ? 'Owner-only synthetic demo. Live market data disabled.' : process.env.FMP_API_KEY?.trim() ? 'FMP key configured; awaiting first quote request.' : 'FMP key missing; see server/.env.example.')
+  console.log(hosted ? (process.env.BETA_ACCESS_MODE === 'invited' ? 'Invite-only synthetic beta. Live market data disabled.' : 'Owner-only synthetic demo. Live market data disabled.') : process.env.FMP_API_KEY?.trim() ? 'FMP key configured; awaiting first quote request.' : 'FMP key missing; see server/.env.example.')
 })

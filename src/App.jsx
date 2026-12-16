@@ -1,4 +1,5 @@
 import Brand from './components/Brand.jsx'
+import BetaPrivacy from './components/BetaPrivacy.jsx'
 import { RiskDisclosureLink } from './components/RiskDisclosure.jsx'
 import { lazy, Suspense, useCallback, useState } from 'react'
 import OpportunityScanner from './components/OpportunityScanner.jsx'
@@ -18,7 +19,7 @@ const criteria = [
   ['Volatility', 'Price movement and risk'],
 ]
 
-export default function App({ account, onSignOut, logoutError, onProfileSaved }) {
+export default function App({ account, privacy, onSignOut, logoutError, onProfileSaved }) {
   const demo = account?.dataMode === 'demo'
   const [results, setResults] = useState({})
   const [status, setStatus] = useState('Unverified')
@@ -70,7 +71,7 @@ export default function App({ account, onSignOut, logoutError, onProfileSaved })
         </div>
       </header>
       <main className="mx-auto max-w-6xl px-5 py-9 sm:px-8 sm:py-12">
-        {demo && <div role="note" className="mb-6 rounded-xl border border-amber-700/60 bg-amber-950/30 px-4 py-3 text-sm text-amber-200"><strong>Owner-only demonstration.</strong> All companies, prices and financials are fictional. Live market data is disabled; do not use these examples for trading.</div>}
+        {demo && <div role="note" className="mb-6 rounded-xl border border-amber-700/60 bg-amber-950/30 px-4 py-3 text-sm text-amber-200"><strong>{account.betaMode==='invited'?'Private beta — fictional data.':'Owner-only demonstration.'}</strong> All companies, prices and financials are fictional. Live market data is disabled; do not use these examples for trading.</div>}
         <section aria-labelledby="scanner-title">
           <h1 id="scanner-title" className="text-3xl font-semibold tracking-tight sm:text-4xl">{activeTab === 'scanner' ? 'Opportunity scanner' : activeTab === 'research' ? 'Company research' : activeTab==='log' ? 'Trading log' : 'Account settings'}</h1>
           <p className="mt-2 text-sm text-neutral-400">{activeTab==='account' ? 'Manage your personal information and email' : activeTab==='log' ? 'Your investment decisions and reported outcomes' : demo ? 'Fictional equities · Demonstration' : 'US equities · Provisional research'}</p>
@@ -108,7 +109,7 @@ export default function App({ account, onSignOut, logoutError, onProfileSaved })
           {activeTab==='account'&&<Suspense fallback={<p role="status" className="mt-6 text-sm text-neutral-400">Loading account settings…</p>}><AccountSettings key={account.id} account={account} onProfileSaved={onProfileSaved}/></Suspense>}
           {activeTab==='log'&&<Suspense fallback={<p role="status" className="mt-6 text-sm text-neutral-400">Loading Trading Log…</p>}><TradingLog account={account} demo={demo} draft={logDraft} onClearDraft={()=>setLogDraft(null)}/></Suspense>}
         </section>
-        <footer className="mt-9 space-y-3 border-t border-brand-line pt-4 text-xs leading-relaxed text-neutral-400"><p>Capital at risk · Research only, not personalised investment advice · No guaranteed returns.</p><RiskDisclosureLink acceptedAt={account.riskDisclosure.acceptedAt}/></footer>
+        <footer className="mt-9 space-y-3 border-t border-brand-line pt-4 text-xs leading-relaxed text-neutral-400"><p>Capital at risk · Research only, not personalised investment advice · No guaranteed returns.</p><RiskDisclosureLink acceptedAt={account.riskDisclosure.acceptedAt}/><BetaPrivacy privacy={privacy}/>{privacy&&<a href={'mailto:'+privacy.contact+'?subject=Buy%20the%20Deep%20beta%20feedback'} className="inline-flex min-h-11 items-center glass-secondary px-4 font-semibold text-brand-emerald-soft">Send beta feedback</a>}</footer>
       </main>
     </div>
   )

@@ -157,3 +157,13 @@ The local, optimised PNG assets are in `public/` (512px app mark, 64px favicon,
 180px Apple touch icon). The icon is also ready for future mobile/PWA work;
 this release does not itself add PWA installation or offline functionality.
 Only branding changed. No database or environment migration is required.
+
+### v0.8.0 — private invited mobile beta
+
+The hosted app remains owner-only by default and always uses fictional market
+data. The optional invited mode includes database-enforced email invitations,
+per-request member checks, a draft beta privacy notice with configured contact
+details, feedback and mobile Home Screen assets. No real market data, payments
+or public registration are enabled. See [the private beta checklist](docs/private-beta.md)
+for migration, SMTP, privacy review, guided activation and phone testing. Do
+not share the beta link with testers until all prerequisites are satisfied.

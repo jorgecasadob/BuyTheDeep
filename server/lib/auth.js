@@ -85,6 +85,27 @@ export function createSupabaseAuth({
 
   return {
     publicConfig: config ? { configured: true, url: config.url, publishableKey: config.key } : { configured: false },
+    async betaSignupReady() {
+      if (!config) return false
+      try {
+        const client = clientFactory(config.url, config.key, {
+          auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+        })
+        const result = await client.rpc('buy_beta_signup_ready')
+        return !result.error && result.data === true
+      } catch { return false }
+    },
+    async isBetaMember(header) {
+      // Called only after verify() validates the token and user's profile.
+      // No client-provided email or ID; the SQL function uses auth.uid().
+      try {
+        const result = await scopedClient(header.slice(7)).rpc('buy_beta_has_access')
+        if (result.error || typeof result.data !== 'boolean') throw new Error('Invitation check unavailable')
+        return result.data === true
+      } catch {
+        throw new AuthError(503, 'BETA_ACCESS_UNAVAILABLE', 'Beta access could not be verified. Please try again later.')
+      }
+    },
     // Called only after verified identity, owner access and current-version
     // acknowledgement were checked by the API. RLS and column grants also
     // prevent assigning other users' IDs or timestamps.

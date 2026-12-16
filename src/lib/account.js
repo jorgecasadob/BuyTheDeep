@@ -30,7 +30,7 @@ export function registrationFields(form) {
   return { email, password, metadata: { ...metadata, ...(sex ? { sex } : {}) } }
 }
 
-export function authMessage(error, mode) {
+export function authMessage(error, mode, invited=false) {
   const code = error?.code
   if (['invalid_credentials','user_not_found'].includes(code)) return 'Email or password is incorrect.'
   if (code === 'email_not_confirmed') return 'Confirm your email using the link in your inbox, then sign in.'
@@ -38,8 +38,10 @@ export function authMessage(error, mode) {
   if (['otp_expired','flow_state_expired','flow_state_not_found'].includes(code)) return 'This email link is expired or has already been used. Request a new link.'
   if (code === 'same_password') return 'Choose a password different from your current password.'
   if (code === 'email_address_not_authorized') return 'Email delivery is restricted until the beta email service is configured.'
-  if (error?.status === 429 || ['over_email_send_rate_limit','over_request_rate_limit'].includes(code)) return 'Email or authentication rate limit reached. Wait before trying again (the default email service allows two messages per hour).'
-  if (mode === 'register') return 'Unable to create the account. Check your details or try a different username.'
+  if (error?.status === 429 || ['over_email_send_rate_limit','over_request_rate_limit'].includes(code)) return 'Email or authentication rate limit reached. Wait before trying again.'
+  if (mode === 'register') return invited
+    ? 'Unable to create the account. Check that you used the invited email address and a unique username, or contact the beta organiser.'
+    : 'Unable to create the account. Check your details or try a different username.'
   if (mode === 'forgot') return 'Unable to request a reset email. Please try again later.'
   if (mode === 'reset') return 'Unable to update the password. Request a new reset link and try again.'
   return 'Unable to sign in. Check your connection and credentials.'

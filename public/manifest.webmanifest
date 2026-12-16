@@ -1,0 +1,15 @@
+{
+  "id": "/",
+  "name": "Buy the Deep",
+  "short_name": "BuyTheDeep",
+  "description": "Private stock research and practice journal",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#080808",
+  "theme_color": "#080808",
+  "icons": [
+    { "src": "/buy-the-deep-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/buy-the-deep-icon.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ]
+}
