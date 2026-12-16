@@ -35,4 +35,4 @@ liquidity. Thresholds should be confirmed with George and validated on history.
 
 FMP is the initial provider candidate. Verify endpoint access, completeness,
 latency, freshness, and licensing before choosing a plan. Provider keys belong
-on the server, not in the React bundle. Live data is not connected in M1.
+on the server, not in the React bundle. M2 includes a server-side single-ticker connection test. A real request with a personal FMP key is still required to confirm provider access; fixture tests are not live market data.

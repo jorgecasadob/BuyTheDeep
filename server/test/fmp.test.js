@@ -1,0 +1,100 @@
+import { describe, it } from 'node:test'
+import assert from 'node:assert/strict'
+import { createFmpClient, normaliseQuote, parseSymbol } from '../lib/fmp.js'
+import { createApp } from '../app.js'
+
+const sample = { symbol: 'AAPL', name: 'Test fixture', exchange: 'NASDAQ', price: 100, yearHigh: 125, yearLow: 80, changePercentage: -1, marketCap: 1e12, timestamp: 1700000000, volume: 100 }
+const json = (body, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
+
+describe('FMP client', () => {
+  it('validates symbols', () => {
+    assert.equal(parseSymbol(' nvda '), 'NVDA')
+    assert.throws(() => parseSymbol('../token'), { code: 'INVALID_SYMBOL' })
+    assert.throws(() => parseSymbol(['AAPL', 'NVDA']), { code: 'INVALID_SYMBOL' })
+  })
+
+  it('normalises provider quote and calculates 52-week distances', () => {
+    const quote = normaliseQuote([sample], 'AAPL', '2026-01-01T00:00:00.000Z')
+    assert.equal(quote.price, 100)
+    assert.ok(Math.abs(quote.fromHighPct + 20) < 1e-10)
+    assert.ok(Math.abs(quote.fromLowPct - 25) < 1e-10)
+    assert.equal(quote.currency, 'USD')
+    assert.equal(quote.marketTimestamp, '2023-11-14T22:13:20.000Z')
+    assert.equal(normaliseQuote([{ ...sample, yearHigh: null }], 'AAPL', '').fromHighPct, null)
+  })
+
+  it('does not make a request if the key is missing', async () => {
+    const client = createFmpClient({ fetchImpl: async () => assert.fail('Unexpected outbound request') })
+    await assert.rejects(client.quote('AAPL'), { code: 'NOT_CONFIGURED' })
+  })
+
+  it('uses the fixed documented endpoint and caches successful results', async () => {
+    let calls = 0
+    const client = createFmpClient({ apiKey: 'fixture-key', fetchImpl: async url => {
+      calls++
+      assert.equal(url.origin, 'https://financialmodelingprep.com')
+      assert.equal(url.pathname, '/stable/quote')
+      assert.equal(url.searchParams.get('symbol'), 'AAPL')
+      assert.equal(url.searchParams.get('apikey'), 'fixture-key')
+      return json([sample])
+    } })
+    assert.equal((await client.quote('AAPL')).cached, false)
+    assert.equal((await client.quote('AAPL')).cached, true)
+    assert.equal(calls, 1)
+  })
+
+  it('sanitises 401 responses and does not fall back', async () => {
+    let calls = 0
+    const client = createFmpClient({ apiKey: 'fixture-key', fetchImpl: async () => {
+      calls++
+      return json({ message: 'secret fixture-key' }, 401)
+    } })
+    await assert.rejects(client.quote('AAPL'), error => error.code === 'INVALID_API_KEY' && !error.message.includes('fixture-key'))
+    assert.equal(calls, 1)
+  })
+
+  it('sanitises rate limit errors', async () => {
+    const client = createFmpClient({ apiKey: 'fixture-key', fetchImpl: async () => json({}, 429) })
+    await assert.rejects(client.quote('AAPL'), { code: 'RATE_LIMITED' })
+  })
+
+  it('falls back to explicitly labelled historical EOD on restricted quote access', async () => {
+    const client = createFmpClient({ apiKey: 'fixture-key', fetchImpl: async url => {
+      if (url.pathname === '/stable/quote') return json({}, 403)
+      assert.equal(url.pathname, '/stable/historical-price-eod/light')
+      return json([{ symbol: 'AAPL', date: '2026-01-02', price: 100, volume: 123 }, { symbol: 'AAPL', date: '2026-01-01', price: 90 }])
+    } })
+    const quote = await client.quote('AAPL')
+    assert.equal(quote.dataType, 'end-of-day')
+    assert.equal(quote.marketDate, '2026-01-02')
+    assert.equal(quote.price, 100)
+    assert.equal(quote.yearLow, null)
+    assert.equal(quote.marketCap, null)
+  })
+
+  it('returns a clear error for malformed or missing quotes', async () => {
+    const bad = createFmpClient({ apiKey: 'fixture-key', fetchImpl: async () => json({ error: 'fixture-key' }) })
+    await assert.rejects(bad.quote('AAPL'), { code: 'INVALID_DATA' })
+    const empty = createFmpClient({ apiKey: 'fixture-key', fetchImpl: async () => json([]) })
+    await assert.rejects(empty.quote('AAPL'), { code: 'NO_QUOTE' })
+  })
+
+  it('serves JSON through Express without disclosing configuration secrets', async () => {
+    const client = createFmpClient({ apiKey: 'fixture-key', fetchImpl: async () => json([sample]) })
+    const server = createApp({ client }).listen(0, '127.0.0.1')
+    try {
+      await new Promise(resolve => server.once('listening', resolve))
+      const base = `http://127.0.0.1:${server.address().port}`
+      const status = await (await fetch(base + '/api/status')).json()
+      assert.deepEqual(status, { provider: 'Financial Modeling Prep', configured: true })
+      const response = await fetch(base + '/api/quote?symbol=AAPL')
+      assert.equal(response.status, 200)
+      const raw = await response.text()
+      assert.ok(!raw.includes('fixture-key'))
+      assert.equal(JSON.parse(raw).price, 100)
+      assert.equal((await fetch(base + '/api/quote?symbol=bad%2Fvalue')).status, 400)
+    } finally {
+      await new Promise((resolve, reject) => server.close(error => error ? reject(error) : resolve()))
+    }
+  })
+})

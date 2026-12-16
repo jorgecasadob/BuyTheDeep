@@ -1,60 +1,68 @@
 # BUY — Investment intelligence
 
-Mobile-first stock research application. Initial project in JavaScript, React,
-Vite and Tailwind CSS. This is a development foundation, not a live screener.
+Mobile-first stock research application in JavaScript, React, Vite, Tailwind CSS
+and Express. The current development build tests a market data connection for
+individual tickers; it does not yet produce strategy matches.
 
 ## Run locally
 
-Requires Node.js 22.12+ (a maintained LTS version is recommended) and npm.
+Requires Node.js 22.12+ (we recommend Node.js 24 LTS) and npm. With nvm:
 
 ```sh
-npm ci
+nvm use 24
+npm ci --include=optional
+```
+
+Create a personal FMP test account using
+https://site.financialmodelingprep.com/developer/docs/quickstart and acquire your
+API key. Do not share the key in chat or commit it to Git.
+
+```sh
+cp server/.env.example server/.env
+open -e server/.env   # macOS TextEdit; replace only the empty FMP_API_KEY value
 npm run dev
 ```
 
-Open the URL printed by Vite. Verify the production build and code checks:
+Open the localhost URL printed by Vite. Submit AAPL in the quote test to verify
+the provider connection. Both the Express and Vite development servers run
+from one command; stop them with Ctrl+C.
+
+Verify the production frontend build, code checks, and server tests:
 
 ```sh
 npm run lint
+npm test
 npm run build
-npm run preview
 ```
+
+The Vite production output does not include the backend. Deployment and
+production reverse-proxy configuration are future milestones.
 
 ## Structure
 
 ```
 src/
-  components/    React UI components
+  components/    React UI components, quote test and display
   config/        provisional strategy settings
   App.jsx        responsive scanner shell
   index.css      styling and design tokens
-server/          planned Express backend; environment template
+server/          Express backend, FMP adapter, environment template and tests
 docs/            strategy and milestones
 ```
 
-## GitHub
+## Source control
 
-Create an empty **private** repository called `buy-app`. From this folder, run
-the following if this is an extracted archive (rather than a clone):
+Private repository: https://github.com/jorgecasadob/Buy_D_Deep
 
-```sh
-git init -b main
-git add .
-git commit -m "Initialise BUY React application"
-git remote add origin https://github.com/YOUR-USERNAME/buy-app.git
-git push -u origin main
-```
-
-Use GitHub's authentication process; do not put passwords or API tokens in source
-files. If using the GitHub CLI instead, authenticate with `gh auth login`, then,
-after the initial commit, run `gh repo create buy-app --private --source=. --remote=origin --push`
-in place of the last two commands. Choose only one method.
+The `server/.env` file is ignored. Always confirm Git is operating in the
+BUY project before staging files. Never commit credentials or tokens.
 
 ## Roadmap
 
-- M0: private GitHub repository and source structure (local Git ready; remote pending).
+- M0: private GitHub repository and source structure.
 - M1: responsive React/Vite scaffold.
 - M2: prove provider connection with a single ticker from a server-side Express API.
+  The implementation and fixture-based tests are complete; user's live key test is pending.
 - M3: implement and test the screening engine.
 - M4: validate the strategy via point-in-time backtests.
 - M5: build company details and full scanner dashboard.

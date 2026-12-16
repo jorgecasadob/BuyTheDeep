@@ -1,16 +1,20 @@
 {
   "name": "buy-app",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.2.0",
   "type": "module",
   "scripts": {
-    "dev": "vite",
+    "dev": "concurrently --kill-others --names API,WEB \"npm:dev:server\" \"npm:dev:client\"",
     "build": "vite build",
     "lint": "oxlint",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "dev:client": "vite",
+    "dev:server": "node --env-file-if-exists=server/.env server/index.js",
+    "test": "node --test server/test/*.test.js"
   },
   "dependencies": {
     "@tailwindcss/vite": "^4.3.5",
+    "express": "^5.3.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "tailwindcss": "^4.3.5"
@@ -19,7 +23,11 @@
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.1",
+    "concurrently": "^10.1.0",
     "oxlint": "^1.97.0",
     "vite": "^8.4.3"
+  },
+  "engines": {
+    "node": ">=22.12.0"
   }
 }

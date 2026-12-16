@@ -1,3 +1,5 @@
+import { useState } from 'react'
+import QuoteTest from './components/QuoteTest.jsx'
 import Metric from './components/Metric.jsx'
 import { strategy } from './config/strategy.js'
 
@@ -12,6 +14,14 @@ const criteria = [
 ]
 
 export default function App() {
+  const [results, setResults] = useState({})
+  const [status, setStatus] = useState('Unverified')
+  const [lastUpdated, setLastUpdated] = useState(null)
+  function onQuote(quote) {
+    setResults(previous => ({ ...previous, [quote.symbol]: true }))
+    setLastUpdated(quote.retrievedAt)
+    setStatus('Connected')
+  }
   return (
     <div className="min-h-dvh bg-[#0b0c0d] text-neutral-100">
       <header className="border-b border-neutral-800">
@@ -20,9 +30,9 @@ export default function App() {
             <span className="text-3xl leading-none font-black tracking-tighter">BUY<span className="text-emerald-400">.</span></span>
             <span className="hidden border-l border-neutral-800 pl-3 text-xs text-neutral-400 sm:block">Investment intelligence</span>
           </div>
-          <div className="flex items-center gap-2 text-xs text-amber-300" role="status">
-            <span className="size-2 rounded-full bg-amber-400" aria-hidden="true" />
-            Data not connected
+          <div className={`flex items-center gap-2 text-xs ${status === "Connected" ? "text-emerald-400" : "text-amber-300"}`} role="status">
+            <span className="size-2 rounded-full bg-current" aria-hidden="true" />
+            {status === "Connected" ? "Provider connected" : status === "Error" ? "Request failed" : "Provider unverified"}
           </div>
         </div>
       </header>
@@ -31,21 +41,12 @@ export default function App() {
           <h1 id="scanner-title" className="text-3xl font-semibold tracking-tight sm:text-4xl">Opportunity scanner</h1>
           <p className="mt-2 text-sm text-neutral-400">{strategy.universe} · US equities</p>
           <dl className="mt-7 grid grid-cols-1 gap-3 sm:grid-cols-3">
-            <Metric label="Stocks scanned" value="—" note="Awaiting market data" />
+            <Metric label="Quotes checked" value={String(Object.keys(results).length)} note="This session" />
             <Metric label="Strategy matches" value="—" note="Scan not yet run" />
-            <Metric label="Last updated" value="—" note="No market snapshot" />
+            <Metric label="Last retrieved" value={lastUpdated ? new Date(lastUpdated).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "—"} note={lastUpdated ? "Provider response" : "No market snapshot"} />
           </dl>
           <div className="mt-6 grid gap-5 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
-            <section aria-labelledby="results-title" className="rounded-xl border border-neutral-800 bg-[#101112]">
-              <div className="border-b border-neutral-800 px-5 py-4">
-                <h2 id="results-title" className="font-semibold">Scanner results</h2>
-              </div>
-              <div className="flex min-h-64 flex-col items-center justify-center px-6 py-10 text-center">
-                <div className="mb-4 flex size-11 items-center justify-center rounded-full border border-dashed border-neutral-600 text-lg text-neutral-500" aria-hidden="true">⌁</div>
-                <h3 className="font-semibold">No market data available</h3>
-                <p className="mt-2 max-w-xs text-sm leading-6 text-neutral-400">Connect the data provider and run the first scan to see eligible stocks here.</p>
-              </div>
-            </section>
+            <QuoteTest onQuote={onQuote} onFailure={() => setStatus("Error")} />
             <section aria-labelledby="criteria-title" className="rounded-xl border border-neutral-800 bg-[#101112]">
               <div className="border-b border-neutral-800 px-5 py-4">
                 <h2 id="criteria-title" className="font-semibold">Strategy criteria</h2>
@@ -62,7 +63,7 @@ export default function App() {
             </section>
           </div>
         </section>
-        <footer className="mt-9 border-t border-neutral-800 pt-4 text-xs leading-relaxed text-neutral-500">Development build · Research screening only · No live data or investment signals.</footer>
+        <footer className="mt-9 border-t border-neutral-800 pt-4 text-xs leading-relaxed text-neutral-500">Development build · Personal data connection test · No strategy scores or investment signals.</footer>
       </main>
     </div>
   )
