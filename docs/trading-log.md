@@ -100,3 +100,40 @@ positive return, correct it to a loss, refresh to check persistence, and remove
 it. Also verify multiple positions in the same symbol. Before opening the beta,
 test two independent confirmed accounts to verify cross-account isolation and
 test iPhone/Android screen sizes and touch inputs.
+
+## v0.8.1 — Trading Performance
+
+The Trading Log opens with a personal performance overview (the prefilled
+recording form stays first when coming from the scanner or research). No
+migration, new market-data requests, paid service or monetary amounts required.
+The Actual/Practice selection applies to both the performance overview and
+the position history. No practice results are included in actual statistics.
+
+- **Average return:** arithmetic mean of every reported closed-position
+  percentage, including losses and break-even results. It is not compounded
+  or capital-weighted ROI.
+- **Win rate:** strictly positive results divided by all reported closes,
+  including zero returns.
+- **Average holding period:** arithmetic mean of calendar days from opening to
+  closing; same-day counts as zero. Invalid opening dates are omitted from
+  holding-duration calculations, not from otherwise valid closing returns.
+- **Best / worst trades:** greatest / smallest reported percentage, with ticker.
+  A representative trade is shown in case of a tie.
+- **Chart:** average of trades closed in each calendar month; all-time history
+  with more than 24 active months groups by calendar year. Selecting a year
+  groups by month, selecting a month groups by day. Bars use a shared zero
+  baseline, include negative and flat results, and omit periods with no
+  closures. Tap a bar or expand the period table for exact values.
+- **Date filter:** all-time, a calendar year, or a calendar month within a
+  chosen year, based on the closing date, not opening date. Filters apply
+  only to performance statistics, not the all-dates position history below.
+- All statistics use self-reported closed trade results, not broker-verified
+  results. They respect the existing 2,000-entry client load cap and do not
+  add any personal data fields. Open trades are excluded from return metrics.
+
+To test manually, create four practice positions, close them with +10%,
++8%, -3% and +5%, and verify an average of +5% and a 75% win rate. Check
+calendar filters, a zero return, a same-day closure, crossing month/year
+boundaries, underlying period details, the chart on a phone, and that actual
+results remain separate. Existing auth, privacy and market-data behaviour
+are unchanged.

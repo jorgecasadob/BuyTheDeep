@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { daysBetween, formatReturn, isDemoSymbol, localDate, originName, summarizeTrades, validateClosing, validateOpening } from '../lib/trading-log.js'
+import TradingPerformance from './TradingPerformance.jsx'
 import { tradingLogStore } from '../lib/trading-log-store.js'
 
 const field = 'mt-1.5 block min-w-0 w-full rounded-lg border border-neutral-700 bg-neutral-950 px-3 py-2.5 text-base text-neutral-100 outline-none focus:border-brand-emerald-soft disabled:opacity-50'
@@ -185,26 +186,19 @@ export default function TradingLog({account,demo=false,draft,onClearDraft,store=
   const summary=summarizeTrades(selected)
   const visible=selected.filter(row=>status==='all'||(status==='open'?!row.closed_on:!!row.closed_on))
     .sort((a,b)=>Number(Boolean(a.closed_on))-Number(Boolean(b.closed_on))||(b.closed_on||b.opened_on).localeCompare(a.closed_on||a.opened_on))
+  const performancePanel=<TradingPerformance key={'performance-'+mode} rows={rows} mode={mode} onModeChange={setMode} loading={loading} error={error} limited={limited}/>
   return <section className="mt-6 space-y-5" aria-label="Your trading log">
     {error&&<Notice error>{error} <button type="button" onClick={refresh} className="ml-1 font-semibold underline">Retry</button></Notice>}
+    {!draft&&performancePanel}
     <OpenPosition key={draft?.id||'manual'} account={account} demo={demo} draft={draft} store={store} onSaved={saved} onClearDraft={onClearDraft} disabled={loading||!!error}/>
     {message&&<Notice>{message}</Notice>}
-    <div className="space-y-4 rounded-xl border border-brand-line bg-brand-panel p-4 sm:p-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-lg font-semibold">Position history</h2>
-        <div className="flex gap-1 rounded-lg border border-neutral-700 p-1" role="group" aria-label="Position type">
-          {[['actual','Actual'],['practice','Practice']].map(([value,label])=><button key={value} type="button" aria-pressed={mode===value} className="glass-segment min-h-10 px-3 text-xs font-semibold text-neutral-300" onClick={()=>setMode(value)}>{label}</button>)}
-        </div>
-      </div>
-      {mode==='practice'&&<p className="text-xs text-amber-300">Practice positions are separate from actual results and never included in customer outcome statistics.</p>}
-      <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-        {[['Open',summary.open],['Closed',summary.closed],['Positive closes',summary.positive],['Average reported return',formatReturn(summary.average)]].map(([label,value])=><div key={label} className="min-w-0 rounded-lg border border-brand-line bg-neutral-950 p-3"><dt className="text-xs text-neutral-400">{label}</dt><dd className="mt-1 break-words text-xl font-bold tabular-nums">{loading?'—':value}</dd></div>)}
-      </dl>
-      <p className="text-xs text-brand-muted">Unweighted mean of reported closed-position returns, not your portfolio return. {limited?'Summary covers the latest 2,000 loaded entries only.':''}</p>
+    {draft&&performancePanel}
+    <div className="space-y-3 rounded-xl border border-brand-line bg-brand-panel p-4 sm:p-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex gap-1" role="group" aria-label="Position status">{[['all','All'],['open','Open'],['closed','Closed']].map(([value,label])=><button key={value} type="button" aria-pressed={status===value} className="glass-segment min-h-10 px-3 text-xs font-semibold text-neutral-300" onClick={()=>setStatus(value)}>{label}</button>)}</div>
+        <div><h2 className="text-lg font-semibold">Position history</h2><p className="mt-1 text-xs text-brand-muted">{mode==='practice'?'Practice':'Actual'} · All dates{loading||error?'':' · '+summary.open+' currently open · '+summary.closed+' closed'}</p></div>
         <button type="button" className={secondary} onClick={refresh} disabled={loading}>Refresh</button>
       </div>
+      <div className="flex gap-1" role="group" aria-label="Position status">{[['all','All'],['open','Open'],['closed','Closed']].map(([value,label])=><button key={value} type="button" aria-pressed={status===value} className="glass-segment min-h-11 px-3 text-xs font-semibold text-neutral-300" onClick={()=>setStatus(value)}>{label}</button>)}</div>
     </div>
     {loading?<p role="status" className="py-6 text-center text-sm text-neutral-400">Loading your positions…</p>:!error&&(visible.length?<div className="grid gap-3 lg:grid-cols-2">{visible.map(row=><TradeCard key={row.id} row={row} account={account} store={store} onUpdated={updated} onRemoved={removed}/>)}</div>:<div className="rounded-xl border border-brand-line bg-brand-panel p-6 text-center"><p className="font-semibold">No {status==='all'?'':status+' '}{mode} positions yet</p><p className="mt-1 text-sm text-neutral-400">Record a position above, or start from a scanner candidate or research report.</p></div>)}
   </section>

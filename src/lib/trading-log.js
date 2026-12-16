@@ -50,3 +50,86 @@ export function formatReturn(value) {
 }
 export const isDemoSymbol = symbol => demoPattern.test(String(symbol ?? '').toUpperCase())
 export const originName = origin => ({scanner:'Scanner',research:'Research',manual:'Manual'})[origin] || 'Manual'
+
+// Analytics use only verified calendar dates and explicitly reported numeric
+// outcomes. No position sizes, account balances, market quotes or compounding.
+function reportedClose(row, today) {
+  const value = row.return_pct
+  return validDate(row.closed_on) && row.closed_on <= today &&
+    (typeof value === 'number' || (typeof value === 'string' && value.trim() !== '')) &&
+    Number.isFinite(Number(value)) && Number(value) >= -100 && Number(value) <= 100000
+}
+
+export function performanceYears(rows, practice, today=localDate()) {
+  const years = new Set([today.slice(0,4)])
+  for (const row of rows) {
+    if (row.practice === practice && reportedClose(row,today)) years.add(row.closed_on.slice(0,4))
+  }
+  return [...years].sort((a,b)=>b.localeCompare(a))
+}
+
+export function tradingPerformance(rows, {practice=false, year='all', month='all', today=localDate()}={}) {
+  const selected = rows.filter(row=>row.practice===practice)
+  const closed = selected.filter(row=>reportedClose(row,today) &&
+    (year==='all' || (row.closed_on.startsWith(year+'-') &&
+      (month==='all'||row.closed_on.startsWith(year+'-'+month+'-')))))
+    .sort((a,b)=>a.closed_on.localeCompare(b.closed_on) ||
+      String(a.symbol??'').localeCompare(String(b.symbol??'')) ||
+      String(a.id??'').localeCompare(String(b.id??'')))
+  // Monthly values are more useful for a new journal. Switch an all-time
+  // chart with more than 24 active months to annual averages for readability.
+  const activeMonths = new Set(closed.map(row=>row.closed_on.slice(0,7))).size
+  const grouping = year==='all'?(activeMonths>24?'year':'month'):month==='all'?'month':'day'
+  const groups = new Map()
+  let total=0, positive=0, negative=0, days=0, dated=0, best=null, worst=null
+  for (const row of closed) {
+    const value=Number(row.return_pct)
+    total+=value
+    if(value>0)positive++
+    if(value<0)negative++
+    const holding=daysBetween(row.opened_on,row.closed_on)
+    if(holding!==null){days+=holding;dated++}
+    const trade={symbol:row.symbol,closedOn:row.closed_on,returnPct:value}
+    if(best===null||value>best.returnPct)best=trade
+    if(worst===null||value<worst.returnPct)worst=trade
+    const key=row.closed_on.slice(0,grouping==='year'?4:grouping==='month'?7:10)
+    const group=groups.get(key)??{key,count:0,total:0,positive:0}
+    group.count++
+    group.total+=value
+    if(value>0)group.positive++
+    groups.set(key,group)
+  }
+  const count=closed.length
+  return {
+    open:selected.filter(row=>row.closed_on==null).length,
+    closed:count,
+    positive,negative,flat:count-positive-negative,
+    average:count?total/count:null,
+    winRate:count?100*positive/count:null,
+    averageHoldingDays:dated?days/dated:null,
+    holdingCount:dated,
+    best,worst,grouping,
+    periods:[...groups.values()].map(({key,count,total,positive})=>({key,count,average:total/count,positive})),
+  }
+}
+
+export function formatPercentage(value) {
+  return value==null||!Number.isFinite(value)?'—':new Intl.NumberFormat('en-US',{maximumFractionDigits:2}).format(value)+'%'
+}
+
+export function formatHoldingDays(value) {
+  return value==null||!Number.isFinite(value)?'—':new Intl.NumberFormat('en-US',{maximumFractionDigits:1}).format(value)+' '+(value===1?'day':'days')
+}
+
+// Plot all values against a shared zero. A flat period is not missing data.
+// Don't impose a lower value bound that would crop an extreme reported return.
+export function returnChartScale(periods) {
+  const values=periods.map(period=>period.average)
+  let min=Math.min(0,...values),max=Math.max(0,...values)
+  if(min===max){min=-1;max=1}
+  const y=value=>100*(max-value)/(max-min)
+  return {min,max,zero:y(0),bar(value){
+    const valueY=y(value),zero=y(0)
+    return {top:Math.min(valueY,zero),height:Math.abs(valueY-zero)}
+  }}
+}

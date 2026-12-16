@@ -167,3 +167,12 @@ details, feedback and mobile Home Screen assets. No real market data, payments
 or public registration are enabled. See [the private beta checklist](docs/private-beta.md)
 for migration, SMTP, privacy review, guided activation and phone testing. Do
 not share the beta link with testers until all prerequisites are satisfied.
+
+### v0.8.1 — Trading Performance
+
+The Trading Log adds equal-weight average return, win rate, mean holding
+duration, best/worst trade and interactive period-average results with
+year/month filters. Actual and practice results remain separate. The
+calculation is not portfolio ROI; no money amounts or market data calls
+are needed. See [Trading Log](docs/trading-log.md#v081--trading-performance).
+No database or environment changes are required.
