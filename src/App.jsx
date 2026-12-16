@@ -1,9 +1,11 @@
 import CountryEditor from './components/CountryEditor.jsx'
-import { useCallback, useState } from 'react'
+import { lazy, Suspense, useCallback, useState } from 'react'
 import OpportunityScanner from './components/OpportunityScanner.jsx'
 import CompanyAnalysis from './components/CompanyAnalysis.jsx'
 import QuoteTest from './components/QuoteTest.jsx'
 import Metric from './components/Metric.jsx'
+
+const TradingLog = lazy(() => import('./components/TradingLog.jsx'))
 
 const criteria = [
   ['Market cap', '$10B+'],
@@ -22,12 +24,21 @@ export default function App({ account, onSignOut, logoutError, onCountrySaved })
   const [activeTab, setActiveTab] = useState('scanner')
   const [selectedTicker, setSelectedTicker] = useState(demo ? 'DEMO01' : 'AAPL')
   const [report, setReport] = useState(null)
+  const [logDraft,setLogDraft] = useState(null)
+  function switchTab(tab) {
+    setActiveTab(tab)
+    if (tab!==activeTab) window.scrollTo({top:0,behavior:'auto'})
+  }
+  function logPosition(quote,origin) {
+    setLogDraft({id:Date.now(),symbol:quote.symbol,practice:demo||quote.simulated===true,origin})
+    switchTab('log')
+  }
   const onScannerConnection = useCallback(()=>setStatus('Connected'),[])
   function viewReport(analysis) {
     setSelectedTicker(analysis.quote.symbol)
     setReport(analysis)
     onQuote(analysis.quote)
-    setActiveTab('research')
+    switchTab('research')
   }
   function onQuote(quote) {
     setResults(previous => ({ ...previous, [quote.symbol]: true }))
@@ -62,13 +73,13 @@ export default function App({ account, onSignOut, logoutError, onCountrySaved })
       <main className="mx-auto max-w-6xl px-5 py-9 sm:px-8 sm:py-12">
         {demo && <div role="note" className="mb-6 rounded-xl border border-amber-700/60 bg-amber-950/30 px-4 py-3 text-sm text-amber-200"><strong>Owner-only demonstration.</strong> All companies, prices and financials are fictional. Live market data is disabled; do not use these examples for trading.</div>}
         <section aria-labelledby="scanner-title">
-          <h1 id="scanner-title" className="text-3xl font-semibold tracking-tight sm:text-4xl">{activeTab === 'scanner' ? 'Opportunity scanner' : 'Company research'}</h1>
-          <p className="mt-2 text-sm text-neutral-400">{demo ? 'Fictional equities · Demonstration' : 'US equities · Provisional research'}</p>
-          <nav aria-label="Buy the Deep sections" className="mt-5 flex gap-2 border-b border-neutral-800">
-            {[['scanner','Scanner'],['research','Company research']].map(([tab,label]) => <button key={tab} type="button" aria-current={activeTab===tab?'page':undefined} onClick={()=>setActiveTab(tab)} className={`border-b-2 px-4 py-2.5 text-sm font-semibold ${activeTab===tab?'border-emerald-400 text-emerald-400':'border-transparent text-neutral-400 hover:text-neutral-100'}`}>{label}</button>)}
+          <h1 id="scanner-title" className="text-3xl font-semibold tracking-tight sm:text-4xl">{activeTab === 'scanner' ? 'Opportunity scanner' : activeTab === 'research' ? 'Company research' : 'Trading log'}</h1>
+          <p className="mt-2 text-sm text-neutral-400">{activeTab==='log' ? 'Your investment decisions and reported outcomes' : demo ? 'Fictional equities · Demonstration' : 'US equities · Provisional research'}</p>
+          <nav aria-label="Buy the Deep sections" className="mt-5 grid grid-cols-3 gap-1 border-b border-neutral-800 sm:flex sm:gap-2">
+            {[['scanner','Scanner'],['research','Research'],['log','Trading log']].map(([tab,label]) => <button key={tab} type="button" aria-current={activeTab===tab?'page':undefined} onClick={()=>switchTab(tab)} className={`min-h-11 border-b-2 px-1 py-2.5 text-sm sm:px-4 font-semibold ${activeTab===tab?'border-emerald-400 text-emerald-400':'border-transparent text-neutral-400 hover:text-neutral-100'}`}>{label}</button>)}
           </nav>
           <div hidden={activeTab !== 'scanner'}>
-            <OpportunityScanner demo={demo} onViewReport={viewReport} onConnection={onScannerConnection}/>
+            <OpportunityScanner demo={demo} onViewReport={viewReport} onLogPosition={quote=>logPosition(quote,'scanner')} onConnection={onScannerConnection}/>
           </div>
           <div hidden={activeTab !== 'research'}>
           <dl className="mt-7 grid grid-cols-1 gap-3 sm:grid-cols-3">
@@ -77,7 +88,7 @@ export default function App({ account, onSignOut, logoutError, onCountrySaved })
             <Metric label="Last retrieved" value={lastUpdated ? new Date(lastUpdated).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "—"} note={lastUpdated ? "Provider response" : "No market snapshot"} />
           </dl>
           <div className="mt-6 grid gap-5 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
-            <QuoteTest demo={demo} key={selectedTicker} initialSymbol={selectedTicker} onQuote={onQuote} onFailure={() => setStatus("Error")} onAnalysis={setReport} onClearAnalysis={() => setReport(null)} />
+            <QuoteTest demo={demo} key={selectedTicker} initialSymbol={selectedTicker} onQuote={onQuote} onFailure={() => setStatus("Error")} onAnalysis={setReport} onLogPosition={quote=>logPosition(quote,'research')} onClearAnalysis={() => setReport(null)} />
             <section aria-labelledby="criteria-title" className="rounded-xl border border-neutral-800 bg-[#101112]">
               <div className="border-b border-neutral-800 px-5 py-4">
                 <h2 id="criteria-title" className="font-semibold">Strategy criteria</h2>
@@ -93,8 +104,9 @@ export default function App({ account, onSignOut, logoutError, onCountrySaved })
               <p className="px-5 pb-4 pt-2 text-xs text-neutral-500">Provisional thresholds · pending validation and backtest.</p>
             </section>
           </div>
-          {report && <CompanyAnalysis report={report} />}
+          {report && <CompanyAnalysis report={report} onLogPosition={quote=>logPosition(quote,'research')}/>}
           </div>
+          {activeTab==='log'&&<Suspense fallback={<p role="status" className="mt-6 text-sm text-neutral-400">Loading Trading Log…</p>}><TradingLog account={account} demo={demo} draft={logDraft} onClearDraft={()=>setLogDraft(null)}/></Suspense>}
         </section>
         <footer className="mt-9 border-t border-neutral-800 pt-4 text-xs leading-relaxed text-neutral-500">Development build · Provisional research scores · No confirmed investment signals.</footer>
       </main>

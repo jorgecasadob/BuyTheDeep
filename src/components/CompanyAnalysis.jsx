@@ -114,7 +114,7 @@ function FinancialHistory({ financials, currency }) {
 
 }
 
-export default function CompanyAnalysis({ report }) {
+export default function CompanyAnalysis({ report, onLogPosition }) {
   const { profile, quote, metrics, score, financials } = report
   const showOwnership = Number.isFinite(metrics.sharesOwned)
   const visibleGates = score.gates.filter(gate => showOwnership || !gate.label.startsWith('Institutional ownership'))
@@ -133,6 +133,7 @@ export default function CompanyAnalysis({ report }) {
             <p className="text-2xl font-semibold tabular-nums">{value(quote.price, n => (usd ? '$' : '') + numberFormat.format(n))}</p>
           </div>
         </div>
+        <button type="button" className="mt-4 min-h-11 rounded-lg border border-emerald-400 px-4 py-2 text-sm font-semibold text-emerald-400 hover:bg-emerald-950" onClick={()=>onLogPosition(quote)}>Log position</button>
         {profile.description && <details className="mt-4 text-sm text-neutral-300"><summary className="cursor-pointer text-neutral-400">About the company</summary><p className="mt-2 leading-6">{profile.description}</p></details>}
         <dl className="mt-5 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
           <Stat label="Market capitalisation" data={value(metrics.marketCap, n => (usd ? '$' : '') + compact.format(n))}/>

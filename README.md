@@ -70,6 +70,14 @@ uses only clearly labeled fictional data, and never invokes the FMP API.
 See [docs/deployment.md](docs/deployment.md) for the free Render setup and
 remaining external-beta requirements.
 
+## Trading Log (v0.7.1)
+
+Record actual or practice positions with ticker, opening date, closing date and
+self-reported return percentage. Start from the scanner or research report, or
+enter a ticker manually; no amount or brokerage credentials are requested.
+Apply the new [Trading Log migration](supabase/002_trading_log.sql) before using
+the journal. [Trading Log setup and outcome statistics](docs/trading-log.md).
+
 ## Structure
 
 ```

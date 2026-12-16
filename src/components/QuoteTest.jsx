@@ -2,7 +2,7 @@ import { apiFetch } from '../lib/auth-client.js'
 import { useState } from 'react'
 import QuotePanel from './QuotePanel.jsx'
 
-export default function QuoteTest({ initialSymbol = 'AAPL', demo=false, onQuote, onFailure, onAnalysis, onClearAnalysis }) {
+export default function QuoteTest({ initialSymbol = 'AAPL', demo=false, onQuote, onFailure, onAnalysis, onLogPosition, onClearAnalysis }) {
   const [symbol, setSymbol] = useState(initialSymbol)
   const [quote, setQuote] = useState(null)
   const [error, setError] = useState('')
@@ -66,7 +66,7 @@ export default function QuoteTest({ initialSymbol = 'AAPL', demo=false, onQuote,
           </button>
         </form>
         {error && <div role="alert" className="rounded-lg border border-rose-900 bg-rose-950/30 p-3 text-sm text-rose-200">{error}</div>}
-        {quote && <QuotePanel quote={quote} />}
+        {quote && <><QuotePanel quote={quote}/>{mode==='quote'&&<button type="button" className="min-h-11 rounded-lg border border-emerald-400 px-4 py-2 text-sm font-semibold text-emerald-400 hover:bg-emerald-950" onClick={()=>onLogPosition(quote)}>Log position</button>}</>}
         {!quote && !error && !busy && <p className="py-8 text-center text-sm text-neutral-400">{demo ? 'Enter a fictional symbol from DEMO01 through DEMO24 to test the research tools.' : 'Enter a US stock ticker to retrieve market data or examine company fundamentals.'}</p>}
         {busy && <p role="status" className="py-8 text-center text-sm text-neutral-400">{mode === "analyse" ? "Retrieving daily history and financial statements…" : "Requesting market data…"}</p>}
       </div>

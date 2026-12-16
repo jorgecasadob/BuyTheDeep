@@ -15,7 +15,7 @@ async function snapshot(method, signal) {
   return data
 }
 
-function Opportunity({ row, index, onViewReport }) {
+function Opportunity({ row, index, onViewReport, onLogPosition }) {
   const { analysis, quote } = row
   const { metrics, score } = analysis
   const confirmed = score.state === 'passes-gates'
@@ -46,13 +46,16 @@ function Opportunity({ row, index, onViewReport }) {
           <span className="text-xs text-neutral-400">alignment</span>
           <span className={`rounded px-2 py-1 text-[11px] ${confirmed ? 'bg-emerald-950 text-emerald-300' : 'bg-amber-950/60 text-amber-300'}`}>{confirmed ? 'Checks passed' : 'Provisional'}</span>
         </div>
-        <button type="button" onClick={()=>onViewReport(analysis)} className="rounded-lg border border-neutral-700 px-3 py-2 text-sm font-medium text-emerald-400 hover:bg-neutral-800">Research →</button>
+        <div className="flex flex-wrap gap-2">
+          <button type="button" onClick={()=>onLogPosition(quote)} className="min-h-11 rounded-lg border border-neutral-700 px-3 py-2 text-sm font-medium text-neutral-200 hover:bg-neutral-800">Log position</button>
+          <button type="button" onClick={()=>onViewReport(analysis)} className="min-h-11 rounded-lg border border-neutral-700 px-3 py-2 text-sm font-medium text-emerald-400 hover:bg-neutral-800">Research →</button>
+        </div>
       </div>
     </article>
   )
 }
 
-export default function OpportunityScanner({ demo=false, onViewReport, onConnection }) {
+export default function OpportunityScanner({ demo=false, onViewReport, onLogPosition, onConnection }) {
   const [scan,setScan] = useState(null)
   const [count,setCount] = useState(10)
   const [error,setError] = useState('')
@@ -121,7 +124,7 @@ export default function OpportunityScanner({ demo=false, onViewReport, onConnect
         <h2 className="text-lg font-semibold">Strategy candidates</h2>
         <p className="text-xs text-neutral-400">{Math.min(count,candidates.length)} of {candidates.length} assessed candidates</p>
       </div>
-      {candidates.length ? <div className="grid gap-3 lg:grid-cols-2">{candidates.slice(0,count).map((row,i)=><Opportunity key={row.symbol} row={row} index={i} onViewReport={onViewReport}/>)}</div> : <div className="rounded-xl border border-neutral-800 bg-[#101112] p-6 text-center">
+      {candidates.length ? <div className="grid gap-3 lg:grid-cols-2">{candidates.slice(0,count).map((row,i)=><Opportunity key={row.symbol} row={row} index={i} onViewReport={onViewReport} onLogPosition={onLogPosition}/>)}</div> : <div className="rounded-xl border border-neutral-800 bg-[#101112] p-6 text-center">
         <p className="font-semibold">{busy?'Finding opportunities…':'No assessed candidates yet'}</p>
         <p className="mt-1 text-sm text-neutral-400">{busy?'The scanner is checking market data before ranking companies.':'No analysed company passed the known mandatory checks, or data was unavailable.'}</p>
       </div>}
