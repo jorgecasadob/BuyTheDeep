@@ -1,3 +1,4 @@
+import Brand from './Brand.jsx'
 import { useEffect, useRef, useState } from 'react'
 import { apiFetch, getAuthClient, getAuthConfig } from '../lib/auth-client.js'
 import { authMessage, registrationFields, recoveryRedirect } from '../lib/account.js'
@@ -7,19 +8,18 @@ import RiskDisclosureGate, { RiskDisclosureLink } from './RiskDisclosure.jsx'
 import { RISK_DISCLOSURE_VERSION, hasAcceptedRiskDisclosure } from '../lib/risk-disclosure.js'
 
 const emptyForm = { firstName:'', lastName:'', age:'', username:'', countryCode:'', sex:'', email:'', password:'', passwordConfirm:'' }
-const fieldClass = 'mt-1.5 w-full rounded-lg border border-neutral-700 bg-neutral-950 px-3 py-3 text-sm text-neutral-100 outline-none placeholder:text-neutral-600 focus:border-emerald-400 focus:ring-1 focus:ring-emerald-400/40 disabled:opacity-50'
-const actionClass = 'w-full rounded-lg bg-emerald-400 px-4 py-3 text-sm font-bold text-neutral-950 transition hover:bg-emerald-300 disabled:cursor-not-allowed disabled:opacity-50'
+const fieldClass = 'mt-1.5 w-full rounded-lg border border-neutral-700 bg-neutral-950 px-3 py-3 text-sm text-neutral-100 outline-none placeholder:text-brand-muted focus:border-brand-emerald-soft focus:ring-1 focus:ring-brand-emerald/40 disabled:opacity-50'
+const actionClass = 'min-h-11 w-full glass-primary px-4 py-3 text-sm font-bold text-neutral-950 transition disabled:cursor-not-allowed disabled:opacity-50'
 
 function Shell({ children, wide=false }) {
   return (
-    <main className="flex min-h-dvh items-center justify-center bg-[#0b0c0d] p-5 text-neutral-100 sm:p-8">
+    <main className="flex min-h-dvh items-center justify-center bg-brand-base p-5 text-neutral-100 sm:p-8">
       <div className={wide?"w-full max-w-[680px]":"w-full max-w-[440px]"}>
-        <header className="mb-8 text-center">
-          <h1 className="text-4xl font-black leading-none tracking-tighter sm:text-5xl">BUY THE <span className="text-emerald-400">DEEP.</span></h1>
-          <p className="mt-2 text-sm text-neutral-400">Find value in the dip.</p>
+        <header className="mb-7">
+          <Brand auth/>
         </header>
-        <section className="rounded-2xl border border-neutral-800 bg-[#101112] p-5 sm:p-7">{children}</section>
-        <p className="mt-5 text-center text-xs text-neutral-500">Private research beta · Stock research, not investment advice.</p>
+        <section className="rounded-2xl border border-brand-line bg-brand-panel p-5 shadow-[0_12px_42px_rgba(0,0,0,0.28)] sm:p-7">{children}</section>
+        <p className="mt-5 text-center text-xs text-brand-muted">Private research beta · Stock research, not investment advice.</p>
       </div>
     </main>
   )
@@ -95,8 +95,8 @@ export function AuthForm({ client, recovering=false, recoveryEmail='', onRecover
   }
 
   return <Shell>
-    {registrationEnabled&&!isReset&&!isForgot&&<div className="mb-6 grid grid-cols-2 gap-1 rounded-lg border border-neutral-800 bg-neutral-950 p-1">
-      {[['login','Sign in'],['register','Register']].map(([value,label])=><button type="button" disabled={busy} key={value} onClick={()=>switchMode(value)} aria-pressed={mode===value} className={`rounded-md px-3 py-2 text-sm font-semibold ${mode===value?'bg-neutral-800 text-white':'text-neutral-400 hover:text-white'}`}>{label}</button>)}
+    {registrationEnabled&&!isReset&&!isForgot&&<div className="mb-6 grid grid-cols-2 gap-1 rounded-full border border-brand-line bg-neutral-950 p-1">
+      {[['login','Sign in'],['register','Register']].map(([value,label])=><button type="button" disabled={busy} key={value} onClick={()=>switchMode(value)} aria-pressed={mode===value} className="glass-segment min-h-11 px-3 py-2 text-sm font-semibold text-neutral-300">{label}</button>)}
     </div>}
     <h2 className="mb-2 text-xl font-bold tracking-tight">{isRegister?'Create your account':isForgot?'Reset your password':isReset?'Choose a new password':'Welcome back'}</h2>
     <p className="mb-5 text-sm text-neutral-400">{isRegister?'Join the private beta. You must be 18 or older.':isForgot?'Enter the email address associated with your account.':isReset?'Use a strong, unique password.':'Sign in to your research dashboard.'}</p>
@@ -110,7 +110,7 @@ export function AuthForm({ client, recovering=false, recoveryEmail='', onRecover
           <Input label="Username" id="username" autoComplete="username" autoCapitalize="none" spellCheck={false} minLength={3} maxLength={24} pattern="[A-Za-z0-9_]{3,24}" required disabled={busy} value={form.username} onChange={e=>change('username',e.target.value)}/>
           <Input label="Age" id="age" type="number" inputMode="numeric" min={18} max={120} step={1} required disabled={busy} value={form.age} onChange={e=>change('age',e.target.value)}/>
         </div>
-        <div><CountrySelect value={form.countryCode} onChange={value=>change('countryCode',value)} disabled={busy}/><p className="mt-1 text-[11px] text-neutral-500">Self-reported; helps us understand our beta audience by region.</p></div>
+        <div><CountrySelect value={form.countryCode} onChange={value=>change('countryCode',value)} disabled={busy}/><p className="mt-1 text-[11px] text-brand-muted">Self-reported; helps us understand our beta audience by region.</p></div>
         <SexSelect value={form.sex} onChange={value=>change('sex',value)} disabled={busy}/>
       </>}
       {isReset&&recoveryEmail&&<p className="text-sm break-all text-neutral-300">Reset password for <strong>{recoveryEmail}</strong></p>}
@@ -118,9 +118,9 @@ export function AuthForm({ client, recovering=false, recoveryEmail='', onRecover
       {!isForgot&&<div>
         <Input label="Password" id="password" type={showPassword?'text':'password'} autoComplete={isRegister||isReset?'new-password':'current-password'} minLength={isRegister||isReset?12:undefined} maxLength={128} required disabled={busy} value={form.password} onChange={e=>change('password',e.target.value)}/>
         <div className="mt-2 flex items-center justify-between gap-2 text-xs">
-          <label className="flex cursor-pointer items-center gap-2 text-neutral-400"><input type="checkbox" checked={showPassword} onChange={e=>setShowPassword(e.target.checked)} className="accent-emerald-400"/>Show password</label>
-          {!isRegister&&!isReset&&<button type="button" disabled={busy} onClick={()=>switchMode('forgot')} className="font-medium text-emerald-400 hover:underline">Forgot password?</button>}
-          {(isRegister||isReset)&&<span className="text-neutral-500">12+ characters</span>}
+          <label className="flex cursor-pointer items-center gap-2 text-neutral-400"><input type="checkbox" checked={showPassword} onChange={e=>setShowPassword(e.target.checked)} className="accent-brand-emerald"/>Show password</label>
+          {!isRegister&&!isReset&&<button type="button" disabled={busy} onClick={()=>switchMode('forgot')} className="font-medium text-brand-gold-soft hover:underline">Forgot password?</button>}
+          {(isRegister||isReset)&&<span className="text-brand-muted">12+ characters</span>}
         </div>
       </div>}
       {isReset&&<Input label="Confirm new password" id="passwordConfirm" type={showPassword?'text':'password'} autoComplete="new-password" minLength={12} maxLength={128} required disabled={busy} value={form.passwordConfirm} onChange={e=>change('passwordConfirm',e.target.value)}/>}
@@ -221,10 +221,10 @@ export default function AuthGate({ children }) {
   if(initializing)return <Shell><p role="status" className="py-8 text-center text-sm text-neutral-400">Connecting to authentication…</p></Shell>
   if(setupError)return <Shell><h2 className="text-xl font-bold">Account setup required</h2><p role="alert" className="mt-3 text-sm text-neutral-400">{setupError}</p><p className="mt-3 text-sm text-neutral-400">Create a Supabase project and configure the public project URL and publishable key in <code>server/.env</code>.</p><button onClick={()=>{setInitializing(true);setSetupError('');setSetupAttempt(n=>n+1)}} type="button" className={'mt-5 '+actionClass}>Retry connection</button></Shell>
   if(linkError&&session)return <Shell><h2 className="text-xl font-bold">Email link unavailable</h2><p role="alert" className="mt-3 text-sm text-neutral-400">{linkError}</p><button type="button" onClick={logout} className={'mt-5 '+actionClass}>Sign out and request a new link</button><button type="button" onClick={()=>setLinkError('')} className="mt-3 w-full text-center text-sm text-neutral-400">Continue to dashboard</button>{logoutError&&<p role="alert" className="mt-2 text-xs text-rose-300">{logoutError}</p>}</Shell>
-  if(recoveryUpdated&&session)return <Shell><h2 className="text-xl font-bold text-emerald-400">Password updated</h2><p role="status" className="mt-3 text-sm text-neutral-300">Your new password is saved. Sign out and sign back in to verify it.</p><button type="button" onClick={logout} className={'mt-5 '+actionClass}>Return to sign in</button>{logoutError&&<p role="alert" className="mt-2 text-xs text-rose-300">{logoutError}</p>}</Shell>
+  if(recoveryUpdated&&session)return <Shell><h2 className="text-xl font-bold text-brand-emerald-soft">Password updated</h2><p role="status" className="mt-3 text-sm text-neutral-300">Your new password is saved. Sign out and sign back in to verify it.</p><button type="button" onClick={logout} className={'mt-5 '+actionClass}>Return to sign in</button>{logoutError&&<p role="alert" className="mt-2 text-xs text-rose-300">{logoutError}</p>}</Shell>
   if(recovering&&session)return <AuthForm key="recover" client={client} recovering recoveryEmail={session.user.email} onRecoveryDone={()=>{setRecoveryUpdated(true);setLoginNotice('Password updated. Sign in with your new password.')}}/>
   if(!session)return <AuthForm key="signin" client={client} registrationEnabled={registrationEnabled} initialError={linkError} initialNotice={loginNotice} onLoginComplete={()=>{setLoginNotice('');setLinkError('')}}/>
-  if(account?.id!==userId)return <Shell><h2 className="text-xl font-bold">{accountError?'Unable to load your account':'Loading your account'}</h2><p role="status" className="mt-3 text-sm text-neutral-400">{accountError||'Verifying your session and profile…'}</p>{accountError&&<button type="button" onClick={()=>setAccountAttempt(n=>n+1)} className={'mt-5 '+actionClass}>Retry</button>}<button type="button" onClick={logout} className="mt-4 text-sm text-emerald-400">Sign out</button>{logoutError&&<p role="alert" className="mt-2 text-xs text-rose-300">{logoutError}</p>}</Shell>
+  if(account?.id!==userId)return <Shell><h2 className="text-xl font-bold">{accountError?'Unable to load your account':'Loading your account'}</h2><p role="status" className="mt-3 text-sm text-neutral-400">{accountError||'Verifying your session and profile…'}</p>{accountError&&<button type="button" onClick={()=>setAccountAttempt(n=>n+1)} className={'mt-5 '+actionClass}>Retry</button>}<button type="button" onClick={logout} className="mt-4 text-sm text-brand-emerald-soft">Sign out</button>{logoutError&&<p role="alert" className="mt-2 text-xs text-rose-300">{logoutError}</p>}</Shell>
   if(!hasAcceptedRiskDisclosure(account.riskDisclosure))return <Shell wide><RiskDisclosureGate key={userId} account={account} onAccept={acceptRiskDisclosure} onDecline={logout} logoutError={logoutError}/></Shell>
   return children({account,onSignOut:logout,logoutError,onProfileSaved:profile=>setProfileState(previous=>previous?.userId===userId&&previous.account?{...previous,account:{...previous.account,...profile}}:previous)})
 }

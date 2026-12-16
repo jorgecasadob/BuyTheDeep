@@ -2,18 +2,18 @@ import { useEffect, useState } from 'react'
 import { daysBetween, formatReturn, isDemoSymbol, localDate, originName, summarizeTrades, validateClosing, validateOpening } from '../lib/trading-log.js'
 import { tradingLogStore } from '../lib/trading-log-store.js'
 
-const field = 'mt-1.5 block min-w-0 w-full rounded-lg border border-neutral-700 bg-neutral-950 px-3 py-2.5 text-base text-neutral-100 outline-none focus:border-emerald-400 disabled:opacity-50'
-const action = 'min-h-11 rounded-lg bg-emerald-400 px-4 py-2.5 text-sm font-bold text-neutral-950 hover:bg-emerald-300 disabled:cursor-not-allowed disabled:opacity-50'
-const secondary = 'min-h-11 rounded-lg border border-neutral-700 px-3 py-2 text-sm font-semibold text-neutral-200 hover:bg-neutral-800 disabled:opacity-50'
+const field = 'mt-1.5 block min-w-0 w-full rounded-lg border border-neutral-700 bg-neutral-950 px-3 py-2.5 text-base text-neutral-100 outline-none focus:border-brand-emerald-soft disabled:opacity-50'
+const action = 'min-h-11 glass-primary px-4 py-2.5 text-sm font-bold text-neutral-950 disabled:cursor-not-allowed disabled:opacity-50'
+const secondary = 'glass-secondary min-h-11 px-3 py-2 text-sm font-semibold text-neutral-200 disabled:opacity-50'
 const displayDate = value => value ? new Date(value+'T00:00:00').toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'}) : '—'
-const returnColor = n => Number(n)>0 ? 'text-emerald-400' : Number(n)<0 ? 'text-rose-400' : 'text-neutral-200'
+const returnColor = n => Number(n)>0 ? 'text-brand-emerald-soft' : Number(n)<0 ? 'text-rose-400' : 'text-neutral-200'
 
 function Notice({children, error=false}) {
   return <p role={error?'alert':'status'} className={'rounded-lg border p-3 text-xs leading-relaxed '+(error?'border-rose-900/70 bg-rose-950/30 text-rose-200':'border-emerald-900/60 bg-emerald-950/25 text-emerald-200')}>{children}</p>
 }
 function ShareChoice({checked,onChange,disabled=false}) {
   return <label className="flex items-start gap-2 text-xs leading-5 text-neutral-400">
-    <input type="checkbox" checked={checked} disabled={disabled} onChange={event=>onChange(event.target.checked)} className="mt-1 size-4 shrink-0 accent-emerald-400"/>
+    <input type="checkbox" checked={checked} disabled={disabled} onChange={event=>onChange(event.target.checked)} className="mt-1 size-4 shrink-0 accent-brand-emerald"/>
     <span>Include this actual position's reported outcome in the project's combined statistics (optional).</span>
   </label>
 }
@@ -45,7 +45,7 @@ function OpenPosition({demo,draft,account,store,onSaved,onClearDraft,disabled}) 
     }catch(err){setError(err.message||'Unable to save the position.')}
     finally{setBusy(false)}
   }
-  return <form onSubmit={submit} className="space-y-4 rounded-xl border border-neutral-800 bg-[#101112] p-4 sm:p-5">
+  return <form onSubmit={submit} className="space-y-4 rounded-xl border border-brand-line bg-brand-panel p-4 sm:p-5">
     <div className="flex flex-wrap items-start justify-between gap-2">
       <div><h2 className="text-lg font-semibold">Record an open position</h2><p className="mt-1 text-xs text-neutral-400">Record a decision you already made. No amount or broker connection required.</p></div>
       {locked&&<button type="button" className={secondary} onClick={reset} disabled={busy}>Clear selection</button>}
@@ -66,7 +66,7 @@ function OpenPosition({demo,draft,account,store,onSaved,onClearDraft,disabled}) 
     {locked&&<p className="text-xs text-neutral-400">Source: {originName(origin)}{actualPractice?' · Fictional example; practice only.':''}</p>}
     {fictional&&!locked&&<p className="text-xs text-amber-300">Fictional symbols can only be logged as practice.</p>}
     {!actualPractice&&<ShareChoice checked={share} onChange={setShare} disabled={busy||disabled}/>}
-    <details className="rounded-lg border border-neutral-800 px-3 py-2 text-xs leading-relaxed text-neutral-400">
+    <details className="rounded-lg border border-brand-line px-3 py-2 text-xs leading-relaxed text-neutral-400">
       <summary className="min-h-8 cursor-pointer font-semibold text-neutral-300">How your log data is used</summary>
       <p className="mt-2">We store only the symbol, dates, source, position type, optional statistics preference and the return you report when closing. Other app users cannot read your entries. The database administrator maintains the service.</p>
       <p className="mt-2">You can choose to include closed actual positions in combined outcome statistics and change that choice or remove the record later. Practice positions are excluded. Results are self-reported, not broker-verified.</p>
@@ -121,20 +121,20 @@ function TradeCard({row,account,store,onUpdated,onRemoved}){
     }catch(err){setError(err.message||'Unable to remove the entry.')}
     finally{setBusy(false)}
   }
-  return <article className="space-y-4 rounded-xl border border-neutral-800 bg-[#101112] p-4 sm:p-5" aria-label={row.symbol+' '+(closed?'closed':'open')+' position'}>
+  return <article className="space-y-4 rounded-xl border border-brand-line bg-brand-panel p-4 sm:p-5" aria-label={row.symbol+' '+(closed?'closed':'open')+' position'}>
     <div className="flex items-start justify-between gap-3">
       <div className="min-w-0">
         <h3 className="break-all text-xl font-bold">{row.symbol}</h3>
         <p className="mt-1 text-xs text-neutral-400">{originName(row.origin)} · {row.practice?'Practice':'Actual position'}</p>
       </div>
       <div className="shrink-0 text-right">
-        {closed?<><p className={'text-2xl font-bold tabular-nums '+returnColor(row.return_pct)}>{formatReturn(row.return_pct)}</p><p className="mt-0.5 text-xs text-neutral-400">Reported return</p></>:<span className="rounded-md bg-emerald-950 px-2.5 py-1 text-xs font-semibold text-emerald-300">Open</span>}
+        {closed?<><p className={'text-2xl font-bold tabular-nums '+returnColor(row.return_pct)}>{formatReturn(row.return_pct)}</p><p className="mt-0.5 text-xs text-neutral-400">Reported return</p></>:<span className="rounded-md bg-brand-gold-wash px-2.5 py-1 text-xs font-semibold text-brand-gold-soft">Open</span>}
       </div>
     </div>
     <dl className="grid grid-cols-3 gap-2 rounded-lg bg-neutral-950/75 p-3 text-xs">
-      <div className="min-w-0"><dt className="text-neutral-500">Opened</dt><dd className="mt-1 font-semibold">{displayDate(row.opened_on)}</dd></div>
-      <div className="min-w-0"><dt className="text-neutral-500">Closed</dt><dd className="mt-1 font-semibold">{displayDate(row.closed_on)}</dd></div>
-      <div className="min-w-0"><dt className="text-neutral-500">Holding time</dt><dd className="mt-1 font-semibold">{days==null?'—':days+' '+(days===1?'day':'days')}</dd></div>
+      <div className="min-w-0"><dt className="text-brand-muted">Opened</dt><dd className="mt-1 font-semibold">{displayDate(row.opened_on)}</dd></div>
+      <div className="min-w-0"><dt className="text-brand-muted">Closed</dt><dd className="mt-1 font-semibold">{displayDate(row.closed_on)}</dd></div>
+      <div className="min-w-0"><dt className="text-brand-muted">Holding time</dt><dd className="mt-1 font-semibold">{days==null?'—':days+' '+(days===1?'day':'days')}</dd></div>
     </dl>
     {edit?<form onSubmit={save} className="space-y-3 rounded-lg border border-neutral-700 p-3">
       <h4 className="text-sm font-bold">{closed?'Correct closing result':'Record closure'}</h4>
@@ -189,23 +189,23 @@ export default function TradingLog({account,demo=false,draft,onClearDraft,store=
     {error&&<Notice error>{error} <button type="button" onClick={refresh} className="ml-1 font-semibold underline">Retry</button></Notice>}
     <OpenPosition key={draft?.id||'manual'} account={account} demo={demo} draft={draft} store={store} onSaved={saved} onClearDraft={onClearDraft} disabled={loading||!!error}/>
     {message&&<Notice>{message}</Notice>}
-    <div className="space-y-4 rounded-xl border border-neutral-800 bg-[#101112] p-4 sm:p-5">
+    <div className="space-y-4 rounded-xl border border-brand-line bg-brand-panel p-4 sm:p-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-lg font-semibold">Position history</h2>
         <div className="flex gap-1 rounded-lg border border-neutral-700 p-1" role="group" aria-label="Position type">
-          {[['actual','Actual'],['practice','Practice']].map(([value,label])=><button key={value} type="button" aria-pressed={mode===value} className={'min-h-10 rounded-md px-3 text-xs font-semibold '+(mode===value?'bg-emerald-400 text-neutral-950':'text-neutral-300 hover:bg-neutral-800')} onClick={()=>setMode(value)}>{label}</button>)}
+          {[['actual','Actual'],['practice','Practice']].map(([value,label])=><button key={value} type="button" aria-pressed={mode===value} className="glass-segment min-h-10 px-3 text-xs font-semibold text-neutral-300" onClick={()=>setMode(value)}>{label}</button>)}
         </div>
       </div>
       {mode==='practice'&&<p className="text-xs text-amber-300">Practice positions are separate from actual results and never included in customer outcome statistics.</p>}
       <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-        {[['Open',summary.open],['Closed',summary.closed],['Positive closes',summary.positive],['Average reported return',formatReturn(summary.average)]].map(([label,value])=><div key={label} className="min-w-0 rounded-lg border border-neutral-800 bg-neutral-950 p-3"><dt className="text-xs text-neutral-400">{label}</dt><dd className="mt-1 break-words text-xl font-bold tabular-nums">{loading?'—':value}</dd></div>)}
+        {[['Open',summary.open],['Closed',summary.closed],['Positive closes',summary.positive],['Average reported return',formatReturn(summary.average)]].map(([label,value])=><div key={label} className="min-w-0 rounded-lg border border-brand-line bg-neutral-950 p-3"><dt className="text-xs text-neutral-400">{label}</dt><dd className="mt-1 break-words text-xl font-bold tabular-nums">{loading?'—':value}</dd></div>)}
       </dl>
-      <p className="text-xs text-neutral-500">Unweighted mean of reported closed-position returns, not your portfolio return. {limited?'Summary covers the latest 2,000 loaded entries only.':''}</p>
+      <p className="text-xs text-brand-muted">Unweighted mean of reported closed-position returns, not your portfolio return. {limited?'Summary covers the latest 2,000 loaded entries only.':''}</p>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex gap-1" role="group" aria-label="Position status">{[['all','All'],['open','Open'],['closed','Closed']].map(([value,label])=><button key={value} type="button" aria-pressed={status===value} className={'min-h-10 rounded-lg border px-3 text-xs font-semibold '+(status===value?'border-emerald-400 text-emerald-400':'border-neutral-700 text-neutral-300')} onClick={()=>setStatus(value)}>{label}</button>)}</div>
+        <div className="flex gap-1" role="group" aria-label="Position status">{[['all','All'],['open','Open'],['closed','Closed']].map(([value,label])=><button key={value} type="button" aria-pressed={status===value} className="glass-segment min-h-10 px-3 text-xs font-semibold text-neutral-300" onClick={()=>setStatus(value)}>{label}</button>)}</div>
         <button type="button" className={secondary} onClick={refresh} disabled={loading}>Refresh</button>
       </div>
     </div>
-    {loading?<p role="status" className="py-6 text-center text-sm text-neutral-400">Loading your positions…</p>:!error&&(visible.length?<div className="grid gap-3 lg:grid-cols-2">{visible.map(row=><TradeCard key={row.id} row={row} account={account} store={store} onUpdated={updated} onRemoved={removed}/>)}</div>:<div className="rounded-xl border border-neutral-800 bg-[#101112] p-6 text-center"><p className="font-semibold">No {status==='all'?'':status+' '}{mode} positions yet</p><p className="mt-1 text-sm text-neutral-400">Record a position above, or start from a scanner candidate or research report.</p></div>)}
+    {loading?<p role="status" className="py-6 text-center text-sm text-neutral-400">Loading your positions…</p>:!error&&(visible.length?<div className="grid gap-3 lg:grid-cols-2">{visible.map(row=><TradeCard key={row.id} row={row} account={account} store={store} onUpdated={updated} onRemoved={removed}/>)}</div>:<div className="rounded-xl border border-brand-line bg-brand-panel p-6 text-center"><p className="font-semibold">No {status==='all'?'':status+' '}{mode} positions yet</p><p className="mt-1 text-sm text-neutral-400">Record a position above, or start from a scanner candidate or research report.</p></div>)}
   </section>
 }

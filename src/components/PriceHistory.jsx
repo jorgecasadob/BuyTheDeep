@@ -50,22 +50,22 @@ function HistoryLine({ data, currency }) {
       <span className="text-2xl font-semibold tabular-nums">{money(current.price,currency)}</span>
       <span className="text-sm text-neutral-400">{dateLabel(current.date)} · {hover===null?'Last available close':'Historical close'}</span>
     </div>
-    <div className="mt-3 rounded-lg border border-neutral-800 bg-neutral-950 px-1 py-2 sm:px-2">
+    <div className="mt-3 rounded-lg border border-brand-line bg-neutral-950 px-1 py-2 sm:px-2">
       <div ref={chartRef}><svg viewBox={`0 0 ${WIDTH} ${HEIGHT}`} className="block h-auto w-full touch-pan-y" role="img" aria-label={`Historical closing price line from ${dateLabel(data.from)} to ${dateLabel(data.to)}. Last close ${money(latest.price,currency)}.`} onPointerMove={move} onPointerDown={move} onPointerLeave={()=>setHover(null)}>
-        {labels.map(f=>{const y=T+f*PH;return <g key={f}><line x1={L} x2={WIDTH-R} y1={y} y2={y} stroke="#25282a" strokeDasharray="3 5"/><text x={L-7} y={y+4} fill="#95999d" fontSize="12" textAnchor="end">{money(max-f*(max-min),currency)}</text></g>})}
-        {xLabels.map(f=>{const x=L+f*PW;const d=new Date(Date.parse(data.from)+span*f);return <text key={f} x={x} y={HEIGHT-10} textAnchor={f===0?'start':f===1?'end':'middle'} fontSize="12" fill="#95999d">{span>2*365*86400000?d.getUTCFullYear():d.toLocaleDateString('en-US',{month:'short',year:'2-digit',timeZone:'UTC'})}</text>})}
-        <path d={path} fill="none" stroke="#34d399" strokeWidth="2.1" strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke"/>
-        <circle cx={lastPos.x} cy={lastPos.y} r="3.5" fill="#34d399"/>
-        {hover!==null&&<g><line x1={pos.x} x2={pos.x} y1={T} y2={HEIGHT-B} stroke="#a3a3a3" strokeDasharray="4 4"/><circle cx={pos.x} cy={pos.y} r="5" stroke="#101112" strokeWidth="2" fill="#34d399"/></g>}
+        {labels.map(f=>{const y=T+f*PH;return <g key={f}><line x1={L} x2={WIDTH-R} y1={y} y2={y} stroke="var(--color-brand-line)" strokeDasharray="3 5"/><text x={L-7} y={y+4} fill="var(--color-brand-muted)" fontSize="12" textAnchor="end">{money(max-f*(max-min),currency)}</text></g>})}
+        {xLabels.map(f=>{const x=L+f*PW;const d=new Date(Date.parse(data.from)+span*f);return <text key={f} x={x} y={HEIGHT-10} textAnchor={f===0?'start':f===1?'end':'middle'} fontSize="12" fill="var(--color-brand-muted)">{span>2*365*86400000?d.getUTCFullYear():d.toLocaleDateString('en-US',{month:'short',year:'2-digit',timeZone:'UTC'})}</text>})}
+        <path d={path} fill="none" stroke="var(--color-brand-gold)" strokeWidth="2.1" strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke"/>
+        <circle cx={lastPos.x} cy={lastPos.y} r="3.5" fill="var(--color-brand-gold)"/>
+        {hover!==null&&<g><line x1={pos.x} x2={pos.x} y1={T} y2={HEIGHT-B} stroke="#a3a3a3" strokeDasharray="4 4"/><circle cx={pos.x} cy={pos.y} r="5" stroke="var(--color-brand-panel)" strokeWidth="2" fill="var(--color-brand-gold)"/></g>}
       </svg></div>
     </div>
     <dl className="mt-3 grid grid-cols-2 gap-3 text-xs sm:grid-cols-4">
-      <div><dt className="text-neutral-500">First available close</dt><dd className="mt-1 font-semibold">{money(points[0].price,currency)}</dd></div>
-      <div><dt className="text-neutral-500">Highest close in range</dt><dd className="mt-1 font-semibold">{money(peak,currency)}</dd></div>
-      <div><dt className="text-neutral-500">Below highest close</dt><dd className="mt-1 font-semibold">{amount.format((1-latest.price/peak)*100)}%</dd></div>
-      <div><dt className="text-neutral-500">Price change in range</dt><dd className={`mt-1 font-semibold ${change>=0?'text-emerald-300':'text-rose-300'}`}>{change>=0?'+':''}{amount.format(change)}%</dd></div>
+      <div><dt className="text-brand-muted">First available close</dt><dd className="mt-1 font-semibold">{money(points[0].price,currency)}</dd></div>
+      <div><dt className="text-brand-muted">Highest close in range</dt><dd className="mt-1 font-semibold">{money(peak,currency)}</dd></div>
+      <div><dt className="text-brand-muted">Below highest close</dt><dd className="mt-1 font-semibold">{amount.format((1-latest.price/peak)*100)}%</dd></div>
+      <div><dt className="text-brand-muted">Price change in range</dt><dd className={`mt-1 font-semibold ${change>=0?'text-brand-emerald-soft':'text-rose-300'}`}>{change>=0?'+':''}{amount.format(change)}%</dd></div>
     </dl>
-    <p className="mt-3 text-xs text-neutral-500">Available history: {dateLabel(data.from)} – {dateLabel(data.to)} · {points.length.toLocaleString()} closing prices · {data.source}. {data.simulated ? 'Fictional price series for demonstration only.' : 'No prices are extrapolated; history may be limited by listing date or plan.'}</p>
+    <p className="mt-3 text-xs text-brand-muted">Available history: {dateLabel(data.from)} – {dateLabel(data.to)} · {points.length.toLocaleString()} closing prices · {data.source}. {data.simulated ? 'Fictional price series for demonstration only.' : 'No prices are extrapolated; history may be limited by listing date or plan.'}</p>
   </div>
 }
 
@@ -82,7 +82,7 @@ export default function PriceHistory({ symbol, currency }) {
       .catch(e=>{if(alive&&e.name!=='AbortError')setError(e.message||'Price history unavailable.')})
     return()=>{alive=false;controller.abort()}
   },[symbol,retry])
-  return <section className="rounded-xl border border-neutral-800 bg-[#101112] p-5" aria-labelledby="price-history-heading">
+  return <section className="rounded-xl border border-brand-line bg-brand-panel p-5" aria-labelledby="price-history-heading">
     <h3 id="price-history-heading" className="font-semibold">Historical price action</h3>
     <p className="mt-1 text-xs text-neutral-400">Maximum available range, up to 20 years · Daily closing prices</p>
     {result?<HistoryLine data={result} currency={currency}/>:error?<div className="mt-4 text-sm text-amber-300" role="alert">{error} <button type="button" onClick={()=>{setError('');setRetry(x=>x+1)}} className="underline">Retry</button></div>:<p className="py-12 text-center text-sm text-neutral-400" role="status">Loading historical prices…</p>}

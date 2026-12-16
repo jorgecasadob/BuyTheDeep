@@ -120,3 +120,40 @@ BUY project before staging files. Never commit credentials or tokens.
 See `docs/strategy.md` for current assumptions. Do not rely on this application
 for investment decisions. Commercial data rights and applicable financial
 regulations must be addressed before public distribution.
+
+### v0.7.3 — Caroni Trading identity
+
+Cosmetic-only release: the original Caroni Trading artwork is included locally
+as `public/caroni-trading.webp`. The app uses obsidian black, graphite and
+champagne-gold brand tokens and translucent, rounded action controls. Controls
+have readable gradient fallbacks, visible focus, disabled states, and respect
+reduced-motion preferences. Price gains/losses and screening pass/fail states
+retain their semantic colors. The product name remains Buy the Deep, now
+displayed with "By Caroni Trading" attribution. No database or environment
+migration is required; the v0.7.2 disclaimer and all security boundaries are
+unchanged.
+
+
+### v0.7.4 — Emerald & champagne
+
+The approved circular Caroni Trading emblem and deep emerald (`#009F72`)
+accent now appear in the wordmark, primary glass controls, active navigation
+and scanner progress. A lighter emerald shade is used for smaller text,
+focus indicators, and positive market values for contrast. Champagne gold
+remains in the emblem, attribution and neutral price-discount/score details.
+Red and amber keep their loss and caution meanings. This is a visual-only
+update; no database, environment, screening or access-control changes.
+
+
+### v0.7.5 — Buy the Deep app mark
+
+The standalone app icon is now the approved all-emerald continuous price
+chart and recovery arrow within a champagne-gold rounded-square frame.
+It replaces the Caroni panther in the shared header, authentication screens
+and browser favicon. Caroni Trading remains the gold text attribution; the
+previous artwork is retained in Git history but is no longer shipped publicly.
+
+The local, optimised PNG assets are in `public/` (512px app mark, 64px favicon,
+180px Apple touch icon). The icon is also ready for future mobile/PWA work;
+this release does not itself add PWA installation or offline functionality.
+Only branding changed. No database or environment migration is required.

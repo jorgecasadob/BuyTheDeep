@@ -1,3 +1,4 @@
+import Brand from './components/Brand.jsx'
 import { RiskDisclosureLink } from './components/RiskDisclosure.jsx'
 import { lazy, Suspense, useCallback, useState } from 'react'
 import OpportunityScanner from './components/OpportunityScanner.jsx'
@@ -47,24 +48,21 @@ export default function App({ account, onSignOut, logoutError, onProfileSaved })
     setStatus('Connected')
   }
   return (
-    <div className="min-h-dvh bg-[#0b0c0d] text-neutral-100">
-      <header className="border-b border-neutral-800">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-4 gap-y-3 px-5 py-5 sm:px-8">
-          <div className="min-w-0">
-            <p className="text-2xl leading-none font-black tracking-tighter sm:text-3xl">BUY THE <span className="text-emerald-400">DEEP.</span></p>
-            <p className="mt-1.5 text-xs text-neutral-400">Find value in the dip.</p>
-          </div>
-          <div className="flex items-center gap-4">
-            <div className={`hidden items-center gap-2 text-xs sm:flex ${status === "Connected" ? "text-emerald-400" : "text-amber-300"}`} role="status">
+    <div className="min-h-dvh bg-brand-base text-neutral-100">
+      <header className="border-b border-brand-line bg-brand-base">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-4 gap-y-3 px-4 py-4 sm:px-8 sm:py-5">
+          <Brand/>
+          <div className="ml-auto flex min-w-0 items-center gap-4">
+            <div className={`hidden items-center gap-2 text-xs sm:flex ${demo ? "text-brand-gold" : status === "Connected" ? "text-brand-emerald-soft" : status === "Error" ? "text-rose-300" : "text-amber-300"}`} role="status">
               <span className="size-2 rounded-full bg-current" aria-hidden="true" />
               {demo ? "Demo preview" : status === "Connected" ? "Provider connected" : status === "Error" ? "Request failed" : "Provider unverified"}
             </div>
             {account && <details className="relative">
-              <summary className="cursor-pointer rounded-lg border border-neutral-700 px-3 py-2 text-xs font-semibold text-neutral-300 hover:bg-neutral-800">@{account.username}</summary>
-              <div className="absolute right-0 z-10 mt-2 w-64 max-w-[80vw] space-y-3 rounded-xl border border-neutral-700 bg-[#101112] p-4 shadow-xl">
+              <summary className="glass-secondary max-w-[220px] cursor-pointer list-none truncate px-4 py-2.5 text-xs font-semibold text-neutral-200 [&::-webkit-details-marker]:hidden">@{account.username} <span aria-hidden="true" className="ml-1 text-brand-gold">▾</span></summary>
+              <div className="absolute right-0 z-10 mt-2 w-64 max-w-[80vw] space-y-3 rounded-xl border border-neutral-700 bg-brand-panel p-4 shadow-xl">
                 <div><p className="break-words text-sm font-bold">{account.firstName} {account.lastName}</p><p className="mt-1 break-all text-xs text-neutral-400">{account.email}</p></div>
-                <button type="button" onClick={event=>{event.currentTarget.closest('details').open=false;switchTab('account')}} className="w-full rounded-md border border-neutral-700 px-3 py-2 text-sm font-medium hover:bg-neutral-800">Account settings</button>
-                <button type="button" onClick={onSignOut} className="w-full rounded-md border border-neutral-700 px-3 py-2 text-sm font-medium hover:bg-neutral-800">Sign out</button>
+                <button type="button" onClick={event=>{event.currentTarget.closest('details').open=false;switchTab('account')}} className="glass-secondary min-h-11 w-full px-3 py-2 text-sm font-medium">Account settings</button>
+                <button type="button" onClick={onSignOut} className="glass-secondary min-h-11 w-full px-3 py-2 text-sm font-medium">Sign out</button>
                 {logoutError&&<p role="alert" className="text-xs text-rose-300">{logoutError}</p>}
               </div>
             </details>}
@@ -76,8 +74,8 @@ export default function App({ account, onSignOut, logoutError, onProfileSaved })
         <section aria-labelledby="scanner-title">
           <h1 id="scanner-title" className="text-3xl font-semibold tracking-tight sm:text-4xl">{activeTab === 'scanner' ? 'Opportunity scanner' : activeTab === 'research' ? 'Company research' : activeTab==='log' ? 'Trading log' : 'Account settings'}</h1>
           <p className="mt-2 text-sm text-neutral-400">{activeTab==='account' ? 'Manage your personal information and email' : activeTab==='log' ? 'Your investment decisions and reported outcomes' : demo ? 'Fictional equities · Demonstration' : 'US equities · Provisional research'}</p>
-          <nav aria-label="Buy the Deep sections" className="mt-5 grid grid-cols-3 gap-1 border-b border-neutral-800 sm:flex sm:gap-2">
-            {[['scanner','Scanner'],['research','Research'],['log','Trading log']].map(([tab,label]) => <button key={tab} type="button" aria-current={activeTab===tab?'page':undefined} onClick={()=>switchTab(tab)} className={`min-h-11 border-b-2 px-1 py-2.5 text-sm sm:px-4 font-semibold ${activeTab===tab?'border-emerald-400 text-emerald-400':'border-transparent text-neutral-400 hover:text-neutral-100'}`}>{label}</button>)}
+          <nav aria-label="Buy the Deep sections" className="mt-5 grid grid-cols-3 gap-1 rounded-full border border-brand-line bg-neutral-950 p-1 sm:inline-flex sm:gap-1">
+            {[['scanner','Scanner'],['research','Research'],['log','Trading log']].map(([tab,label]) => <button key={tab} type="button" aria-current={activeTab===tab?'page':undefined} onClick={()=>switchTab(tab)} className="glass-segment min-h-11 px-1 py-2.5 text-xs font-semibold text-neutral-300 sm:px-6 sm:text-sm">{label}</button>)}
           </nav>
           <div hidden={activeTab !== 'scanner'}>
             <OpportunityScanner demo={demo} onViewReport={viewReport} onLogPosition={quote=>logPosition(quote,'scanner')} onConnection={onScannerConnection}/>
@@ -90,11 +88,11 @@ export default function App({ account, onSignOut, logoutError, onProfileSaved })
           </dl>
           <div className="mt-6 grid gap-5 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
             <QuoteTest demo={demo} key={selectedTicker} initialSymbol={selectedTicker} onQuote={onQuote} onFailure={() => setStatus("Error")} onAnalysis={setReport} onLogPosition={quote=>logPosition(quote,'research')} onClearAnalysis={() => setReport(null)} />
-            <section aria-labelledby="criteria-title" className="rounded-xl border border-neutral-800 bg-[#101112]">
-              <div className="border-b border-neutral-800 px-5 py-4">
+            <section aria-labelledby="criteria-title" className="rounded-xl border border-brand-line bg-brand-panel">
+              <div className="border-b border-brand-line px-5 py-4">
                 <h2 id="criteria-title" className="font-semibold">Strategy criteria</h2>
               </div>
-              <dl className="divide-y divide-neutral-800 px-5">
+              <dl className="divide-y divide-brand-line px-5">
                 {[...criteria, ...(Number.isFinite(report?.metrics?.sharesOwned) ? [['Institutional ownership', '> 50%']] : [])].map(([label, value]) => (
                   <div key={label} className="flex flex-wrap justify-between gap-x-3 gap-y-1 py-3 text-sm">
                     <dt className="text-neutral-400">{label}</dt>
@@ -102,7 +100,7 @@ export default function App({ account, onSignOut, logoutError, onProfileSaved })
                   </div>
                 ))}
               </dl>
-              <p className="px-5 pb-4 pt-2 text-xs text-neutral-500">Provisional thresholds · pending validation and backtest.</p>
+              <p className="px-5 pb-4 pt-2 text-xs text-brand-muted">Provisional thresholds · pending validation and backtest.</p>
             </section>
           </div>
           {report && <CompanyAnalysis report={report} onLogPosition={quote=>logPosition(quote,'research')}/>}
@@ -110,7 +108,7 @@ export default function App({ account, onSignOut, logoutError, onProfileSaved })
           {activeTab==='account'&&<Suspense fallback={<p role="status" className="mt-6 text-sm text-neutral-400">Loading account settings…</p>}><AccountSettings key={account.id} account={account} onProfileSaved={onProfileSaved}/></Suspense>}
           {activeTab==='log'&&<Suspense fallback={<p role="status" className="mt-6 text-sm text-neutral-400">Loading Trading Log…</p>}><TradingLog account={account} demo={demo} draft={logDraft} onClearDraft={()=>setLogDraft(null)}/></Suspense>}
         </section>
-        <footer className="mt-9 space-y-3 border-t border-neutral-800 pt-4 text-xs leading-relaxed text-neutral-400"><p>Capital at risk · Research only, not personalised investment advice · No guaranteed returns.</p><RiskDisclosureLink acceptedAt={account.riskDisclosure.acceptedAt}/></footer>
+        <footer className="mt-9 space-y-3 border-t border-brand-line pt-4 text-xs leading-relaxed text-neutral-400"><p>Capital at risk · Research only, not personalised investment advice · No guaranteed returns.</p><RiskDisclosureLink acceptedAt={account.riskDisclosure.acceptedAt}/></footer>
       </main>
     </div>
   )

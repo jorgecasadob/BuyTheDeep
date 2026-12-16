@@ -2,7 +2,7 @@ import { COUNTRIES } from '../lib/countries.js'
 export default function CountrySelect({ id='country', value, onChange, disabled=false, required=true, className='' }) {
   return <label htmlFor={id} className="block min-w-0 text-xs font-medium text-neutral-300">
     Country of residence
-    <select id={id} name="country" autoComplete="country" className={'mt-1.5 w-full rounded-lg border border-neutral-700 bg-neutral-950 px-3 py-3 text-sm text-neutral-100 outline-none focus:border-emerald-400 disabled:opacity-50 '+className} value={value||''} onChange={event=>onChange(event.target.value)} disabled={disabled} required={required}>
+    <select id={id} name="country" autoComplete="country" className={'mt-1.5 w-full rounded-lg border border-neutral-700 bg-neutral-950 px-3 py-3 text-sm text-neutral-100 outline-none focus:border-brand-emerald-soft disabled:opacity-50 '+className} value={value||''} onChange={event=>onChange(event.target.value)} disabled={disabled} required={required}>
       <option value="" disabled>Select country</option>
       {COUNTRIES.map(({code,name})=><option key={code} value={code}>{name}</option>)}
     </select>

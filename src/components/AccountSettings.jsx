@@ -4,8 +4,8 @@ import { profileFields, validatedEmail } from '../lib/account.js'
 import CountrySelect from './CountrySelect.jsx'
 import SexSelect from './SexSelect.jsx'
 
-const inputClass='mt-1.5 w-full rounded-lg border border-neutral-700 bg-neutral-950 px-3 py-3 text-sm text-neutral-100 outline-none focus:border-emerald-400 disabled:opacity-50'
-const actionClass='min-h-11 rounded-lg bg-emerald-400 px-4 py-2.5 text-sm font-bold text-neutral-950 hover:bg-emerald-300 disabled:opacity-50'
+const inputClass='mt-1.5 w-full rounded-lg border border-neutral-700 bg-neutral-950 px-3 py-3 text-sm text-neutral-100 outline-none focus:border-brand-emerald-soft disabled:opacity-50'
+const actionClass='min-h-11 glass-primary px-4 py-2.5 text-sm font-bold text-neutral-950 disabled:opacity-50'
 
 function Input({id,label,...props}){
   return <label htmlFor={id} className="block text-xs font-medium text-neutral-300">{label}<input id={id} className={inputClass} {...props}/></label>
@@ -66,7 +66,7 @@ export default function AccountSettings({account,onProfileSaved}){
     finally{setEmailBusy(false)}
   }
   return <div className="mt-6 grid max-w-3xl gap-5">
-    <section className="rounded-xl border border-neutral-800 bg-[#101112] p-5 sm:p-6">
+    <section className="rounded-xl border border-brand-line bg-brand-panel p-5 sm:p-6">
       <h2 className="text-lg font-semibold">Personal information</h2>
       <p className="mt-1 text-sm text-neutral-400">Update your account and optional audience information.</p>
       <form className="mt-5 space-y-4" onSubmit={saveProfile}>
@@ -81,11 +81,11 @@ export default function AccountSettings({account,onProfileSaved}){
         <CountrySelect id="profile-country" value={form.countryCode} onChange={value=>change('countryCode',value)} disabled={busy}/>
         <SexSelect id="profile-sex" value={form.sex} onChange={value=>change('sex',value)} disabled={busy}/>
         {error&&<p role="alert" className="text-sm text-rose-300">{error}</p>}
-        {notice&&<p role="status" className="text-sm text-emerald-400">{notice}</p>}
+        {notice&&<p role="status" className="text-sm text-brand-emerald-soft">{notice}</p>}
         <button type="submit" className={actionClass+' w-full sm:w-auto'} disabled={busy}>{busy?'Saving…':'Save personal information'}</button>
       </form>
     </section>
-    <section className="rounded-xl border border-neutral-800 bg-[#101112] p-5 sm:p-6">
+    <section className="rounded-xl border border-brand-line bg-brand-panel p-5 sm:p-6">
       <h2 className="text-lg font-semibold">Email and security</h2>
       <p className="mt-2 text-xs text-neutral-400">Current email address</p>
       <p className="mt-1 break-all text-sm font-medium">{account.email}</p>
@@ -93,7 +93,7 @@ export default function AccountSettings({account,onProfileSaved}){
         <Input id="new-email" label="New email address" type="email" autoComplete="email" maxLength={254} required disabled={emailBusy} value={email} onChange={e=>{setEmail(e.target.value);setEmailNotice('');setEmailError('')}}/>
         <p className="text-xs leading-relaxed text-neutral-400">Email changes are handled by Supabase Auth and require confirmation. Before changing the owner address, make sure the hosted demo is restricted by your stable account ID.</p>
         {emailError&&<p role="alert" className="text-sm text-rose-300">{emailError}</p>}
-        {emailNotice&&<p role="status" className="text-sm text-emerald-400">{emailNotice}</p>}
+        {emailNotice&&<p role="status" className="text-sm text-brand-emerald-soft">{emailNotice}</p>}
         <button type="submit" className={actionClass+' w-full sm:w-auto'} disabled={emailBusy}>{emailBusy?'Requesting…':'Request email change'}</button>
       </form>:<p className="mt-3 rounded-lg border border-amber-900/70 bg-amber-950/30 p-3 text-sm text-amber-200">Email changes are temporarily locked because this owner-only deployment uses your email for access. Configure your stable account ID on the server to enable this option without losing access.</p>}
       <p className="mt-4 text-xs leading-relaxed text-neutral-400">To change your password, sign out and use Forgot password on the sign-in screen.</p>

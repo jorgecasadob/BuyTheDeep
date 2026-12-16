@@ -12,7 +12,7 @@ function percent(value) {
 
 function Stat({ label, value }) {
   return (
-    <div className="rounded-lg border border-neutral-800 bg-[#0b0c0d] p-3.5">
+    <div className="rounded-lg border border-brand-line bg-brand-base p-3.5">
       <dt className="text-xs text-neutral-400">{label}</dt>
       <dd className="mt-1 break-words text-base font-semibold tabular-nums text-neutral-100">{value}</dd>
     </div>
@@ -26,13 +26,13 @@ export default function QuotePanel({ quote }) {
     ? Math.max(0, Math.min(100, (quote.price - quote.yearLow) / (quote.yearHigh - quote.yearLow) * 100))
     : null
   const marketTime = quote.marketTimestamp ? new Date(quote.marketTimestamp).toLocaleString() : quote.marketDate || 'Not supplied'
-  const changeColor = quote.changePct > 0 ? 'text-emerald-400' : quote.changePct < 0 ? 'text-rose-400' : 'text-neutral-300'
+  const changeColor = quote.changePct > 0 ? 'text-brand-emerald-soft' : quote.changePct < 0 ? 'text-rose-400' : 'text-neutral-300'
 
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <div className="text-sm font-bold text-emerald-400">{quote.symbol}{quote.exchange && <span className="ml-2 font-normal text-neutral-500">{quote.exchange}</span>}</div>
+          <div className="text-sm font-bold text-brand-gold-soft">{quote.symbol}{quote.exchange && <span className="ml-2 font-normal text-brand-muted">{quote.exchange}</span>}</div>
           <h3 className="mt-1 text-xl font-semibold">{quote.name}</h3>
         </div>
         <div>
@@ -47,7 +47,7 @@ export default function QuotePanel({ quote }) {
             <span>52-week high · {money(quote.yearHigh)}</span>
           </div>
           <div className="relative my-3 h-2 rounded-full bg-neutral-800">
-            <div className="absolute -top-1 size-4 rounded-full border-2 border-neutral-900 bg-emerald-400" style={{ left: `calc(${rangePosition}% - 8px)` }} />
+            <div className="absolute -top-1 size-4 rounded-full border-2 border-neutral-900 bg-brand-gold" style={{ left: `calc(${rangePosition}% - 8px)` }} />
           </div>
         </div>
       )}
@@ -60,11 +60,11 @@ export default function QuotePanel({ quote }) {
         <Stat label="52W high" value={valueOrDash(quote.yearHigh, money)} />
       </dl>
       {quote.dataType === 'end-of-day' && <p className="text-sm text-amber-300">End-of-day price only. The quote endpoint is unavailable on your plan; the missing metrics have not been estimated.</p>}
-      <div className="space-y-1 border-t border-neutral-800 pt-3 text-xs leading-relaxed text-neutral-400">
+      <div className="space-y-1 border-t border-brand-line pt-3 text-xs leading-relaxed text-neutral-400">
         <p>Source: {quote.source} · {quote.simulated ? 'Fictional quote' : quote.dataType === 'quote' ? 'Provider quote' : 'End-of-day history'}{quote.cached ? ' · Cached' : ''}</p>
         <p>Market data as of: {marketTime}</p>
         <p>Retrieved: {new Date(quote.retrievedAt).toLocaleString()}</p>
-        <p className="text-neutral-500">{quote.simulated ? 'Synthetic prices and company metrics; not actual market data.' : 'Data may be delayed or incomplete depending on your plan. Currency is omitted when not established.'}</p>
+        <p className="text-brand-muted">{quote.simulated ? 'Synthetic prices and company metrics; not actual market data.' : 'Data may be delayed or incomplete depending on your plan. Currency is omitted when not established.'}</p>
       </div>
     </div>
   )
