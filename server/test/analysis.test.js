@@ -40,6 +40,20 @@ describe('BUY analysis', () => {
     assert.equal(result.financials[0].revenue, 110)
   })
 
+  it('preserves all five distinct annual FMP fiscal years for comparison, including string fiscalYear values', () => {
+    const years = ['2026','2025','2024','2023','2022']
+    const data = {
+      ...stock,
+      income: years.map(year => ({ ...yr(year), revenue: 110, netIncome: 20 })),
+      balance: years.map(year => ({ ...yr(year), totalAssets: 120, totalDebt: 20 })),
+      cashFlow: years.map(year => ({ ...yr(year), freeCashFlow: 15 })),
+    }
+    const report = analyseResearch({quote, data})
+    assert.deepEqual(report.financials.map(period => period.year), years)
+    assert.equal(report.financials[4].revenue, 110)
+    assert.equal(report.financials[4].freeCashFlow, 15)
+  })
+
   it('marks adverse fundamentals and negative P/E as failing the gates', () => {
     const data = {...stock, income:[{...stock.income[0], netIncome:-20}], ratiosTtm:[{symbol, priceToEarningsRatioTTM:-5}]}
     const result = analyseResearch({quote, data})

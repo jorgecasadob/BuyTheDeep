@@ -86,3 +86,44 @@ missing requirement. The underlying score and mandatory gate are unchanged:
 available points remain at most 95/100 and no confirmed qualifying match can
 be generated. When a real ownership percentage becomes available, the metric
 and checks should appear again.
+
+
+## M3.3 — limited automated watchlist scanner (historical; superseded in v0.5.0)
+
+The default development watchlist contains 12 example US equities, is editable,
+and is saved locally in the browser. The scanner accepts up to 20 distinct
+tickers and explicitly does not claim to scan the entire S&P 500/Nasdaq-100.
+The initial prefilter checks a USD market cap of at least $10B and a drawdown
+of at least 15% from the provider-reported 52-week high. Both prefilters are
+adjustable. Price/size filters run first, then up to four (default three) of
+the largest discounted shortlisted stocks undergo detailed company analysis.
+Only the researched stocks receive provisional alignment points. The
+remaining shortlisted stocks are clearly labelled as deferred. Missing quote
+data or currency is not treated as passing.
+
+Results can be inspected with full company reports. The scanner performs
+sequential requests, stops when API quota/authentication/network errors occur,
+and offers a cancellation control that prevents starting further requests.
+An already-started server request may still complete. At most 20 quote calls
+plus four detailed reports (up to eight calls per report, before cache hits)
+are needed for one maximum-size scan; this is a per-scan bound, not a daily
+provider quota guarantee. Avoid repeated scans that would exhaust the plan.
+
+The threshold values, watchlist, and provisional scoring remain development
+defaults. Institution ownership is still unavailable and no full qualification
+is inferred. No trade instructions, automation or broker connectivity are
+implemented.
+
+
+### Financial comparison presentation
+
+The AAPL data-access diagnostic confirmed five distinct annual filings
+(2026, 2025, 2024, 2023, 2022) on all three statement endpoints. The report
+explicitly lists available years. At desktop widths the comparison table
+shows every returned year; on narrow screens it displays all fiscal years
+as stacked sections so earlier years do not disappear into horizontal
+scrolling. A warning is shown when fewer than three fiscal years are supplied.
+
+## v0.5.0 curated market scan
+
+For the personal research prototype, the initial universe is 70 hand-selected US-listed companies, not the full S&P 500/Nasdaq-100 or the provider's exact entitlement list. The scanner checks each full quote once, selects $10B+ stocks at least 15% below the 52-week high, and analyses up to 20 starting with the largest drawdowns. Top 10/20 displays rank assessed, non-failing candidates by earned available points; a price candidate that was not fully assessed is not ranked as such. Show coverage, missing data and actual timestamps. Institutional ownership remains unverified. Long-range price charts request up to 20 years and label the actual range returned (Basic is documented at five years). No returns or recovery speed are guaranteed.

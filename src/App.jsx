@@ -1,12 +1,12 @@
-import { useState } from 'react'
+import { useCallback, useState } from 'react'
+import OpportunityScanner from './components/OpportunityScanner.jsx'
 import CompanyAnalysis from './components/CompanyAnalysis.jsx'
 import QuoteTest from './components/QuoteTest.jsx'
 import Metric from './components/Metric.jsx'
-import { strategy } from './config/strategy.js'
 
 const criteria = [
   ['Market cap', '$10B+'],
-  ['Valuation', 'Sector-relative P/E'],
+  ['Valuation', 'Historical P/E comparison'],
   ['Price range', '52 weeks'],
   ['Trend', '21-day EMA'],
   ['Financial health', 'Profit, cash flow and debt'],
@@ -17,7 +17,16 @@ export default function App() {
   const [results, setResults] = useState({})
   const [status, setStatus] = useState('Unverified')
   const [lastUpdated, setLastUpdated] = useState(null)
+  const [activeTab, setActiveTab] = useState('scanner')
+  const [selectedTicker, setSelectedTicker] = useState('AAPL')
   const [report, setReport] = useState(null)
+  const onScannerConnection = useCallback(()=>setStatus('Connected'),[])
+  function viewReport(analysis) {
+    setSelectedTicker(analysis.quote.symbol)
+    setReport(analysis)
+    onQuote(analysis.quote)
+    setActiveTab('research')
+  }
   function onQuote(quote) {
     setResults(previous => ({ ...previous, [quote.symbol]: true }))
     setLastUpdated(quote.retrievedAt)
@@ -26,10 +35,10 @@ export default function App() {
   return (
     <div className="min-h-dvh bg-[#0b0c0d] text-neutral-100">
       <header className="border-b border-neutral-800">
-        <div className="mx-auto flex max-w-6xl items-center justify-between px-5 py-5 sm:px-8">
-          <div className="flex items-center gap-3">
-            <span className="text-3xl leading-none font-black tracking-tighter">BUY<span className="text-emerald-400">.</span></span>
-            <span className="hidden border-l border-neutral-800 pl-3 text-xs text-neutral-400 sm:block">Investment intelligence</span>
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-4 gap-y-3 px-5 py-5 sm:px-8">
+          <div className="min-w-0">
+            <p className="text-2xl leading-none font-black tracking-tighter sm:text-3xl">BUY THE <span className="text-emerald-400">DEEP.</span></p>
+            <p className="mt-1.5 text-xs text-neutral-400">Find value in the dip.</p>
           </div>
           <div className={`flex items-center gap-2 text-xs ${status === "Connected" ? "text-emerald-400" : "text-amber-300"}`} role="status">
             <span className="size-2 rounded-full bg-current" aria-hidden="true" />
@@ -39,15 +48,22 @@ export default function App() {
       </header>
       <main className="mx-auto max-w-6xl px-5 py-9 sm:px-8 sm:py-12">
         <section aria-labelledby="scanner-title">
-          <h1 id="scanner-title" className="text-3xl font-semibold tracking-tight sm:text-4xl">Opportunity scanner</h1>
-          <p className="mt-2 text-sm text-neutral-400">{strategy.universe} · US equities</p>
+          <h1 id="scanner-title" className="text-3xl font-semibold tracking-tight sm:text-4xl">{activeTab === 'scanner' ? 'Opportunity scanner' : 'Company research'}</h1>
+          <p className="mt-2 text-sm text-neutral-400">US equities · Provisional research</p>
+          <nav aria-label="Buy the Deep sections" className="mt-5 flex gap-2 border-b border-neutral-800">
+            {[['scanner','Scanner'],['research','Company research']].map(([tab,label]) => <button key={tab} type="button" aria-current={activeTab===tab?'page':undefined} onClick={()=>setActiveTab(tab)} className={`border-b-2 px-4 py-2.5 text-sm font-semibold ${activeTab===tab?'border-emerald-400 text-emerald-400':'border-transparent text-neutral-400 hover:text-neutral-100'}`}>{label}</button>)}
+          </nav>
+          <div hidden={activeTab !== 'scanner'}>
+            <OpportunityScanner onViewReport={viewReport} onConnection={onScannerConnection}/>
+          </div>
+          <div hidden={activeTab !== 'research'}>
           <dl className="mt-7 grid grid-cols-1 gap-3 sm:grid-cols-3">
             <Metric label="Quotes checked" value={String(Object.keys(results).length)} note="This session" />
             <Metric label="Strategy matches" value="—" note="Full screening pending" />
             <Metric label="Last retrieved" value={lastUpdated ? new Date(lastUpdated).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "—"} note={lastUpdated ? "Provider response" : "No market snapshot"} />
           </dl>
           <div className="mt-6 grid gap-5 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
-            <QuoteTest onQuote={onQuote} onFailure={() => setStatus("Error")} onAnalysis={setReport} onClearAnalysis={() => setReport(null)} />
+            <QuoteTest key={selectedTicker} initialSymbol={selectedTicker} onQuote={onQuote} onFailure={() => setStatus("Error")} onAnalysis={setReport} onClearAnalysis={() => setReport(null)} />
             <section aria-labelledby="criteria-title" className="rounded-xl border border-neutral-800 bg-[#101112]">
               <div className="border-b border-neutral-800 px-5 py-4">
                 <h2 id="criteria-title" className="font-semibold">Strategy criteria</h2>
@@ -63,9 +79,10 @@ export default function App() {
               <p className="px-5 pb-4 pt-2 text-xs text-neutral-500">Provisional thresholds · pending validation and backtest.</p>
             </section>
           </div>
+          {report && <CompanyAnalysis report={report} />}
+          </div>
         </section>
-        {report && <CompanyAnalysis report={report} />}
-        <footer className="mt-9 border-t border-neutral-800 pt-4 text-xs leading-relaxed text-neutral-500">Development build · Personal development build · Provisional research scores · No confirmed investment signals.</footer>
+        <footer className="mt-9 border-t border-neutral-800 pt-4 text-xs leading-relaxed text-neutral-500">Development build · Provisional research scores · No confirmed investment signals.</footer>
       </main>
     </div>
   )

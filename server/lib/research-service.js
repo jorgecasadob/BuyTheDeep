@@ -5,13 +5,13 @@ export function createResearchService({ client, now = Date.now, ttlMs = 15 * 60_
   const cache = new Map()
   const pending = new Map()
   return {
-    async analyse(input) {
+    async analyse(input, { quote: suppliedQuote } = {}) {
       const symbol = parseSymbol(input)
       const saved = cache.get(symbol)
-      if (saved?.expires > now()) return { ...saved.result, cached: true }
+      if (saved?.expires > now() && (!suppliedQuote || saved.result.quote.retrievedAt === suppliedQuote.retrievedAt)) return { ...saved.result, cached: true }
       if (pending.has(symbol)) return { ...await pending.get(symbol), cached: true }
       const request = (async () => {
-        const quote = await client.quote(symbol)
+        const quote = suppliedQuote?.symbol === symbol ? suppliedQuote : await client.quote(symbol)
         const { data, issues } = await client.research(symbol)
         const result = analyseResearch({ quote, data, issues, now })
         cache.set(symbol, { result, expires: now() + ttlMs })

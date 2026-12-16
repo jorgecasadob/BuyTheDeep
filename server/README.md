@@ -32,3 +32,11 @@ authentication, persistence, full-market scan, production deployment, or public
 data licensing is implemented yet.
 
 Docs: https://site.financialmodelingprep.com/developer/docs/quickstart
+
+## v0.5 local autonomous scanner
+
+- `POST /api/scan` starts or reuses the shared scan; `GET /api/scan` returns progress, coverage and cached results. No client-supplied symbols. The scan is not repeated for 24 hours after start, including interrupted scans; the next eligible time is reported.
+- `GET /api/history?symbol=AAPL` retrieves daily closing prices, requesting 20 years and falling back to five on restricted/unavailable ranges. Results retain actual dates and are cached for six hours per process.
+- The 70-symbol universe and default thresholds live in `server/lib/universe.js`. Coverage is measured, not assumed.
+- The app limits locally logged outbound calls to 230 in a rolling 24 hours, persisted in `server/.request-budget.local`. Other clients' calls are not counted. The quote-only scan intentionally avoids EOD-only fallback requests, which lack screening fields.
+- Last completed or interrupted scan persists in `server/.market-scan.local`. Neither local file contains the API key; both are ignored by Git. No public sharing or deployment is authorised by a personal FMP test account.

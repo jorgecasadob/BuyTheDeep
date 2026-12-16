@@ -1,8 +1,10 @@
-# BUY — Investment intelligence
+# BUY THE DEEP.
+
+*Find value in the dip.*
 
 Mobile-first stock research application in JavaScript, React, Vite, Tailwind CSS
 and Express. The current development build retrieves market data and computes auditable
-single-company analysis. It does not yet produce confirmed strategy matches.
+single-company analysis plus an automatic curated large-cap opportunity scanner. It does not yet produce confirmed strategy matches.
 
 ## Run locally
 
@@ -23,8 +25,25 @@ open -e server/.env   # macOS TextEdit; replace only the empty FMP_API_KEY value
 npm run dev
 ```
 
-Open the localhost URL printed by Vite. Submit AAPL in stock research to verify the provider connection, or use Analyse
-stock to inspect fundamentals, five-year financials and provisional score components. Both the Express and Vite development servers run
+Open the localhost URL printed by Vite. The Scanner automatically checks a
+curated universe of 70 US-listed businesses, runs a $10B / 15% drawdown prefilter,
+and evaluates up to 20 of the largest drawdowns in detail. It shows the top 10 or
+20 **assessed** candidates without known failed gates; unavailable or deferred
+data is identified under Coverage & exclusions. The universe is not the exact
+FMP free-plan whitelist or a complete S&P 500/Nasdaq-100 constituent list.
+
+Open Company research to inspect fundamentals, five-year financials, a simple
+daily closing-price history line (requests 20 years, retries five when restricted),
+and provisional score components. The chart labels the actual returned date
+range. FMP Basic advertises five years and restricted symbol coverage.
+
+The shared scan runs once per rolling 24-hour window when the app is opened,
+and saves the last finished scan locally in `server/.market-scan.local`.
+A rolling local 230-request budget (in `server/.request-budget.local`) covers
+all app-originated FMP calls. Requests from other clients using the same API key
+are not counted locally; provider restrictions always prevail. Both files are
+ignored in Git. These are development-only caches, subject to the provider's
+data-use terms; do not redistribute them. Both the Express and Vite development servers run
 from one command; stop them with Ctrl+C.
 
 Verify the production frontend build, code checks, and server tests:
@@ -63,8 +82,7 @@ BUY project before staging files. Never commit credentials or tokens.
 - M1: responsive React/Vite scaffold.
 - M2: prove provider connection with a single ticker from a server-side Express API.
   The implementation and fixture-based tests are complete; user's live key test is pending.
-- M3: single-company analysis engine implemented; ownership data and full-market
-  scanner remain pending. A real analysis with George's account still needs confirmation.
+- M3: single-company analysis, historical price graph and curated autonomous scanner implemented; ownership and full data coverage remain pending.
 - M4: validate the strategy via point-in-time backtests.
 - M5: build company details and full scanner dashboard.
 - M6: authentication, persistence and alerts.

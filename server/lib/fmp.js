@@ -45,7 +45,7 @@ export function normaliseQuote(raw, symbol, retrievedAt) {
   const yearHigh = positive(record.yearHigh)
   const yearLow = positive(record.yearLow)
   const exchange = typeof record.exchange === 'string' ? record.exchange : null
-  const currency = ['NASDAQ', 'NYSE', 'AMEX', 'NYSEARCA', 'NYSE ARCA', 'NYSE AMERICAN'].includes(exchange?.toUpperCase()) ? 'USD' : null
+  const currency = typeof record.currency === 'string' && /^[A-Z]{3}$/.test(record.currency) ? record.currency : ['NASDAQ', 'NYSE', 'AMEX', 'NYSEARCA', 'NYSE ARCA', 'NYSE AMERICAN'].includes(exchange?.toUpperCase()) ? 'USD' : null
   return {
     source: 'Financial Modeling Prep',
     dataType: 'quote',
@@ -95,10 +95,25 @@ function normaliseEod(raw, symbol, retrievedAt) {
   }
 }
 
-export function createFmpClient({ apiKey = '', fetchImpl = globalThis.fetch, now = Date.now, ttlMs = 60_000, maxEntries = 100 } = {}) {
+export function normalisePriceHistory(raw, symbol) {
+  const dates = new Map()
+  for (const row of Array.isArray(raw) ? raw : []) {
+    if (row?.symbol !== symbol || !/^\d{4}-\d{2}-\d{2}$/.test(row.date) || positive(row.price) === null) continue
+    const timestamp = Date.parse(row.date + 'T00:00:00Z')
+    if (!Number.isFinite(timestamp) || new Date(timestamp).toISOString().slice(0, 10) !== row.date) continue
+    dates.set(row.date, { date: row.date, price: row.price })
+  }
+  const points = [...dates.values()].sort((a, b) => a.date.localeCompare(b.date))
+  if (points.length < 2) throw new ProviderError(404, 'NO_HISTORY', 'Fewer than two historical closing prices were available.')
+  return points
+}
+
+export function createFmpClient({ apiKey = '', fetchImpl = globalThis.fetch, now = Date.now, ttlMs = 60_000, maxEntries = 100, takeRequest = () => {} } = {}) {
   const key = apiKey.trim()
   const cache = new Map()
   const inFlight = new Map()
+  const historyCache = new Map()
+  const historyPending = new Map()
 
   async function get(endpoint, symbol, parameters = {}) {
     // The URL and key stay exclusively on this server. Never log the full URL.
@@ -114,6 +129,7 @@ export function createFmpClient({ apiKey = '', fetchImpl = globalThis.fetch, now
       url.searchParams.set('from', prior.toISOString().slice(0, 10))
       url.searchParams.set('to', current.toISOString().slice(0, 10))
     }
+    takeRequest()
     let response
     try {
       response = await fetchImpl(url, {
@@ -144,13 +160,13 @@ export function createFmpClient({ apiKey = '', fetchImpl = globalThis.fetch, now
     return data
   }
 
-  async function load(symbol) {
+  async function load(symbol, allowFallback = true) {
     let data, quote
     try {
       data = await get('quote', symbol)
       quote = normaliseQuote(data, symbol, new Date(now()).toISOString())
     } catch (error) {
-      if (error.code !== 'ENDPOINT_RESTRICTED') throw error
+      if (!allowFallback || error.code !== 'ENDPOINT_RESTRICTED') throw error
       // Personal/basic plans may expose historical prices rather than intraday quotes.
       // Keep the result explicitly marked end-of-day and do not invent missing fields.
       data = await get('historical-price-eod/light', symbol)
@@ -161,8 +177,43 @@ export function createFmpClient({ apiKey = '', fetchImpl = globalThis.fetch, now
     return quote
   }
 
+  async function loadHistory(symbol) {
+    // Ask for 20 years first; if the plan restricts that range, request five.
+    // Always report actual returned dates, never claim that a range is all-time.
+    let points, requestedYears = 20
+    try {
+      points = normalisePriceHistory(await get('historical-price-eod/light', symbol, { days: 7305 }), symbol)
+    } catch (error) {
+      if (!['ENDPOINT_RESTRICTED', 'NO_HISTORY', 'PROVIDER_ERROR', 'INVALID_DATA'].includes(error.code)) throw error
+      requestedYears = 5
+      points = normalisePriceHistory(await get('historical-price-eod/light', symbol, { days: 1827 }), symbol)
+    }
+    const result = { symbol, requestedYears, points, from: points[0].date, to: points.at(-1).date, retrievedAt: new Date(now()).toISOString(), source: 'Financial Modeling Prep' }
+    historyCache.set(symbol, { result, expires: now() + 6 * 60 * 60_000 })
+    if (historyCache.size > maxEntries) historyCache.delete(historyCache.keys().next().value)
+    return result
+  }
+
   return {
     configured: Boolean(key),
+    async priceHistory(input) {
+      const symbol = parseSymbol(input)
+      if (!key) throw new ProviderError(503, 'NOT_CONFIGURED', 'Add your FMP API key to server/.env and restart BUY.')
+      const stored = historyCache.get(symbol)
+      if (stored?.expires > now()) return stored.result
+      if (historyPending.has(symbol)) return historyPending.get(symbol)
+      const pending = loadHistory(symbol)
+      historyPending.set(symbol, pending)
+      try { return await pending } finally { historyPending.delete(symbol) }
+    },
+    async scanQuote(input) {
+      const symbol = parseSymbol(input)
+      if (!key) throw new ProviderError(503, 'NOT_CONFIGURED', 'Add your FMP API key to server/.env and restart BUY.')
+      const stored = cache.get(symbol)
+      if (stored?.expires > now() && stored.quote.dataType === 'quote') return stored.quote
+      // An EOD-only fallback lacks required market cap and 52-week range.
+      return load(symbol, false)
+    },
     async research(input) {
       const symbol = parseSymbol(input)
       if (!key) throw new ProviderError(503, 'NOT_CONFIGURED', 'Add your FMP API key to server/.env and restart BUY.')
@@ -182,7 +233,7 @@ export function createFmpClient({ apiKey = '', fetchImpl = globalThis.fetch, now
         try {
           data[name] = await get(endpoint, symbol, parameters)
         } catch (error) {
-          if (!(error instanceof ProviderError) || ['INVALID_API_KEY', 'RATE_LIMITED', 'PROVIDER_UNREACHABLE', 'PROVIDER_TIMEOUT'].includes(error.code)) throw error
+          if (!(error instanceof ProviderError) || ['INVALID_API_KEY', 'RATE_LIMITED', 'PROVIDER_UNREACHABLE', 'PROVIDER_TIMEOUT', 'LOCAL_BUDGET'].includes(error.code)) throw error
           data[name] = []
           issues.push({ dataset: name, code: error.code })
         }

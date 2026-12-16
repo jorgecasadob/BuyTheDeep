@@ -1,8 +1,8 @@
 import { useState } from 'react'
 import QuotePanel from './QuotePanel.jsx'
 
-export default function QuoteTest({ onQuote, onFailure, onAnalysis, onClearAnalysis }) {
-  const [symbol, setSymbol] = useState('AAPL')
+export default function QuoteTest({ initialSymbol = 'AAPL', onQuote, onFailure, onAnalysis, onClearAnalysis }) {
+  const [symbol, setSymbol] = useState(initialSymbol)
   const [quote, setQuote] = useState(null)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
@@ -30,9 +30,9 @@ export default function QuoteTest({ onQuote, onFailure, onAnalysis, onClearAnaly
       if (action === 'analyse') onAnalysis(result)
     } catch (err) {
       const message = err instanceof SyntaxError
-        ? 'The BUY server returned an invalid response. Check that the backend is running.'
+        ? 'The Buy the Deep server returned an invalid response. Check that the backend is running.'
         : err.message === 'Failed to fetch'
-          ? 'Could not reach the BUY server. Restart the development server.'
+          ? 'Could not reach the Buy the Deep server. Restart the development server.'
           : err.message
       setError(message || 'Unable to retrieve quote.')
       onFailure()
@@ -45,7 +45,7 @@ export default function QuoteTest({ onQuote, onFailure, onAnalysis, onClearAnaly
     <section aria-labelledby="results-title" className="rounded-xl border border-neutral-800 bg-[#101112]">
       <div className="border-b border-neutral-800 px-5 py-4">
         <h2 id="results-title" className="font-semibold">Stock research</h2>
-        <p className="mt-1 text-xs text-neutral-400">Check a quote or analyse one company. Automated market-wide scanning is not enabled yet.</p>
+        <p className="mt-1 text-xs text-neutral-400">Check a quote or analyse the fundamentals of one company.</p>
       </div>
       <div className="space-y-5 p-5">
         <form onSubmit={submit} className="flex flex-wrap items-end gap-2">

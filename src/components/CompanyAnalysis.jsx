@@ -1,3 +1,5 @@
+import PriceHistory from './PriceHistory.jsx'
+
 const numberFormat = new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 })
 const compact = new Intl.NumberFormat('en-US', { notation: 'compact', maximumFractionDigits: 2 })
 const value = (n, formatter = numberFormat.format) => n == null ? '—' : formatter(n)
@@ -71,21 +73,45 @@ function FinancialHistory({ financials, currency }) {
   ]
   if (!financials.length) return <p className="text-sm text-neutral-400">No annual financial statements returned.</p>
   return (
-    <div className="overflow-x-auto">
-      <p className="mb-3 text-xs text-neutral-400">Annual fiscal periods · {currency || 'Reported currency not established'} · compact financial amounts</p>
-      <table className="w-full min-w-[35rem] text-left text-xs tabular-nums">
-        <thead className="border-b border-neutral-800 text-neutral-400">
-          <tr><th scope="col" className="py-2 pr-4">Metric</th>{financials.map(year => <th scope="col" className="px-2 py-2 text-right" key={year.year}>{year.year}</th>)}</tr>
-        </thead>
-        <tbody className="divide-y divide-neutral-800">
-          {rows.map(([label, key]) => (
-            <tr key={key}><th scope="row" className="py-2.5 pr-4 font-normal text-neutral-400">{label}</th>
-              {financials.map(year => <td key={year.year} className="px-2 py-2.5 text-right font-medium">{value(year[key], compact.format)}</td>)}</tr>
-          ))}
-        </tbody>
-      </table>
+    <div>
+      <p className="mb-1.5 text-sm font-medium text-neutral-300">{financials.length} fiscal {financials.length === 1 ? 'year' : 'years'} · {financials.map(year => year.year).join(' · ')}</p>
+      <p className="mb-4 text-xs text-neutral-400">{currency || 'Reported currency not established'} · compact financial amounts</p>
+      {financials.length < 3 && <p className="mb-4 rounded-lg border border-amber-900/60 bg-amber-950/25 p-3 text-xs text-amber-200">The provider supplied fewer than three annual periods for this company. Missing years are not estimated.</p>}
+      <div className="space-y-3 md:hidden">
+        {financials.map(year => (
+          <section key={year.year} aria-label={`Fiscal year ${year.year}`} className="rounded-lg border border-neutral-800 bg-neutral-950/60 p-4">
+            <div className="mb-3 flex flex-wrap items-baseline justify-between gap-1">
+              <h4 className="text-base font-semibold">FY {year.year}</h4>
+              <p className="text-xs text-neutral-500">{year.date || 'Fiscal year end not supplied'}</p>
+            </div>
+            <dl className="grid grid-cols-2 gap-x-4 gap-y-3 text-xs tabular-nums">
+              {rows.map(([label, key]) => (
+                <div key={key} className="min-w-0">
+                  <dt className="text-neutral-400">{label}</dt>
+                  <dd className="mt-1 break-words font-semibold text-neutral-100">{value(year[key], compact.format)}</dd>
+                </div>
+              ))}
+            </dl>
+          </section>
+        ))}
+      </div>
+      <div className="hidden md:block">
+        <table className="w-full table-fixed text-left text-xs tabular-nums">
+          <colgroup><col style={{width:'25%'}}/>{financials.map(year=><col key={year.year}/>)}</colgroup>
+          <thead className="border-b border-neutral-800 text-neutral-400">
+            <tr><th scope="col" className="py-2 pr-2">Metric</th>{financials.map(year => <th scope="col" className="px-1.5 py-2 text-right" key={year.year}>FY {year.year}</th>)}</tr>
+          </thead>
+          <tbody className="divide-y divide-neutral-800">
+            {rows.map(([label, key]) => (
+              <tr key={key}><th scope="row" className="py-2.5 pr-2 font-normal text-neutral-400">{label}</th>
+                {financials.map(year => <td key={year.year} className="break-words px-1.5 py-2.5 text-right font-medium">{value(year[key], compact.format)}</td>)}</tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </div>
   )
+
 }
 
 export default function CompanyAnalysis({ report }) {
@@ -124,6 +150,7 @@ export default function CompanyAnalysis({ report }) {
         </dl>
         <p className="mt-3 text-xs leading-relaxed text-neutral-500">Financial Modeling Prep · Market timestamp: {quote.marketTimestamp ? new Date(quote.marketTimestamp).toLocaleString() : quote.marketDate || 'not supplied'} · Analysis generated {new Date(report.analysedAt).toLocaleString()}{report.cached ? ' · Cached' : ''}.</p>
       </div>
+      <PriceHistory key={quote.symbol} symbol={quote.symbol} currency={usd ? 'USD' : profile.currency || quote.currency}/>
       <div className="grid gap-5 lg:grid-cols-2">
         <Points score={score} showOwnership={showOwnership}/>
         <div className="rounded-xl border border-neutral-800 bg-[#101112] p-5">

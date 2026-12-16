@@ -98,3 +98,40 @@ describe('FMP client', () => {
     }
   })
 })
+
+describe('Long-range chart and scanner coverage', () => {
+  const historical = [
+    {symbol:'AAPL',date:'2026-12-15',price:120},
+    {symbol:'AAPL',date:'2021-12-16',price:100},
+    {symbol:'BAD',date:'2020-01-01',price:500},
+    {symbol:'AAPL',date:'2026-12-32',price:500},
+    {symbol:'AAPL',date:'2025-01-01',price:null},
+  ]
+  it('requests 20 years, retries restricted range with five years, sorts real points and caches', async()=>{
+    const ranges=[]
+    const client=createFmpClient({apiKey:'fixture',now:()=>Date.parse('2026-12-16'),fetchImpl:async url=>{
+      ranges.push(url.searchParams.get('from'))
+      assert.equal(url.pathname,'/stable/historical-price-eod/light')
+      return ranges.length===1?json({},402):json(historical)
+    }})
+    const data=await client.priceHistory('AAPL')
+    assert.deepEqual(ranges,['2006-12-16','2021-12-15'])
+    assert.equal(data.requestedYears,5)
+    assert.deepEqual(data.points,[{date:'2021-12-16',price:100},{date:'2026-12-15',price:120}])
+    assert.equal(data.from,'2021-12-16')
+    assert.deepEqual(await client.priceHistory('AAPL'),data)
+    assert.equal(ranges.length,2)
+  })
+  it('does not spend a fallback call for restricted symbols in the automatic scan',async()=>{
+    let calls=0
+    const client=createFmpClient({apiKey:'fixture',fetchImpl:async()=>{calls++;return json({},402)}})
+    await assert.rejects(client.scanQuote('CRM'),{code:'ENDPOINT_RESTRICTED'})
+    assert.equal(calls,1)
+  })
+  it('applies the local budget before every provider request and does not retry local limits',async()=>{
+    let calls=0
+    const client=createFmpClient({apiKey:'fixture',takeRequest:()=>{throw Object.assign(new Error('Local budget'),{code:'LOCAL_BUDGET'})},fetchImpl:async()=>{calls++;return json(historical)}})
+    await assert.rejects(client.priceHistory('AAPL'),{code:'LOCAL_BUDGET'})
+    assert.equal(calls,0)
+  })
+})
