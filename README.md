@@ -8,6 +8,13 @@ single-company analysis plus an automatic curated large-cap opportunity scanner.
 
 ## Run locally
 
+**v0.6.0 requires a configured Supabase project and authenticated profile.**
+Follow [docs/authentication.md](docs/authentication.md) to create the profiles
+table, configure email verification, and add the public project settings to your
+existing server environment. Market-data routes fail closed until authentication
+is configured. The updated SDK dependency requires `npm ci --include=optional`.
+
+
 Requires Node.js 22.12+ (we recommend Node.js 24 LTS) and npm. With nvm:
 
 ```sh
@@ -85,7 +92,7 @@ BUY project before staging files. Never commit credentials or tokens.
 - M3: single-company analysis, historical price graph and curated autonomous scanner implemented; ownership and full data coverage remain pending.
 - M4: validate the strategy via point-in-time backtests.
 - M5: build company details and full scanner dashboard.
-- M6: authentication, persistence and alerts.
+- M6: Supabase authentication and protected profiles implemented; live project configuration, private-beta controls, broader persistence and alerts remain pending.
 - M7: private beta, then PWA installation support.
 - M8: monetisation and native mobile distribution if validated.
 

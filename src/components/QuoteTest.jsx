@@ -1,3 +1,4 @@
+import { apiFetch } from '../lib/auth-client.js'
 import { useState } from 'react'
 import QuotePanel from './QuotePanel.jsx'
 
@@ -20,7 +21,7 @@ export default function QuoteTest({ initialSymbol = 'AAPL', onQuote, onFailure, 
     setError('')
     setQuote(null)
     try {
-      const response = await fetch(`/api/${action}?symbol=${encodeURIComponent(ticker)}`)
+      const response = await apiFetch(`/api/${action}?symbol=${encodeURIComponent(ticker)}`)
       const result = await response.json()
       if (!response.ok) throw new Error(result.message || 'Quote request failed.')
       const resultQuote = action === 'analyse' ? result.quote : result

@@ -1,3 +1,4 @@
+import { apiFetch } from '../lib/auth-client.js'
 import { useEffect, useState } from 'react'
 
 const fmt = new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 })
@@ -7,7 +8,7 @@ const cash = (v, short = false) => Number.isFinite(v) ? '$' + (short ? compact :
 const terminal = s => ['complete', 'stopped'].includes(s)
 
 async function snapshot(method, signal) {
-  const res = await fetch('/api/scan', { method, signal })
+  const res = await apiFetch('/api/scan', { method, signal })
   const data = await res.json()
   if (!res.ok) throw new Error(data.message || 'Scanner unavailable.')
   if (!Array.isArray(data.rows)) throw new Error('Invalid scanner response.')

@@ -1,3 +1,4 @@
+import { apiFetch } from '../lib/auth-client.js'
 import { useEffect, useMemo, useRef, useState } from 'react'
 
 const amount = new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 })
@@ -75,7 +76,7 @@ export default function PriceHistory({ symbol, currency }) {
   useEffect(()=>{
     const controller=new AbortController()
     let alive=true
-    fetch(`/api/history?symbol=${encodeURIComponent(symbol)}`,{signal:controller.signal})
+    apiFetch(`/api/history?symbol=${encodeURIComponent(symbol)}`,{signal:controller.signal})
       .then(async r=>{const d=await r.json();if(!r.ok)throw new Error(d.message||'Price history unavailable.');return d})
       .then(d=>{if(alive){if(d.symbol!==symbol||!Array.isArray(d.points)||d.points.length<2)throw new Error('Insufficient historical prices.');setResult(d);setError('')}})
       .catch(e=>{if(alive&&e.name!=='AbortError')setError(e.message||'Price history unavailable.')})

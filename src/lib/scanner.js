@@ -54,7 +54,8 @@ class ScanRequestError extends Error {
 }
 
 export async function requestMarket(endpoint, symbol, signal) {
-  const res = await fetch(`/api/${endpoint}?symbol=${encodeURIComponent(symbol)}`, { signal })
+  const { apiFetch } = await import('./auth-client.js')
+  const res = await apiFetch(`/api/${endpoint}?symbol=${encodeURIComponent(symbol)}`, { signal })
   let result
   try { result = await res.json() } catch { throw new ScanRequestError('INVALID_RESPONSE', 'Invalid server response. Is Buy the Deep running?') }
   if (!res.ok) throw new ScanRequestError(result.code || 'REQUEST_FAILED', result.message || 'Market data request failed.')

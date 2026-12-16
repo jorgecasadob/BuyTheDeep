@@ -1,3 +1,4 @@
+import { testAuth, testHeaders } from './auth-fixture.js'
 import { describe, it } from 'node:test'
 import assert from 'node:assert/strict'
 import { ema, atr, analyseResearch } from '../lib/analysis.js'
@@ -103,10 +104,10 @@ describe('BUY analysis', () => {
 
   it('serves a single-company analysis over the local Express API', async () => {
     const client = {configured:true,quote:async()=>quote,research:async()=>({data:stock,issues:[]})}
-    const server = createApp({client}).listen(0,'127.0.0.1')
+    const server = createApp({client, auth:testAuth}).listen(0,'127.0.0.1')
     try {
       await new Promise(resolve=>server.once('listening',resolve))
-      const response=await fetch(`http://127.0.0.1:${server.address().port}/api/analyse?symbol=AAPL`)
+      const response=await fetch(`http://127.0.0.1:${server.address().port}/api/analyse?symbol=AAPL`,{headers:testHeaders})
       assert.equal(response.status,200)
       const result=await response.json()
       assert.equal(result.score.state,'incomplete')

@@ -40,3 +40,7 @@ Docs: https://site.financialmodelingprep.com/developer/docs/quickstart
 - The 70-symbol universe and default thresholds live in `server/lib/universe.js`. Coverage is measured, not assumed.
 - The app limits locally logged outbound calls to 230 in a rolling 24 hours, persisted in `server/.request-budget.local`. Other clients' calls are not counted. The quote-only scan intentionally avoids EOD-only fallback requests, which lack screening fields.
 - Last completed or interrupted scan persists in `server/.market-scan.local`. Neither local file contains the API key; both are ignored by Git. No public sharing or deployment is authorised by a personal FMP test account.
+
+## v0.6 authentication
+
+All market endpoints now require a verified Supabase bearer token and the user's own valid profile. `GET /api/auth/config` is the only public API route and returns only the public project URL/publishable key (or configured: false). `GET /api/account` returns the authenticated user's profile. Configure `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` in the existing ignored server/.env; see docs/authentication.md and supabase/schema.sql. Authentication fails closed. Never use a secret or service-role key.

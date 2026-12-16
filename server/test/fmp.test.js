@@ -1,3 +1,4 @@
+import { testAuth, testHeaders } from './auth-fixture.js'
 import { describe, it } from 'node:test'
 import assert from 'node:assert/strict'
 import { createFmpClient, normaliseQuote, parseSymbol } from '../lib/fmp.js'
@@ -81,18 +82,18 @@ describe('FMP client', () => {
 
   it('serves JSON through Express without disclosing configuration secrets', async () => {
     const client = createFmpClient({ apiKey: 'fixture-key', fetchImpl: async () => json([sample]) })
-    const server = createApp({ client }).listen(0, '127.0.0.1')
+    const server = createApp({ client, auth:testAuth }).listen(0, '127.0.0.1')
     try {
       await new Promise(resolve => server.once('listening', resolve))
       const base = `http://127.0.0.1:${server.address().port}`
-      const status = await (await fetch(base + '/api/status')).json()
+      const status = await (await fetch(base + '/api/status', {headers:testHeaders})).json()
       assert.deepEqual(status, { provider: 'Financial Modeling Prep', configured: true })
-      const response = await fetch(base + '/api/quote?symbol=AAPL')
+      const response = await fetch(base + '/api/quote?symbol=AAPL', {headers:testHeaders})
       assert.equal(response.status, 200)
       const raw = await response.text()
       assert.ok(!raw.includes('fixture-key'))
       assert.equal(JSON.parse(raw).price, 100)
-      assert.equal((await fetch(base + '/api/quote?symbol=bad%2Fvalue')).status, 400)
+      assert.equal((await fetch(base + '/api/quote?symbol=bad%2Fvalue', {headers:testHeaders})).status, 400)
     } finally {
       await new Promise((resolve, reject) => server.close(error => error ? reject(error) : resolve()))
     }

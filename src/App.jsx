@@ -1,3 +1,4 @@
+import CountryEditor from './components/CountryEditor.jsx'
 import { useCallback, useState } from 'react'
 import OpportunityScanner from './components/OpportunityScanner.jsx'
 import CompanyAnalysis from './components/CompanyAnalysis.jsx'
@@ -13,7 +14,7 @@ const criteria = [
   ['Volatility', 'Price movement and risk'],
 ]
 
-export default function App() {
+export default function App({ account, onSignOut, logoutError, onCountrySaved }) {
   const [results, setResults] = useState({})
   const [status, setStatus] = useState('Unverified')
   const [lastUpdated, setLastUpdated] = useState(null)
@@ -40,9 +41,20 @@ export default function App() {
             <p className="text-2xl leading-none font-black tracking-tighter sm:text-3xl">BUY THE <span className="text-emerald-400">DEEP.</span></p>
             <p className="mt-1.5 text-xs text-neutral-400">Find value in the dip.</p>
           </div>
-          <div className={`flex items-center gap-2 text-xs ${status === "Connected" ? "text-emerald-400" : "text-amber-300"}`} role="status">
-            <span className="size-2 rounded-full bg-current" aria-hidden="true" />
-            {status === "Connected" ? "Provider connected" : status === "Error" ? "Request failed" : "Provider unverified"}
+          <div className="flex items-center gap-4">
+            <div className={`hidden items-center gap-2 text-xs sm:flex ${status === "Connected" ? "text-emerald-400" : "text-amber-300"}`} role="status">
+              <span className="size-2 rounded-full bg-current" aria-hidden="true" />
+              {status === "Connected" ? "Provider connected" : status === "Error" ? "Request failed" : "Provider unverified"}
+            </div>
+            {account && <details className="relative">
+              <summary className="cursor-pointer rounded-lg border border-neutral-700 px-3 py-2 text-xs font-semibold text-neutral-300 hover:bg-neutral-800">@{account.username}</summary>
+              <div className="absolute right-0 z-10 mt-2 w-64 max-w-[80vw] space-y-3 rounded-xl border border-neutral-700 bg-[#101112] p-4 shadow-xl">
+                <div><p className="break-words text-sm font-bold">{account.firstName} {account.lastName}</p><p className="mt-1 break-all text-xs text-neutral-400">{account.email}</p></div>
+                <CountryEditor key={account.id} account={account} onCountrySaved={onCountrySaved}/>
+                <button type="button" onClick={onSignOut} className="w-full rounded-md border border-neutral-700 px-3 py-2 text-sm font-medium hover:bg-neutral-800">Sign out</button>
+                {logoutError&&<p role="alert" className="text-xs text-rose-300">{logoutError}</p>}
+              </div>
+            </details>}
           </div>
         </div>
       </header>
