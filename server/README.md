@@ -14,6 +14,11 @@ Endpoints:
 - `GET /api/quote?symbol=AAPL` makes a server-side FMP request and returns
   only selected quote fields. A successful response proves connectivity.
 
+- `GET /api/analyse?symbol=AAPL` retrieves up to eight data sets and returns a
+  five-year company report with provisional, auditable score components. Reports
+  are cached for 15 minutes. Ownership is explicitly unavailable and no full
+  qualifying score is produced.
+
 The client uses documented `stable/quote` and falls back to
 `stable/historical-price-eod/light` on plan restrictions. Latest historical
 prices are always explicitly labelled end-of-day. The API caches successful

@@ -1,11 +1,11 @@
 import { useState } from 'react'
+import CompanyAnalysis from './components/CompanyAnalysis.jsx'
 import QuoteTest from './components/QuoteTest.jsx'
 import Metric from './components/Metric.jsx'
 import { strategy } from './config/strategy.js'
 
 const criteria = [
   ['Market cap', '$10B+'],
-  ['Institutional ownership', '> 50%'],
   ['Valuation', 'Sector-relative P/E'],
   ['Price range', '52 weeks'],
   ['Trend', '21-day EMA'],
@@ -17,6 +17,7 @@ export default function App() {
   const [results, setResults] = useState({})
   const [status, setStatus] = useState('Unverified')
   const [lastUpdated, setLastUpdated] = useState(null)
+  const [report, setReport] = useState(null)
   function onQuote(quote) {
     setResults(previous => ({ ...previous, [quote.symbol]: true }))
     setLastUpdated(quote.retrievedAt)
@@ -42,17 +43,17 @@ export default function App() {
           <p className="mt-2 text-sm text-neutral-400">{strategy.universe} · US equities</p>
           <dl className="mt-7 grid grid-cols-1 gap-3 sm:grid-cols-3">
             <Metric label="Quotes checked" value={String(Object.keys(results).length)} note="This session" />
-            <Metric label="Strategy matches" value="—" note="Scan not yet run" />
+            <Metric label="Strategy matches" value="—" note="Full screening pending" />
             <Metric label="Last retrieved" value={lastUpdated ? new Date(lastUpdated).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "—"} note={lastUpdated ? "Provider response" : "No market snapshot"} />
           </dl>
           <div className="mt-6 grid gap-5 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
-            <QuoteTest onQuote={onQuote} onFailure={() => setStatus("Error")} />
+            <QuoteTest onQuote={onQuote} onFailure={() => setStatus("Error")} onAnalysis={setReport} onClearAnalysis={() => setReport(null)} />
             <section aria-labelledby="criteria-title" className="rounded-xl border border-neutral-800 bg-[#101112]">
               <div className="border-b border-neutral-800 px-5 py-4">
                 <h2 id="criteria-title" className="font-semibold">Strategy criteria</h2>
               </div>
               <dl className="divide-y divide-neutral-800 px-5">
-                {criteria.map(([label, value]) => (
+                {[...criteria, ...(Number.isFinite(report?.metrics?.sharesOwned) ? [['Institutional ownership', '> 50%']] : [])].map(([label, value]) => (
                   <div key={label} className="flex flex-wrap justify-between gap-x-3 gap-y-1 py-3 text-sm">
                     <dt className="text-neutral-400">{label}</dt>
                     <dd className="font-medium text-neutral-200">{value}</dd>
@@ -63,7 +64,8 @@ export default function App() {
             </section>
           </div>
         </section>
-        <footer className="mt-9 border-t border-neutral-800 pt-4 text-xs leading-relaxed text-neutral-500">Development build · Personal data connection test · No strategy scores or investment signals.</footer>
+        {report && <CompanyAnalysis report={report} />}
+        <footer className="mt-9 border-t border-neutral-800 pt-4 text-xs leading-relaxed text-neutral-500">Development build · Personal development build · Provisional research scores · No confirmed investment signals.</footer>
       </main>
     </div>
   )

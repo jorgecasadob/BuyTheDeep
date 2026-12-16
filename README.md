@@ -1,8 +1,8 @@
 # BUY — Investment intelligence
 
 Mobile-first stock research application in JavaScript, React, Vite, Tailwind CSS
-and Express. The current development build tests a market data connection for
-individual tickers; it does not yet produce strategy matches.
+and Express. The current development build retrieves market data and computes auditable
+single-company analysis. It does not yet produce confirmed strategy matches.
 
 ## Run locally
 
@@ -23,8 +23,8 @@ open -e server/.env   # macOS TextEdit; replace only the empty FMP_API_KEY value
 npm run dev
 ```
 
-Open the localhost URL printed by Vite. Submit AAPL in the quote test to verify
-the provider connection. Both the Express and Vite development servers run
+Open the localhost URL printed by Vite. Submit AAPL in stock research to verify the provider connection, or use Analyse
+stock to inspect fundamentals, five-year financials and provisional score components. Both the Express and Vite development servers run
 from one command; stop them with Ctrl+C.
 
 Verify the production frontend build, code checks, and server tests:
@@ -63,7 +63,8 @@ BUY project before staging files. Never commit credentials or tokens.
 - M1: responsive React/Vite scaffold.
 - M2: prove provider connection with a single ticker from a server-side Express API.
   The implementation and fixture-based tests are complete; user's live key test is pending.
-- M3: implement and test the screening engine.
+- M3: single-company analysis engine implemented; ownership data and full-market
+  scanner remain pending. A real analysis with George's account still needs confirmation.
 - M4: validate the strategy via point-in-time backtests.
 - M5: build company details and full scanner dashboard.
 - M6: authentication, persistence and alerts.

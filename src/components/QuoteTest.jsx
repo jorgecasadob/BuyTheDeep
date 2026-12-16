@@ -1,27 +1,33 @@
 import { useState } from 'react'
 import QuotePanel from './QuotePanel.jsx'
 
-export default function QuoteTest({ onQuote, onFailure }) {
+export default function QuoteTest({ onQuote, onFailure, onAnalysis, onClearAnalysis }) {
   const [symbol, setSymbol] = useState('AAPL')
   const [quote, setQuote] = useState(null)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  const [mode, setMode] = useState('quote')
 
   async function submit(event) {
     event.preventDefault()
     if (busy) return
     const ticker = symbol.trim().toUpperCase()
     if (!ticker) return
+    const action = event.nativeEvent.submitter?.value === 'analyse' ? 'analyse' : 'quote'
+    setMode(action)
     setBusy(true)
+    onClearAnalysis()
     setError('')
     setQuote(null)
     try {
-      const response = await fetch(`/api/quote?symbol=${encodeURIComponent(ticker)}`)
+      const response = await fetch(`/api/${action}?symbol=${encodeURIComponent(ticker)}`)
       const result = await response.json()
       if (!response.ok) throw new Error(result.message || 'Quote request failed.')
-      if (result.symbol !== ticker || typeof result.price !== 'number') throw new Error('Invalid quote response.')
-      setQuote(result)
-      onQuote(result)
+      const resultQuote = action === 'analyse' ? result.quote : result
+      if (resultQuote?.symbol !== ticker || typeof resultQuote.price !== 'number') throw new Error('Invalid quote response.')
+      setQuote(resultQuote)
+      onQuote(resultQuote)
+      if (action === 'analyse') onAnalysis(result)
     } catch (err) {
       const message = err instanceof SyntaxError
         ? 'The BUY server returned an invalid response. Check that the backend is running.'
@@ -38,8 +44,8 @@ export default function QuoteTest({ onQuote, onFailure }) {
   return (
     <section aria-labelledby="results-title" className="rounded-xl border border-neutral-800 bg-[#101112]">
       <div className="border-b border-neutral-800 px-5 py-4">
-        <h2 id="results-title" className="font-semibold">Market data test</h2>
-        <p className="mt-1 text-xs text-neutral-400">Retrieve a quote from the provider. The full scanner is not enabled yet.</p>
+        <h2 id="results-title" className="font-semibold">Stock research</h2>
+        <p className="mt-1 text-xs text-neutral-400">Check a quote or analyse one company. Automated market-wide scanning is not enabled yet.</p>
       </div>
       <div className="space-y-5 p-5">
         <form onSubmit={submit} className="flex flex-wrap items-end gap-2">
@@ -49,15 +55,19 @@ export default function QuoteTest({ onQuote, onFailure }) {
               required maxLength={15} autoCapitalize="characters" autoComplete="off" spellCheck={false}
               className="w-full rounded-lg border border-neutral-700 bg-neutral-950 px-3 py-2.5 text-sm font-semibold text-neutral-100 outline-none focus:border-emerald-400" />
           </div>
-          <button type="submit" disabled={busy || !symbol.trim()}
+          <button type="submit" value="quote" disabled={busy || !symbol.trim()}
             className="rounded-lg bg-emerald-400 px-4 py-2.5 text-sm font-bold text-neutral-950 transition hover:bg-emerald-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-400 disabled:cursor-not-allowed disabled:opacity-50">
-            {busy ? 'Retrieving…' : 'Get quote'}
+            {busy && mode === 'quote' ? 'Retrieving…' : 'Get quote'}
+          </button>
+          <button type="submit" value="analyse" disabled={busy || !symbol.trim()}
+            className="rounded-lg border border-emerald-400 px-4 py-2.5 text-sm font-bold text-emerald-400 hover:bg-emerald-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-400 disabled:cursor-not-allowed disabled:opacity-50">
+            {busy && mode === 'analyse' ? 'Analysing…' : 'Analyse stock'}
           </button>
         </form>
         {error && <div role="alert" className="rounded-lg border border-rose-900 bg-rose-950/30 p-3 text-sm text-rose-200">{error}</div>}
         {quote && <QuotePanel quote={quote} />}
-        {!quote && !error && !busy && <p className="py-8 text-center text-sm text-neutral-400">Enter a US stock ticker to test the connection.</p>}
-        {busy && <p role="status" className="py-8 text-center text-sm text-neutral-400">Requesting market data…</p>}
+        {!quote && !error && !busy && <p className="py-8 text-center text-sm text-neutral-400">Enter a US stock ticker to retrieve market data or examine company fundamentals.</p>}
+        {busy && <p role="status" className="py-8 text-center text-sm text-neutral-400">{mode === "analyse" ? "Retrieving daily history and financial statements…" : "Requesting market data…"}</p>}
       </div>
     </section>
   )

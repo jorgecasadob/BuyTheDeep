@@ -100,14 +100,17 @@ export function createFmpClient({ apiKey = '', fetchImpl = globalThis.fetch, now
   const cache = new Map()
   const inFlight = new Map()
 
-  async function get(endpoint, symbol) {
+  async function get(endpoint, symbol, parameters = {}) {
     // The URL and key stay exclusively on this server. Never log the full URL.
     const url = new URL(endpoint, BASE)
     url.searchParams.set('symbol', symbol)
     url.searchParams.set('apikey', key)
+    for (const [name, value] of Object.entries(parameters)) {
+      if (name !== 'days') url.searchParams.set(name, String(value))
+    }
     if (endpoint.startsWith('historical-price-eod/')) {
       const current = new Date(now())
-      const prior = new Date(now() - 14 * 24 * 60 * 60 * 1000)
+      const prior = new Date(now() - (parameters.days || 14) * 24 * 60 * 60 * 1000)
       url.searchParams.set('from', prior.toISOString().slice(0, 10))
       url.searchParams.set('to', current.toISOString().slice(0, 10))
     }
@@ -160,6 +163,32 @@ export function createFmpClient({ apiKey = '', fetchImpl = globalThis.fetch, now
 
   return {
     configured: Boolean(key),
+    async research(input) {
+      const symbol = parseSymbol(input)
+      if (!key) throw new ProviderError(503, 'NOT_CONFIGURED', 'Add your FMP API key to server/.env and restart BUY.')
+      const annual = { period: 'annual', limit: 5 }
+      const datasets = [
+        ['profile', 'profile', {}],
+        ['ratiosTtm', 'ratios-ttm', {}],
+        ['ratiosAnnual', 'ratios', annual],
+        ['history', 'historical-price-eod/full', { days: 370 }],
+        ['income', 'income-statement', annual],
+        ['balance', 'balance-sheet-statement', annual],
+        ['cashFlow', 'cash-flow-statement', annual],
+      ]
+      const data = {}
+      const issues = []
+      for (const [name, endpoint, parameters] of datasets) {
+        try {
+          data[name] = await get(endpoint, symbol, parameters)
+        } catch (error) {
+          if (!(error instanceof ProviderError) || ['INVALID_API_KEY', 'RATE_LIMITED', 'PROVIDER_UNREACHABLE', 'PROVIDER_TIMEOUT'].includes(error.code)) throw error
+          data[name] = []
+          issues.push({ dataset: name, code: error.code })
+        }
+      }
+      return { data, issues }
+    },
     async quote(input) {
       const symbol = parseSymbol(input)
       if (!key) throw new ProviderError(503, 'NOT_CONFIGURED', 'Add your FMP API key to server/.env and restart BUY.')
