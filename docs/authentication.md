@@ -121,3 +121,7 @@ lawful-basis and compatibility assessment; prefer anonymised aggregate
 statistics over sharing individual records.
 
 For the owner-only hosted demonstration, follow [deployment.md](deployment.md). Do not enable external signups until the remaining beta requirements have been addressed.
+
+## v0.7.2
+
+Apply the [risk disclaimer and account settings migration and setup](risk-disclosure-and-account.md) before running v0.7.2. Existing profiles and Trading Log entries are preserved.

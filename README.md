@@ -78,6 +78,13 @@ enter a ticker manually; no amount or brokerage credentials are requested.
 Apply the new [Trading Log migration](supabase/002_trading_log.sql) before using
 the journal. [Trading Log setup and outcome statistics](docs/trading-log.md).
 
+## Risk disclaimer and account settings (v0.7.2)
+
+Apply [the migration](supabase/003_risk_disclosure_and_sex.sql) before running
+or deploying v0.7.2. The disclaimer requires a versioned acknowledgement;
+account settings allow personal-info edits and secure email-change requests.
+See [setup, owner ID and audience statistics](docs/risk-disclosure-and-account.md).
+
 ## Structure
 
 ```
@@ -92,7 +99,7 @@ docs/            strategy and milestones
 
 ## Source control
 
-Private repository: https://github.com/jorgecasadob/Buy_D_Deep
+Private repository: https://github.com/jorgecasadob/BuyTheDeep
 
 The `server/.env` file is ignored. Always confirm Git is operating in the
 BUY project before staging files. Never commit credentials or tokens.

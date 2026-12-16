@@ -2,15 +2,18 @@ import { useEffect, useRef, useState } from 'react'
 import { apiFetch, getAuthClient, getAuthConfig } from '../lib/auth-client.js'
 import { authMessage, registrationFields, recoveryRedirect } from '../lib/account.js'
 import CountrySelect from './CountrySelect.jsx'
+import SexSelect from './SexSelect.jsx'
+import RiskDisclosureGate, { RiskDisclosureLink } from './RiskDisclosure.jsx'
+import { RISK_DISCLOSURE_VERSION, hasAcceptedRiskDisclosure } from '../lib/risk-disclosure.js'
 
-const emptyForm = { firstName:'', lastName:'', age:'', username:'', countryCode:'', email:'', password:'', passwordConfirm:'' }
+const emptyForm = { firstName:'', lastName:'', age:'', username:'', countryCode:'', sex:'', email:'', password:'', passwordConfirm:'' }
 const fieldClass = 'mt-1.5 w-full rounded-lg border border-neutral-700 bg-neutral-950 px-3 py-3 text-sm text-neutral-100 outline-none placeholder:text-neutral-600 focus:border-emerald-400 focus:ring-1 focus:ring-emerald-400/40 disabled:opacity-50'
 const actionClass = 'w-full rounded-lg bg-emerald-400 px-4 py-3 text-sm font-bold text-neutral-950 transition hover:bg-emerald-300 disabled:cursor-not-allowed disabled:opacity-50'
 
-function Shell({ children }) {
+function Shell({ children, wide=false }) {
   return (
     <main className="flex min-h-dvh items-center justify-center bg-[#0b0c0d] p-5 text-neutral-100 sm:p-8">
-      <div className="w-full max-w-[440px]">
+      <div className={wide?"w-full max-w-[680px]":"w-full max-w-[440px]"}>
         <header className="mb-8 text-center">
           <h1 className="text-4xl font-black leading-none tracking-tighter sm:text-5xl">BUY THE <span className="text-emerald-400">DEEP.</span></h1>
           <p className="mt-2 text-sm text-neutral-400">Find value in the dip.</p>
@@ -108,6 +111,7 @@ export function AuthForm({ client, recovering=false, recoveryEmail='', onRecover
           <Input label="Age" id="age" type="number" inputMode="numeric" min={18} max={120} step={1} required disabled={busy} value={form.age} onChange={e=>change('age',e.target.value)}/>
         </div>
         <div><CountrySelect value={form.countryCode} onChange={value=>change('countryCode',value)} disabled={busy}/><p className="mt-1 text-[11px] text-neutral-500">Self-reported; helps us understand our beta audience by region.</p></div>
+        <SexSelect value={form.sex} onChange={value=>change('sex',value)} disabled={busy}/>
       </>}
       {isReset&&recoveryEmail&&<p className="text-sm break-all text-neutral-300">Reset password for <strong>{recoveryEmail}</strong></p>}
       {!isReset&&<Input label="Email address" id="email" type="email" autoComplete={isRegister?'email':'username'} autoCapitalize="none" spellCheck={false} maxLength={254} required disabled={busy} value={form.email} onChange={e=>change('email',e.target.value)}/>}
@@ -125,6 +129,7 @@ export function AuthForm({ client, recovering=false, recoveryEmail='', onRecover
       <button type="submit" className={actionClass} disabled={busy}>{busy?'Please wait…':isRegister?'Create account':isForgot?'Send reset link':isReset?'Update password':'Sign in'}</button>
       {isForgot&&<button type="button" disabled={busy} onClick={()=>switchMode('login')} className="w-full text-center text-sm text-neutral-400 hover:text-white">Back to sign in</button>}
     </form>
+    <div className="mt-5"><RiskDisclosureLink/></div>
   </Shell>
 }
 
@@ -192,6 +197,18 @@ export default function AuthGate({ children }) {
     return()=>{active=false;controller.abort()}
   },[userId,recovering,linkError,accountAttempt])
 
+  async function acceptRiskDisclosure(){
+    const response=await apiFetch('/api/account/risk-disclosure',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({version:RISK_DISCLOSURE_VERSION,accepted:true,accountId:userId}),
+    })
+    let data
+    try{data=await response.json()}catch{throw new Error('Unable to verify your acknowledgement. Please try again.')}
+    if(!response.ok)throw new Error(data.message||'Unable to save your acknowledgement.')
+    if(data.id!==userId||!hasAcceptedRiskDisclosure(data.riskDisclosure))throw new Error('Unable to verify your acknowledgement. Please sign in again.')
+    setProfileState(previous=>previous?.userId===userId&&previous.attempt===accountAttempt?{...previous,account:data}:previous)
+  }
   async function logout(){
     setLogoutError('')
     try {
@@ -208,5 +225,6 @@ export default function AuthGate({ children }) {
   if(recovering&&session)return <AuthForm key="recover" client={client} recovering recoveryEmail={session.user.email} onRecoveryDone={()=>{setRecoveryUpdated(true);setLoginNotice('Password updated. Sign in with your new password.')}}/>
   if(!session)return <AuthForm key="signin" client={client} registrationEnabled={registrationEnabled} initialError={linkError} initialNotice={loginNotice} onLoginComplete={()=>{setLoginNotice('');setLinkError('')}}/>
   if(account?.id!==userId)return <Shell><h2 className="text-xl font-bold">{accountError?'Unable to load your account':'Loading your account'}</h2><p role="status" className="mt-3 text-sm text-neutral-400">{accountError||'Verifying your session and profile…'}</p>{accountError&&<button type="button" onClick={()=>setAccountAttempt(n=>n+1)} className={'mt-5 '+actionClass}>Retry</button>}<button type="button" onClick={logout} className="mt-4 text-sm text-emerald-400">Sign out</button>{logoutError&&<p role="alert" className="mt-2 text-xs text-rose-300">{logoutError}</p>}</Shell>
-  return children({account,onSignOut:logout,logoutError,onCountrySaved:countryCode=>setProfileState(previous=>previous?.account?{...previous,account:{...previous.account,countryCode}}:previous)})
+  if(!hasAcceptedRiskDisclosure(account.riskDisclosure))return <Shell wide><RiskDisclosureGate key={userId} account={account} onAccept={acceptRiskDisclosure} onDecline={logout} logoutError={logoutError}/></Shell>
+  return children({account,onSignOut:logout,logoutError,onProfileSaved:profile=>setProfileState(previous=>previous?.userId===userId&&previous.account?{...previous,account:{...previous.account,...profile}}:previous)})
 }

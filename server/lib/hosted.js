@@ -7,13 +7,13 @@ import { createSupabaseAuth } from './auth.js'
 
 const defaultDist = fileURLToPath(new URL('../../dist/', import.meta.url))
 
-export function createHostedApp({ auth = createSupabaseAuth(), ownerEmail = process.env.BETA_OWNER_EMAIL || '', dist = defaultDist } = {}) {
+export function createHostedApp({ auth = createSupabaseAuth(), ownerEmail = process.env.BETA_OWNER_EMAIL || '', ownerId = process.env.BETA_OWNER_ID || '', dist = defaultDist } = {}) {
   const index = resolve(dist, 'index.html')
   if (!existsSync(index)) throw new Error('Missing production build. Run npm run build first.')
   const app = express()
   app.disable('x-powered-by')
   // Only serve the built frontend. Never expose the source tree or .env file.
-  const api = createApp({ auth, demo: true, ownerEmail })
+  const api = createApp({ auth, demo: true, ownerEmail, ownerId })
   const supabase = new URL(auth.publicConfig.url).origin
   app.use((_req, res, next) => {
     res.set({

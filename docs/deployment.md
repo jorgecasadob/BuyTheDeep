@@ -20,7 +20,7 @@ database migration is needed for an already-working v0.6.1 project.
 1. Run `npm test` and `npm run build` on your Mac, commit and push the update
    to GitHub. Never commit `server/.env`.
 2. In Render, choose **New > Web Service**, connect GitHub, and select the
-   Buy_D_Deep repository. Authorize access to this repository only.
+   BuyTheDeep repository. Authorize access to this repository only.
 3. Choose the **Free** instance and the following settings. Leave the root
    directory blank (repository root). The free instance can sleep and has
    temporary local storage. Do not select a paid instance.
@@ -75,3 +75,7 @@ References:
 - https://supabase.com/docs/guides/auth/redirect-urls
 - https://supabase.com/docs/guides/auth/auth-smtp
 - https://site.financialmodelingprep.com/terms-of-service
+
+## v0.7.2 upgrade
+
+Apply the [new migration](risk-disclosure-and-account.md) before pushing this release. Optionally add BETA_OWNER_ID to the Render environment using the verified owner's Supabase account UUID. The UUID takes precedence over the existing BETA_OWNER_EMAIL and permits confirmed email changes without locking the owner out. No live market data or external beta access is enabled.

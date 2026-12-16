@@ -1,10 +1,11 @@
-import CountryEditor from './components/CountryEditor.jsx'
+import { RiskDisclosureLink } from './components/RiskDisclosure.jsx'
 import { lazy, Suspense, useCallback, useState } from 'react'
 import OpportunityScanner from './components/OpportunityScanner.jsx'
 import CompanyAnalysis from './components/CompanyAnalysis.jsx'
 import QuoteTest from './components/QuoteTest.jsx'
 import Metric from './components/Metric.jsx'
 
+const AccountSettings = lazy(() => import('./components/AccountSettings.jsx'))
 const TradingLog = lazy(() => import('./components/TradingLog.jsx'))
 
 const criteria = [
@@ -16,7 +17,7 @@ const criteria = [
   ['Volatility', 'Price movement and risk'],
 ]
 
-export default function App({ account, onSignOut, logoutError, onCountrySaved }) {
+export default function App({ account, onSignOut, logoutError, onProfileSaved }) {
   const demo = account?.dataMode === 'demo'
   const [results, setResults] = useState({})
   const [status, setStatus] = useState('Unverified')
@@ -62,7 +63,7 @@ export default function App({ account, onSignOut, logoutError, onCountrySaved })
               <summary className="cursor-pointer rounded-lg border border-neutral-700 px-3 py-2 text-xs font-semibold text-neutral-300 hover:bg-neutral-800">@{account.username}</summary>
               <div className="absolute right-0 z-10 mt-2 w-64 max-w-[80vw] space-y-3 rounded-xl border border-neutral-700 bg-[#101112] p-4 shadow-xl">
                 <div><p className="break-words text-sm font-bold">{account.firstName} {account.lastName}</p><p className="mt-1 break-all text-xs text-neutral-400">{account.email}</p></div>
-                <CountryEditor key={account.id} account={account} onCountrySaved={onCountrySaved}/>
+                <button type="button" onClick={event=>{event.currentTarget.closest('details').open=false;switchTab('account')}} className="w-full rounded-md border border-neutral-700 px-3 py-2 text-sm font-medium hover:bg-neutral-800">Account settings</button>
                 <button type="button" onClick={onSignOut} className="w-full rounded-md border border-neutral-700 px-3 py-2 text-sm font-medium hover:bg-neutral-800">Sign out</button>
                 {logoutError&&<p role="alert" className="text-xs text-rose-300">{logoutError}</p>}
               </div>
@@ -73,8 +74,8 @@ export default function App({ account, onSignOut, logoutError, onCountrySaved })
       <main className="mx-auto max-w-6xl px-5 py-9 sm:px-8 sm:py-12">
         {demo && <div role="note" className="mb-6 rounded-xl border border-amber-700/60 bg-amber-950/30 px-4 py-3 text-sm text-amber-200"><strong>Owner-only demonstration.</strong> All companies, prices and financials are fictional. Live market data is disabled; do not use these examples for trading.</div>}
         <section aria-labelledby="scanner-title">
-          <h1 id="scanner-title" className="text-3xl font-semibold tracking-tight sm:text-4xl">{activeTab === 'scanner' ? 'Opportunity scanner' : activeTab === 'research' ? 'Company research' : 'Trading log'}</h1>
-          <p className="mt-2 text-sm text-neutral-400">{activeTab==='log' ? 'Your investment decisions and reported outcomes' : demo ? 'Fictional equities · Demonstration' : 'US equities · Provisional research'}</p>
+          <h1 id="scanner-title" className="text-3xl font-semibold tracking-tight sm:text-4xl">{activeTab === 'scanner' ? 'Opportunity scanner' : activeTab === 'research' ? 'Company research' : activeTab==='log' ? 'Trading log' : 'Account settings'}</h1>
+          <p className="mt-2 text-sm text-neutral-400">{activeTab==='account' ? 'Manage your personal information and email' : activeTab==='log' ? 'Your investment decisions and reported outcomes' : demo ? 'Fictional equities · Demonstration' : 'US equities · Provisional research'}</p>
           <nav aria-label="Buy the Deep sections" className="mt-5 grid grid-cols-3 gap-1 border-b border-neutral-800 sm:flex sm:gap-2">
             {[['scanner','Scanner'],['research','Research'],['log','Trading log']].map(([tab,label]) => <button key={tab} type="button" aria-current={activeTab===tab?'page':undefined} onClick={()=>switchTab(tab)} className={`min-h-11 border-b-2 px-1 py-2.5 text-sm sm:px-4 font-semibold ${activeTab===tab?'border-emerald-400 text-emerald-400':'border-transparent text-neutral-400 hover:text-neutral-100'}`}>{label}</button>)}
           </nav>
@@ -106,9 +107,10 @@ export default function App({ account, onSignOut, logoutError, onCountrySaved })
           </div>
           {report && <CompanyAnalysis report={report} onLogPosition={quote=>logPosition(quote,'research')}/>}
           </div>
+          {activeTab==='account'&&<Suspense fallback={<p role="status" className="mt-6 text-sm text-neutral-400">Loading account settings…</p>}><AccountSettings key={account.id} account={account} onProfileSaved={onProfileSaved}/></Suspense>}
           {activeTab==='log'&&<Suspense fallback={<p role="status" className="mt-6 text-sm text-neutral-400">Loading Trading Log…</p>}><TradingLog account={account} demo={demo} draft={logDraft} onClearDraft={()=>setLogDraft(null)}/></Suspense>}
         </section>
-        <footer className="mt-9 border-t border-neutral-800 pt-4 text-xs leading-relaxed text-neutral-500">Development build · Provisional research scores · No confirmed investment signals.</footer>
+        <footer className="mt-9 space-y-3 border-t border-neutral-800 pt-4 text-xs leading-relaxed text-neutral-400"><p>Capital at risk · Research only, not personalised investment advice · No guaranteed returns.</p><RiskDisclosureLink acceptedAt={account.riskDisclosure.acceptedAt}/></footer>
       </main>
     </div>
   )

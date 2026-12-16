@@ -1,20 +1,33 @@
 import { isCountryCode } from './countries.js'
+import { normalizeSex } from './sex.js'
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
-export function registrationFields(form) {
+export function profileFields(form, { countryRequired=true }={}) {
   const firstName = String(form.firstName ?? '').trim()
   const lastName = String(form.lastName ?? '').trim()
   const username = String(form.username ?? '').trim().toLowerCase()
   const age = Number(form.age)
   const countryCode = String(form.countryCode ?? '').trim().toUpperCase()
-  const email = String(form.email ?? '').trim()
-  const password = String(form.password ?? '')
+  const sex = normalizeSex(form.sex)
   if (!firstName || !lastName || [...firstName].length > 60 || [...lastName].length > 60) throw new Error('Enter your first and last names (up to 60 characters each).')
   if (!Number.isInteger(age) || age < 18 || age > 120) throw new Error('The beta is for adults. Enter an age from 18 to 120.')
   if (!/^[a-z0-9_]{3,24}$/.test(username)) throw new Error('Username must be 3–24 letters, numbers or underscores.')
-  if (!isCountryCode(countryCode)) throw new Error('Select your country of residence.')
+  if ((countryRequired || countryCode) && !isCountryCode(countryCode)) throw new Error('Select your country of residence.')
+  return {first_name:firstName,last_name:lastName,age,username,country_code:countryCode||null,sex}
+}
+
+export function validatedEmail(value) {
+  const email = String(value ?? '').trim()
   if (!emailPattern.test(email) || email.length > 254) throw new Error('Enter a valid email address.')
+  return email
+}
+
+export function registrationFields(form) {
+  const profile = profileFields(form)
+  const email = validatedEmail(form.email)
+  const password = String(form.password ?? '')
   if (password.length < 12 || password.length > 128) throw new Error('Choose a password with 12–128 characters.')
-  return { email, password, metadata: { first_name:firstName, last_name:lastName, age, username, country_code:countryCode } }
+  const {sex,...metadata}=profile
+  return { email, password, metadata: { ...metadata, ...(sex ? { sex } : {}) } }
 }
 
 export function authMessage(error, mode) {

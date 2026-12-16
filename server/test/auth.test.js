@@ -3,15 +3,16 @@ import assert from 'node:assert/strict'
 import { createSupabaseAuth,readAuthConfig } from '../lib/auth.js'
 import { createApp } from '../app.js'
 import { testAuth,testAccount,testHeaders } from './auth-fixture.js'
+import { RISK_DISCLOSURE_VERSION } from '../../src/lib/risk-disclosure.js'
 import { registrationFields,authMessage,recoveryRedirect } from '../../src/lib/account.js'
 
 const url='https://fixture.supabase.co',key='sb_publishable_fixture'
 const valid={firstName:'George',lastName:'Casado',username:'George_01',age:'40',countryCode:'es',email:'george@example.test',password:'unique test password'}
 const token=(expires)=>'a.'+Buffer.from(JSON.stringify({exp:expires/1000})).toString('base64url')+'.c'
-function mockClient({ user={id:'u1',email:'user@example.test',email_confirmed_at:'2026-01-01'}, profile={id:'u1',first_name:'Test',last_name:'User',age:25,username:'tester',country_code:'IT'}, error=null, onVerify=()=>{} }={}) {
+function mockClient({ user={id:'u1',email:'user@example.test',email_confirmed_at:'2026-01-01'}, profile={id:'u1',first_name:'Test',last_name:'User',age:25,username:'tester',country_code:'IT',sex:'female'}, error=null, onVerify=()=>{} }={}) {
   return ()=>({
     auth:{getUser:async()=>{onVerify();return {data:{user},error}}},
-    from:()=>({select:()=>({eq:()=>({maybeSingle:async()=>({data:profile,error:null})})})}),
+    from:table=>({select:()=>({eq:()=>table==='profiles'?{maybeSingle:async()=>({data:profile,error:null})}:{eq:()=>({maybeSingle:async()=>({data:{version:RISK_DISCLOSURE_VERSION,accepted_at:'2026-12-16T10:00:00Z'},error:null})})}})}),
   })
 }
 
@@ -59,6 +60,8 @@ describe('Supabase authentication guard',()=>{
     const account=await auth.verify(header)
     assert.equal(account.username,'tester')
     assert.equal(account.countryCode,'IT')
+    assert.equal(account.sex,'female')
+    assert.equal(account.riskDisclosure.version,RISK_DISCLOSURE_VERSION)
     assert.equal(account.email,'user@example.test')
     assert.deepEqual(await auth.verify(header),account)
     assert.equal(calls,1)
@@ -70,6 +73,7 @@ describe('Supabase authentication guard',()=>{
     const auth=createSupabaseAuth({url,key,clientFactory:mockClient({profile:{id:'u1',first_name:'Test',last_name:'User',age:25,username:'tester',country_code:null}})})
     const account=await auth.verify('Bearer '+token(Date.now()+60_000))
     assert.equal(account.countryCode,null)
+    assert.equal(account.sex,null)
   })
   it('denies invalid tokens, missing profiles, mismatched profiles and unverified emails',async()=>{
     const header='Bearer '+token(Date.now()+60_000)

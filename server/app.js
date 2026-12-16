@@ -4,13 +4,16 @@ import { createResearchService } from './lib/research-service.js'
 import { createMarketScanner } from './lib/market-scanner.js'
 import { AuthError, createSupabaseAuth } from './lib/auth.js'
 import { createDemoClient, DEMO_SOURCE, DEMO_UNIVERSE } from './lib/demo.js'
+import { hasAcceptedRiskDisclosure, validRiskAcceptance } from '../src/lib/risk-disclosure.js'
 
-export function createApp({ client, scanStore, budget, auth = createSupabaseAuth(), demo = false, ownerEmail = '' } = {}) {
+export function createApp({ client, scanStore, budget, auth = createSupabaseAuth(), demo = false, ownerEmail = '', ownerId = '' } = {}) {
   if (demo) {
     // Fail closed. The hosted demo can never call FMP or load live cache files.
     ownerEmail = ownerEmail.trim().toLowerCase()
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(ownerEmail) || !auth.publicConfig.configured) {
-      throw new Error('Hosted demo requires Supabase configuration and BETA_OWNER_EMAIL.')
+    ownerId = ownerId.trim().toLowerCase()
+    const validOwner = ownerId ? /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(ownerId) : /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(ownerEmail)
+    if (!validOwner || !auth.publicConfig.configured) {
+      throw new Error('Hosted demo requires Supabase configuration and a valid BETA_OWNER_ID or BETA_OWNER_EMAIL.')
     }
     client = createDemoClient()
     scanStore = undefined
@@ -31,8 +34,8 @@ export function createApp({ client, scanStore, budget, auth = createSupabaseAuth
   app.get('/api/auth/config', (_req, res) => res.json(demo ? { ...auth.publicConfig, registrationEnabled: false } : auth.publicConfig))
   app.use('/api', async (req, res, next) => {
     try {
-      req.account = await auth.verify(req.get('Authorization'))
-      if (demo && req.account.email.toLowerCase() !== ownerEmail) {
+      req.account = await auth.verify(req.get('Authorization'), { fresh: req.path === '/account' })
+      if (demo && (ownerId ? req.account.id.toLowerCase() !== ownerId : req.account.email.toLowerCase() !== ownerEmail)) {
         throw new AuthError(403, 'BETA_PRIVATE', 'This hosted preview is restricted to the project owner.')
       }
       next()
@@ -41,7 +44,29 @@ export function createApp({ client, scanStore, budget, auth = createSupabaseAuth
       else res.status(503).json({ code: 'AUTH_UNAVAILABLE', message: 'Authentication service is temporarily unavailable.' })
     }
   })
-  app.get('/api/account', (req, res) => res.json(demo ? { ...req.account, dataMode: 'demo' } : req.account))
+  const accountResponse = account => demo ? { ...account, dataMode: 'demo', emailChangeEnabled: Boolean(ownerId) } : account
+  app.get('/api/account', (req, res) => res.json(accountResponse(req.account)))
+  app.post('/api/account/risk-disclosure', express.json({ limit: '2kb' }), async (req, res) => {
+    if (!validRiskAcceptance(req.body, req.account.id)) {
+      return res.status(400).json({ code: 'RISK_ACCEPTANCE_REQUIRED', message: 'Review and explicitly accept the current risk disclaimer for your signed-in account.' })
+    }
+    try {
+      const riskDisclosure = await auth.acceptRiskDisclosure(req.get('Authorization'), req.account)
+      if (!hasAcceptedRiskDisclosure(riskDisclosure)) throw new Error('Missing acknowledgement')
+      res.json(accountResponse({ ...req.account, riskDisclosure }))
+    } catch (error) {
+      if (error instanceof AuthError) res.status(error.status).json({ code:error.code, message:error.message })
+      else res.status(503).json({ code:'RISK_ACCEPTANCE_FAILED', message:'Unable to save your acknowledgement. Please try again.' })
+    }
+  })
+  // The account and acknowledgement routes stay available before acceptance.
+  // Every market-data route is protected even if callers bypass React.
+  app.use('/api', (req, res, next) => {
+    if (!hasAcceptedRiskDisclosure(req.account.riskDisclosure)) {
+      return res.status(403).json({ code:'RISK_ACCEPTANCE_REQUIRED', message:'Accept the current investment risk disclaimer before using market research.' })
+    }
+    next()
+  })
   app.get('/api/status', (_req, res) => {
     res.json({ provider: demo ? DEMO_SOURCE : 'Financial Modeling Prep', configured: client.configured })
   })
@@ -77,6 +102,9 @@ export function createApp({ client, scanStore, budget, auth = createSupabaseAuth
         res.status(500).json({ code: 'INTERNAL_ERROR', message: 'Unexpected company analysis error.' })
       }
     }
+  })
+  app.use('/api', (error, _req, res, _next) => {
+    res.status(error.status === 413 ? 413 : 400).json({ code:'INVALID_REQUEST', message:'Invalid request.' })
   })
   app.use('/api', (_req, res) => res.status(404).json({ code: 'NOT_FOUND', message: 'Unknown API route.' }))
   return app
