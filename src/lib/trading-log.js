@@ -23,11 +23,13 @@ export function validateOpening({symbol, openedOn, practice, shareOutcome=false,
   if (!['manual','scanner','research'].includes(origin)) throw new Error('Invalid entry source.')
   return {symbol:clean, opened_on:openedOn, practice, origin, share_outcome:!practice && shareOutcome===true}
 }
-export function validateClosing({openedOn, closedOn, returnPct}, today=localDate()) {
+export function validateClosing({openedOn, closedOn, returnPct}, today=localDate(), locale="en-US") {
   if (!validDate(openedOn) || !validDate(closedOn) || closedOn < openedOn || closedOn > today) {
     throw new Error('The closing date must be on or after opening, and no later than today.')
   }
-  const raw = String(returnPct ?? '').trim()
+  // Spanish input accepts a decimal comma as well as a point. Grouping is not supported.
+  const input = String(returnPct ?? '').trim().replace('−','-')
+  const raw = locale.startsWith("es") ? input.replace(",",".") : input
   if (!/^[+-]?(?:\d+(?:\.\d{1,4})?|\.\d{1,4})$/.test(raw)) throw new Error('Enter a signed percentage, for example 8, 0 or -5.25.')
   const value = Number(raw)
   if (!Number.isFinite(value) || value < -100 || value > 100000) throw new Error('For a long stock position, enter a return between -100% and 100,000%.')
@@ -43,10 +45,10 @@ export function summarizeTrades(rows) {
     average:values.length ? values.reduce((a,b)=>a+b,0)/values.length : null,
   }
 }
-export function formatReturn(value) {
+export function formatReturn(value, locale='en-US') {
   if (value == null || !Number.isFinite(Number(value))) return '—'
   const n = Number(value)
-  return (n > 0 ? '+' : '') + new Intl.NumberFormat('en-US',{maximumFractionDigits:2}).format(n) + '%'
+  return (n > 0 ? '+' : '') + new Intl.NumberFormat(locale,{maximumFractionDigits:2}).format(n) + '%'
 }
 export const isDemoSymbol = symbol => demoPattern.test(String(symbol ?? '').toUpperCase())
 export const originName = origin => ({scanner:'Scanner',research:'Research',manual:'Manual'})[origin] || 'Manual'
@@ -113,12 +115,12 @@ export function tradingPerformance(rows, {practice=false, year='all', month='all
   }
 }
 
-export function formatPercentage(value) {
-  return value==null||!Number.isFinite(value)?'—':new Intl.NumberFormat('en-US',{maximumFractionDigits:2}).format(value)+'%'
+export function formatPercentage(value, locale='en-US') {
+  return value==null||!Number.isFinite(value)?'—':new Intl.NumberFormat(locale,{maximumFractionDigits:2}).format(value)+'%'
 }
 
-export function formatHoldingDays(value) {
-  return value==null||!Number.isFinite(value)?'—':new Intl.NumberFormat('en-US',{maximumFractionDigits:1}).format(value)+' '+(value===1?'day':'days')
+export function formatHoldingDays(value, locale='en-US') {
+  return value==null||!Number.isFinite(value)?'—':new Intl.NumberFormat(locale,{maximumFractionDigits:1}).format(value)+' '+(locale.startsWith('es')?(value===1?'día':'días'):(value===1?'day':'days'))
 }
 
 // Plot all values against a shared zero. A flat period is not missing data.

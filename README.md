@@ -176,3 +176,27 @@ year/month filters. Actual and practice results remain separate. The
 calculation is not portfolio ROI; no money amounts or market data calls
 are needed. See [Trading Log](docs/trading-log.md#v081--trading-performance).
 No database or environment changes are required.
+
+## English / Español (v0.8.2)
+
+The EN / ES control is available before login and in the dashboard header.
+A new browser uses Spanish if its preferred language is Spanish; otherwise it
+uses English. The choice is saved locally on that device, without changing the
+account, authentication state, scanner results or trading journal.
+
+The UI, fictional company labels, analysis criteria, account notices, risk
+disclosure and beta privacy notice are bilingual. Dates, numbers, countries
+and month labels follow the selected language. Spanish return input accepts
+decimal commas or points (no thousands separators).
+
+No new environment variables, dependencies or Supabase migration are required.
+The translated risk disclosure has the same substantive terms and version;
+the operator should review both language versions before inviting participants.
+Real company names, provider-supplied descriptions and other arbitrary external
+content are not machine-translated. Supabase authentication email templates are
+configured independently of the in-app language preference.
+
+For a device smoke test, open the sign-in screen, switch languages with a form
+partially filled, reload, sign in, and switch language in Scanner, Research,
+Trading Log and Account settings. Verify dates, return values, the risk notice,
+and small-screen layout in both languages.

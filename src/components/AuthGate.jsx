@@ -1,3 +1,5 @@
+import { useLanguage } from '../lib/language-context.js'
+import { LanguageSwitch } from './Language.jsx'
 import Brand from './Brand.jsx'
 import BetaPrivacy from './BetaPrivacy.jsx'
 import { useEffect, useRef, useState } from 'react'
@@ -13,14 +15,16 @@ const fieldClass = 'mt-1.5 w-full rounded-lg border border-neutral-700 bg-neutra
 const actionClass = 'min-h-11 w-full glass-primary px-4 py-3 text-sm font-bold text-neutral-950 transition disabled:cursor-not-allowed disabled:opacity-50'
 
 function Shell({ children, wide=false }) {
+  const { t } = useLanguage()
   return (
     <main className="flex min-h-dvh items-center justify-center bg-brand-base p-5 text-neutral-100 sm:p-8">
       <div className={wide?"w-full max-w-[680px]":"w-full max-w-[440px]"}>
         <header className="mb-7">
+          <div className="mb-4 flex justify-end"><LanguageSwitch/></div>
           <Brand auth/>
         </header>
         <section className="rounded-2xl border border-brand-line bg-brand-panel p-5 shadow-[0_12px_42px_rgba(0,0,0,0.28)] sm:p-7">{children}</section>
-        <p className="mt-5 text-center text-xs text-brand-muted">Private research beta · Stock research, not investment advice.</p>
+        <p className="mt-5 text-center text-xs text-brand-muted">{t("Private research beta · Stock research, not investment advice.")}</p>
       </div>
     </main>
   )
@@ -36,6 +40,7 @@ function Input({ label, id, type='text', ...props }) {
 }
 
 export function AuthForm({ client, recovering=false, recoveryEmail='', onRecoveryDone, initialMode='login', registrationEnabled=true, initialNotice='', initialError='', onLoginComplete, betaMode, privacy }) {
+  const { t, errorText } = useLanguage()
   const [mode,setMode] = useState(recovering?'reset':initialMode)
   const [form,setForm] = useState(emptyForm)
   const [showPassword,setShowPassword] = useState(false)
@@ -97,45 +102,46 @@ export function AuthForm({ client, recovering=false, recoveryEmail='', onRecover
 
   return <Shell>
     {registrationEnabled&&!isReset&&!isForgot&&<div className="mb-6 grid grid-cols-2 gap-1 rounded-full border border-brand-line bg-neutral-950 p-1">
-      {[['login','Sign in'],['register','Register']].map(([value,label])=><button type="button" disabled={busy} key={value} onClick={()=>switchMode(value)} aria-pressed={mode===value} className="glass-segment min-h-11 px-3 py-2 text-sm font-semibold text-neutral-300">{label}</button>)}
+      {[['login',t("Sign in")],['register',t("Register")]].map(([value,label])=><button type="button" disabled={busy} key={value} onClick={()=>switchMode(value)} aria-pressed={mode===value} className="glass-segment min-h-11 px-3 py-2 text-sm font-semibold text-neutral-300">{label}</button>)}
     </div>}
-    <h2 className="mb-2 text-xl font-bold tracking-tight">{isRegister?'Create your account':isForgot?'Reset your password':isReset?'Choose a new password':'Welcome back'}</h2>
-    <p className="mb-5 text-sm text-neutral-400">{isRegister?(betaMode==='invited'?'Use the exact email address you were invited with. You must be 18 or older.':'Join the private beta. You must be 18 or older.'):isForgot?'Enter the email address associated with your account.':isReset?'Use a strong, unique password.':'Sign in to your research dashboard.'}</p>
+    <h2 className="mb-2 text-xl font-bold tracking-tight">{isRegister?t("Create your account"):isForgot?t("Reset your password"):isReset?t("Choose a new password"):t("Welcome back")}</h2>
+    <p className="mb-5 text-sm text-neutral-400">{isRegister?(betaMode==='invited'?t("Use the exact email address you were invited with. You must be 18 or older."):t("Join the private beta. You must be 18 or older.")):isForgot?t("Enter the email address associated with your account."):isReset?t("Use a strong, unique password."):t("Sign in to your research dashboard.")}</p>
     {privacy&&<div className="mb-4"><BetaPrivacy privacy={privacy}/></div>}
     <form onSubmit={submit} className="space-y-4">
       {isRegister&&<>
         <div className="grid grid-cols-2 gap-3">
-          <Input label="First name" id="firstName" autoComplete="given-name" maxLength={60} required disabled={busy} value={form.firstName} onChange={e=>change('firstName',e.target.value)}/>
-          <Input label="Last name" id="lastName" autoComplete="family-name" maxLength={60} required disabled={busy} value={form.lastName} onChange={e=>change('lastName',e.target.value)}/>
+          <Input label={t("First name")} id="firstName" autoComplete="given-name" maxLength={60} required disabled={busy} value={form.firstName} onChange={e=>change('firstName',e.target.value)}/>
+          <Input label={t("Last name")} id="lastName" autoComplete="family-name" maxLength={60} required disabled={busy} value={form.lastName} onChange={e=>change('lastName',e.target.value)}/>
         </div>
         <div className="grid grid-cols-[minmax(0,1fr)_5rem] gap-3">
-          <Input label="Username" id="username" autoComplete="username" autoCapitalize="none" spellCheck={false} minLength={3} maxLength={24} pattern="[A-Za-z0-9_]{3,24}" required disabled={busy} value={form.username} onChange={e=>change('username',e.target.value)}/>
-          <Input label="Age" id="age" type="number" inputMode="numeric" min={18} max={120} step={1} required disabled={busy} value={form.age} onChange={e=>change('age',e.target.value)}/>
+          <Input label={t("Username")} id="username" autoComplete="username" autoCapitalize="none" spellCheck={false} minLength={3} maxLength={24} pattern="[A-Za-z0-9_]{3,24}" required disabled={busy} value={form.username} onChange={e=>change('username',e.target.value)}/>
+          <Input label={t("Age")} id="age" type="number" inputMode="numeric" min={18} max={120} step={1} required disabled={busy} value={form.age} onChange={e=>change('age',e.target.value)}/>
         </div>
-        <div><CountrySelect value={form.countryCode} onChange={value=>change('countryCode',value)} disabled={busy}/><p className="mt-1 text-[11px] text-brand-muted">Self-reported; helps us understand our beta audience by region.</p></div>
+        <div><CountrySelect value={form.countryCode} onChange={value=>change('countryCode',value)} disabled={busy}/><p className="mt-1 text-[11px] text-brand-muted">{t("Self-reported; helps us understand our beta audience by region.")}</p></div>
         <SexSelect value={form.sex} onChange={value=>change('sex',value)} disabled={busy}/>
       </>}
-      {isReset&&recoveryEmail&&<p className="text-sm break-all text-neutral-300">Reset password for <strong>{recoveryEmail}</strong></p>}
-      {!isReset&&<Input label="Email address" id="email" type="email" autoComplete={isRegister?'email':'username'} autoCapitalize="none" spellCheck={false} maxLength={254} required disabled={busy} value={form.email} onChange={e=>change('email',e.target.value)}/>}
+      {isReset&&recoveryEmail&&<p className="text-sm break-all text-neutral-300">{t("Reset password for") + " "}<strong>{recoveryEmail}</strong></p>}
+      {!isReset&&<Input label={t("Email address")} id="email" type="email" autoComplete={isRegister?'email':'username'} autoCapitalize="none" spellCheck={false} maxLength={254} required disabled={busy} value={form.email} onChange={e=>change('email',e.target.value)}/>}
       {!isForgot&&<div>
-        <Input label="Password" id="password" type={showPassword?'text':'password'} autoComplete={isRegister||isReset?'new-password':'current-password'} minLength={isRegister||isReset?12:undefined} maxLength={128} required disabled={busy} value={form.password} onChange={e=>change('password',e.target.value)}/>
+        <Input label={t("Password")} id="password" type={showPassword?'text':'password'} autoComplete={isRegister||isReset?'new-password':'current-password'} minLength={isRegister||isReset?12:undefined} maxLength={128} required disabled={busy} value={form.password} onChange={e=>change('password',e.target.value)}/>
         <div className="mt-2 flex items-center justify-between gap-2 text-xs">
-          <label className="flex cursor-pointer items-center gap-2 text-neutral-400"><input type="checkbox" checked={showPassword} onChange={e=>setShowPassword(e.target.checked)} className="accent-brand-emerald"/>Show password</label>
-          {!isRegister&&!isReset&&<button type="button" disabled={busy} onClick={()=>switchMode('forgot')} className="font-medium text-brand-gold-soft hover:underline">Forgot password?</button>}
-          {(isRegister||isReset)&&<span className="text-brand-muted">12+ characters</span>}
+          <label className="flex cursor-pointer items-center gap-2 text-neutral-400"><input type="checkbox" checked={showPassword} onChange={e=>setShowPassword(e.target.checked)} className="accent-brand-emerald"/>{t("Show password")}</label>
+          {!isRegister&&!isReset&&<button type="button" disabled={busy} onClick={()=>switchMode('forgot')} className="font-medium text-brand-gold-soft hover:underline">{t("Forgot password?")}</button>}
+          {(isRegister||isReset)&&<span className="text-brand-muted">{t("12+ characters")}</span>}
         </div>
       </div>}
-      {isReset&&<Input label="Confirm new password" id="passwordConfirm" type={showPassword?'text':'password'} autoComplete="new-password" minLength={12} maxLength={128} required disabled={busy} value={form.passwordConfirm} onChange={e=>change('passwordConfirm',e.target.value)}/>}
-      {error&&<p role="alert" className="rounded-lg border border-rose-900/70 bg-rose-950/30 p-3 text-xs leading-relaxed text-rose-200">{error}</p>}
-      {notice&&<p role="status" className="rounded-lg border border-emerald-900/70 bg-emerald-950/30 p-3 text-xs leading-relaxed text-emerald-200">{notice}</p>}
-      <button type="submit" className={actionClass} disabled={busy}>{busy?'Please wait…':isRegister?'Create account':isForgot?'Send reset link':isReset?'Update password':'Sign in'}</button>
-      {isForgot&&<button type="button" disabled={busy} onClick={()=>switchMode('login')} className="w-full text-center text-sm text-neutral-400 hover:text-white">Back to sign in</button>}
+      {isReset&&<Input label={t("Confirm new password")} id="passwordConfirm" type={showPassword?'text':'password'} autoComplete="new-password" minLength={12} maxLength={128} required disabled={busy} value={form.passwordConfirm} onChange={e=>change('passwordConfirm',e.target.value)}/>}
+      {error&&<p role="alert" className="rounded-lg border border-rose-900/70 bg-rose-950/30 p-3 text-xs leading-relaxed text-rose-200">{errorText(error)}</p>}
+      {notice&&<p role="status" className="rounded-lg border border-emerald-900/70 bg-emerald-950/30 p-3 text-xs leading-relaxed text-emerald-200">{t(notice)}</p>}
+      <button type="submit" className={actionClass} disabled={busy}>{busy?t("Please wait…"):isRegister?t("Create account"):isForgot?t("Send reset link"):isReset?t("Update password"):t("Sign in")}</button>
+      {isForgot&&<button type="button" disabled={busy} onClick={()=>switchMode('login')} className="w-full text-center text-sm text-neutral-400 hover:text-white">{t("Back to sign in")}</button>}
     </form>
     <div className="mt-5"><RiskDisclosureLink/></div>
   </Shell>
 }
 
 export default function AuthGate({ children }) {
+  const { t, errorText } = useLanguage()
   const [client,setClient] = useState(null)
   const [registrationEnabled,setRegistrationEnabled] = useState(false)
   const [betaConfig,setBetaConfig] = useState(null)
@@ -222,13 +228,13 @@ export default function AuthGate({ children }) {
     } catch {setLogoutError('Sign out failed. Please try again.')}
   }
 
-  if(initializing)return <Shell><p role="status" className="py-8 text-center text-sm text-neutral-400">Connecting to authentication…</p></Shell>
-  if(setupError)return <Shell><h2 className="text-xl font-bold">Account setup required</h2><p role="alert" className="mt-3 text-sm text-neutral-400">{setupError}</p><p className="mt-3 text-sm text-neutral-400">Create a Supabase project and configure the public project URL and publishable key in <code>server/.env</code>.</p><button onClick={()=>{setInitializing(true);setSetupError('');setSetupAttempt(n=>n+1)}} type="button" className={'mt-5 '+actionClass}>Retry connection</button></Shell>
-  if(linkError&&session)return <Shell><h2 className="text-xl font-bold">Email link unavailable</h2><p role="alert" className="mt-3 text-sm text-neutral-400">{linkError}</p><button type="button" onClick={logout} className={'mt-5 '+actionClass}>Sign out and request a new link</button><button type="button" onClick={()=>setLinkError('')} className="mt-3 w-full text-center text-sm text-neutral-400">Continue to dashboard</button>{logoutError&&<p role="alert" className="mt-2 text-xs text-rose-300">{logoutError}</p>}</Shell>
-  if(recoveryUpdated&&session)return <Shell><h2 className="text-xl font-bold text-brand-emerald-soft">Password updated</h2><p role="status" className="mt-3 text-sm text-neutral-300">Your new password is saved. Sign out and sign back in to verify it.</p><button type="button" onClick={logout} className={'mt-5 '+actionClass}>Return to sign in</button>{logoutError&&<p role="alert" className="mt-2 text-xs text-rose-300">{logoutError}</p>}</Shell>
-  if(recovering&&session)return <AuthForm key="recover" client={client} betaMode={betaConfig?.betaMode} privacy={betaConfig?.privacy} recovering recoveryEmail={session.user.email} onRecoveryDone={()=>{setRecoveryUpdated(true);setLoginNotice('Password updated. Sign in with your new password.')}}/>
+  if(initializing)return <Shell><p role="status" className="py-8 text-center text-sm text-neutral-400">{t("Connecting to authentication…")}</p></Shell>
+  if(setupError)return <Shell><h2 className="text-xl font-bold">{t("Account setup required")}</h2><p role="alert" className="mt-3 text-sm text-neutral-400">{errorText(setupError)}</p><p className="mt-3 text-sm text-neutral-400">{t("Create a Supabase project and configure the public project URL and publishable key in") + " "}<code>server/.env</code>.</p><button onClick={()=>{setInitializing(true);setSetupError('');setSetupAttempt(n=>n+1)}} type="button" className={'mt-5 '+actionClass}>{t("Retry connection")}</button></Shell>
+  if(linkError&&session)return <Shell><h2 className="text-xl font-bold">{t("Email link unavailable")}</h2><p role="alert" className="mt-3 text-sm text-neutral-400">{errorText(linkError)}</p><button type="button" onClick={logout} className={'mt-5 '+actionClass}>{t("Sign out and request a new link")}</button><button type="button" onClick={()=>setLinkError('')} className="mt-3 w-full text-center text-sm text-neutral-400">{t("Continue to dashboard")}</button>{logoutError&&<p role="alert" className="mt-2 text-xs text-rose-300">{errorText(logoutError)}</p>}</Shell>
+  if(recoveryUpdated&&session)return <Shell><h2 className="text-xl font-bold text-brand-emerald-soft">{t("Password updated")}</h2><p role="status" className="mt-3 text-sm text-neutral-300">{t("Your new password is saved. Sign out and sign back in to verify it.")}</p><button type="button" onClick={logout} className={'mt-5 '+actionClass}>{t("Return to sign in")}</button>{logoutError&&<p role="alert" className="mt-2 text-xs text-rose-300">{errorText(logoutError)}</p>}</Shell>
+  if(recovering&&session)return <AuthForm key="recover" client={client} betaMode={betaConfig?.betaMode} privacy={betaConfig?.privacy} recovering recoveryEmail={session.user.email} onRecoveryDone={()=>{setRecoveryUpdated(true);setLoginNotice("Password updated. Sign in with your new password.")}}/>
   if(!session)return <AuthForm key="signin" client={client} betaMode={betaConfig?.betaMode} privacy={betaConfig?.privacy} registrationEnabled={registrationEnabled} initialError={linkError} initialNotice={loginNotice} onLoginComplete={()=>{setLoginNotice('');setLinkError('')}}/>
-  if(account?.id!==userId)return <Shell><h2 className="text-xl font-bold">{accountError?'Unable to load your account':'Loading your account'}</h2><p role="status" className="mt-3 text-sm text-neutral-400">{accountError||'Verifying your session and profile…'}</p>{accountError&&<button type="button" onClick={()=>setAccountAttempt(n=>n+1)} className={'mt-5 '+actionClass}>Retry</button>}<button type="button" onClick={logout} className="mt-4 text-sm text-brand-emerald-soft">Sign out</button>{logoutError&&<p role="alert" className="mt-2 text-xs text-rose-300">{logoutError}</p>}</Shell>
+  if(account?.id!==userId)return <Shell><h2 className="text-xl font-bold">{accountError?t("Unable to load your account"):t("Loading your account")}</h2><p role="status" className="mt-3 text-sm text-neutral-400">{accountError?errorText(accountError):t("Verifying your session and profile…")}</p>{accountError&&<button type="button" onClick={()=>setAccountAttempt(n=>n+1)} className={'mt-5 '+actionClass}>{t("Retry")}</button>}<button type="button" onClick={logout} className="mt-4 text-sm text-brand-emerald-soft">{t("Sign out")}</button>{logoutError&&<p role="alert" className="mt-2 text-xs text-rose-300">{errorText(logoutError)}</p>}</Shell>
   if(!hasAcceptedRiskDisclosure(account.riskDisclosure))return <Shell wide><RiskDisclosureGate key={userId} account={account} onAccept={acceptRiskDisclosure} onDecline={logout} logoutError={logoutError}/><div className="mt-4"><BetaPrivacy privacy={betaConfig?.privacy}/></div></Shell>
   return children({account,privacy:betaConfig?.privacy,onSignOut:logout,logoutError,onProfileSaved:profile=>setProfileState(previous=>previous?.userId===userId&&previous.account?{...previous,account:{...previous.account,...profile}}:previous)})
 }

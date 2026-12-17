@@ -1,3 +1,4 @@
+import { useLanguage } from '../lib/language-context.js'
 import { useState } from 'react'
 import { getAuthClient } from '../lib/auth-client.js'
 import { profileFields, validatedEmail } from '../lib/account.js'
@@ -23,6 +24,7 @@ async function ownClient(id){
 }
 
 export default function AccountSettings({account,onProfileSaved}){
+  const { t, errorText } = useLanguage()
   const [form,setForm]=useState(()=>editFields(account))
   const [busy,setBusy]=useState(false)
   const [error,setError]=useState('')
@@ -67,36 +69,36 @@ export default function AccountSettings({account,onProfileSaved}){
   }
   return <div className="mt-6 grid max-w-3xl gap-5">
     <section className="rounded-xl border border-brand-line bg-brand-panel p-5 sm:p-6">
-      <h2 className="text-lg font-semibold">Personal information</h2>
-      <p className="mt-1 text-sm text-neutral-400">Update your account and optional audience information.</p>
+      <h2 className="text-lg font-semibold">{t("Personal information")}</h2>
+      <p className="mt-1 text-sm text-neutral-400">{t("Update your account and optional audience information.")}</p>
       <form className="mt-5 space-y-4" onSubmit={saveProfile}>
         <div className="grid gap-3 sm:grid-cols-2">
-          <Input id="profile-first" label="First name" autoComplete="given-name" maxLength={60} required disabled={busy} value={form.firstName} onChange={e=>change('firstName',e.target.value)}/>
-          <Input id="profile-last" label="Last name" autoComplete="family-name" maxLength={60} required disabled={busy} value={form.lastName} onChange={e=>change('lastName',e.target.value)}/>
+          <Input id="profile-first" label={t("First name")} autoComplete="given-name" maxLength={60} required disabled={busy} value={form.firstName} onChange={e=>change('firstName',e.target.value)}/>
+          <Input id="profile-last" label={t("Last name")} autoComplete="family-name" maxLength={60} required disabled={busy} value={form.lastName} onChange={e=>change('lastName',e.target.value)}/>
         </div>
         <div className="grid grid-cols-[minmax(0,1fr)_5rem] gap-3">
-          <Input id="profile-username" label="Username" autoCapitalize="none" spellCheck={false} minLength={3} maxLength={24} pattern="[A-Za-z0-9_]{3,24}" required disabled={busy} value={form.username} onChange={e=>change('username',e.target.value)}/>
-          <Input id="profile-age" label="Age" type="number" inputMode="numeric" min={18} max={120} step={1} required disabled={busy} value={form.age} onChange={e=>change('age',e.target.value)}/>
+          <Input id="profile-username" label={t("Username")} autoCapitalize="none" spellCheck={false} minLength={3} maxLength={24} pattern="[A-Za-z0-9_]{3,24}" required disabled={busy} value={form.username} onChange={e=>change('username',e.target.value)}/>
+          <Input id="profile-age" label={t("Age")} type="number" inputMode="numeric" min={18} max={120} step={1} required disabled={busy} value={form.age} onChange={e=>change('age',e.target.value)}/>
         </div>
         <CountrySelect id="profile-country" value={form.countryCode} onChange={value=>change('countryCode',value)} disabled={busy}/>
         <SexSelect id="profile-sex" value={form.sex} onChange={value=>change('sex',value)} disabled={busy}/>
-        {error&&<p role="alert" className="text-sm text-rose-300">{error}</p>}
-        {notice&&<p role="status" className="text-sm text-brand-emerald-soft">{notice}</p>}
-        <button type="submit" className={actionClass+' w-full sm:w-auto'} disabled={busy}>{busy?'Saving…':'Save personal information'}</button>
+        {error&&<p role="alert" className="text-sm text-rose-300">{errorText(error)}</p>}
+        {notice&&<p role="status" className="text-sm text-brand-emerald-soft">{t(notice)}</p>}
+        <button type="submit" className={actionClass+' w-full sm:w-auto'} disabled={busy}>{busy?t("Saving…"):t("Save personal information")}</button>
       </form>
     </section>
     <section className="rounded-xl border border-brand-line bg-brand-panel p-5 sm:p-6">
-      <h2 className="text-lg font-semibold">Email and security</h2>
-      <p className="mt-2 text-xs text-neutral-400">Current email address</p>
+      <h2 className="text-lg font-semibold">{t("Email and security")}</h2>
+      <p className="mt-2 text-xs text-neutral-400">{t("Current email address")}</p>
       <p className="mt-1 break-all text-sm font-medium">{account.email}</p>
       {canChangeEmail?<form className="mt-4 space-y-3" onSubmit={changeEmail}>
-        <Input id="new-email" label="New email address" type="email" autoComplete="email" maxLength={254} required disabled={emailBusy} value={email} onChange={e=>{setEmail(e.target.value);setEmailNotice('');setEmailError('')}}/>
-        <p className="text-xs leading-relaxed text-neutral-400">Email changes are handled by Supabase Auth and require confirmation. Before changing the owner address, make sure the hosted demo is restricted by your stable account ID.</p>
-        {emailError&&<p role="alert" className="text-sm text-rose-300">{emailError}</p>}
-        {emailNotice&&<p role="status" className="text-sm text-brand-emerald-soft">{emailNotice}</p>}
-        <button type="submit" className={actionClass+' w-full sm:w-auto'} disabled={emailBusy}>{emailBusy?'Requesting…':'Request email change'}</button>
-      </form>:<p className="mt-3 rounded-lg border border-amber-900/70 bg-amber-950/30 p-3 text-sm text-amber-200">Email changes are temporarily locked because this owner-only deployment uses your email for access. Configure your stable account ID on the server to enable this option without losing access.</p>}
-      <p className="mt-4 text-xs leading-relaxed text-neutral-400">To change your password, sign out and use Forgot password on the sign-in screen.</p>
+        <Input id="new-email" label={t("New email address")} type="email" autoComplete="email" maxLength={254} required disabled={emailBusy} value={email} onChange={e=>{setEmail(e.target.value);setEmailNotice('');setEmailError('')}}/>
+        <p className="text-xs leading-relaxed text-neutral-400">{t("Email changes are handled by Supabase Auth and require confirmation. Before changing the owner address, make sure the hosted demo is restricted by your stable account ID.")}</p>
+        {emailError&&<p role="alert" className="text-sm text-rose-300">{errorText(emailError)}</p>}
+        {emailNotice&&<p role="status" className="text-sm text-brand-emerald-soft">{t(emailNotice)}</p>}
+        <button type="submit" className={actionClass+' w-full sm:w-auto'} disabled={emailBusy}>{emailBusy?t("Requesting…"):t("Request email change")}</button>
+      </form>:<p className="mt-3 rounded-lg border border-amber-900/70 bg-amber-950/30 p-3 text-sm text-amber-200">{t("Email changes are temporarily locked because this owner-only deployment uses your email for access. Configure your stable account ID on the server to enable this option without losing access.")}</p>}
+      <p className="mt-4 text-xs leading-relaxed text-neutral-400">{t("To change your password, sign out and use Forgot password on the sign-in screen.")}</p>
     </section>
   </div>
 }
