@@ -1,3 +1,8 @@
+> **v0.9.0 experimental branch:** Do not use the Node deployment instructions
+> below for the Python migration. The existing main-branch Render service is
+> unchanged. See [Python migration](python-migration.md) for isolated testing
+> and a Docker/Gunicorn staging configuration.
+
 # v0.7.0 — owner-only hosted demonstration
 
 This release adds a same-origin production build. Express serves the Vite output

@@ -1,7 +1,7 @@
 {
   "name": "buy-app",
   "private": true,
-  "version": "0.8.2",
+  "version": "0.9.0",
   "type": "module",
   "scripts": {
     "dev": "concurrently --kill-others --names API,WEB \"npm:dev:server\" \"npm:dev:client\"",
@@ -9,14 +9,20 @@
     "lint": "oxlint",
     "preview": "vite preview",
     "dev:client": "vite",
-    "dev:server": "node --env-file-if-exists=server/.env server/index.js",
-    "test": "node --test server/test/*.test.js",
-    "start": "node --env-file-if-exists=server/.env server/index.js --serve"
+    "dev:server": ".venv/bin/python -m backend.runtime",
+    "test": "npm run test:reference && npm run test:python",
+    "start": ".venv/bin/python -m gunicorn --config backend/gunicorn.conf.py backend.wsgi:app",
+    "format": "prettier --write \"src/**/*.{js,jsx,css}\" \"server/**/*.js\" tests/reference-python.mjs \"tests/browser/*.mjs\" public/theme-init.js vite.config.js index.html package.json .prettierrc.json",
+    "format:check": "prettier --check \"src/**/*.{js,jsx,css}\" \"server/**/*.js\" tests/reference-python.mjs \"tests/browser/*.mjs\" public/theme-init.js vite.config.js index.html package.json .prettierrc.json",
+    "test:reference": "node --test server/test/*.test.js",
+    "test:python": ".venv/bin/python -m pytest",
+    "format:python": ".venv/bin/ruff check --fix backend tests/python tests/browser && .venv/bin/ruff format backend tests/python tests/browser",
+    "lint:python": ".venv/bin/ruff check backend tests/python tests/browser && .venv/bin/ruff format --check backend tests/python tests/browser",
+    "test:browser": "npm run build && node tests/browser/smoke.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.120.1",
     "@tailwindcss/vite": "^4.3.5",
-    "express": "^5.3.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "tailwindcss": "^4.3.5"
@@ -26,7 +32,10 @@
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.1",
     "concurrently": "^10.1.0",
+    "express": "^5.3.0",
     "oxlint": "^1.97.0",
+    "playwright": "1.62.1",
+    "prettier": "3.10.3",
     "vite": "^8.4.3"
   },
   "engines": {

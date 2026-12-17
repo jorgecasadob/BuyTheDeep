@@ -1,0 +1,17 @@
+# Narrow allowlist: do not send credentials, caches, Git or downloaded files
+# to a Docker build. Only the files required by the production build enter.
+*
+!package.json
+!package-lock.json
+!index.html
+!vite.config.js
+!requirements.txt
+!src/
+!src/**
+!public/
+!public/**
+!backend/
+!backend/**
+**/.env*
+**/__pycache__/
+**/*.py[cod]

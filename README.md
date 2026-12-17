@@ -3,8 +3,16 @@
 *Find value in the dip.*
 
 Mobile-first stock research application in JavaScript, React, Vite, Tailwind CSS
-and Express. The current development build retrieves market data and computes auditable
+and a Python/Flask API. The current development build retrieves market data and computes auditable
 single-company analysis plus an automatic curated large-cap opportunity scanner. It does not yet produce confirmed strategy matches.
+
+## v0.9.0 Python migration branch
+
+**Experimental branch, not yet deployed to the existing Render service.**
+The React interface, Supabase database, API URLs and investment strategy are
+unchanged. Flask is now the sole running API; the old Express source and tests
+are retained temporarily as a regression reference. See the [migration guide](docs/python-migration.md)
+for installation, validation and the separate deployment plan. The [release validation report](docs/python-release-validation.md) records the automated browser and regression checks and the remaining real-service release gates.
 
 ## Run locally
 
@@ -12,14 +20,16 @@ single-company analysis plus an automatic curated large-cap opportunity scanner.
 Follow [docs/authentication.md](docs/authentication.md) to create the profiles
 table, configure email verification, and add the public project settings to your
 existing server environment. Market-data routes fail closed until authentication
-is configured. The updated SDK dependency requires `npm ci --include=optional`.
+is configured. The locked frontend dependencies require `npm ci --include=dev --include=optional`.
 
 
-Requires Node.js 22.12+ (we recommend Node.js 24 LTS) and npm. With nvm:
+Requires Node.js 22.12+ (we recommend Node.js 24 LTS), npm and Python 3.12. With nvm and Python installed:
 
 ```sh
 nvm use 24
-npm ci --include=optional
+npm ci --include=dev --include=optional
+python3 -m venv .venv
+.venv/bin/python -m pip install -r requirements-dev.txt
 ```
 
 Create a personal FMP test account using
@@ -27,7 +37,7 @@ https://site.financialmodelingprep.com/developer/docs/quickstart and acquire you
 API key. Do not share the key in chat or commit it to Git.
 
 ```sh
-cp server/.env.example server/.env
+[ -f server/.env ] || cp server/.env.example server/.env
 open -e server/.env   # macOS TextEdit; replace only the empty FMP_API_KEY value
 npm run dev
 ```
@@ -50,25 +60,25 @@ A rolling local 230-request budget (in `server/.request-budget.local`) covers
 all app-originated FMP calls. Requests from other clients using the same API key
 are not counted locally; provider restrictions always prevail. Both files are
 ignored in Git. These are development-only caches, subject to the provider's
-data-use terms; do not redistribute them. Both the Express and Vite development servers run
+data-use terms; do not redistribute them. Both the Flask and Vite development servers run
 from one command; stop them with Ctrl+C.
 
 Verify the production frontend build, code checks, and server tests:
 
 ```sh
 npm run lint
+npm run lint:python
 npm test
 npm run build
 ```
 
-## Hosted preview (v0.7.0)
+## Hosted preview
 
-`npm start` serves the built Vite frontend and Express API on the same origin.
+`npm start` serves the built Vite frontend and Flask API with Gunicorn on the same origin.
 It requires the existing Supabase public configuration and
 `BETA_OWNER_EMAIL`. The hosted preview is restricted to that verified account,
 uses only clearly labeled fictional data, and never invokes the FMP API.
-See [docs/deployment.md](docs/deployment.md) for the free Render setup and
-remaining external-beta requirements.
+See [docs/python-migration.md](docs/python-migration.md) before deploying this branch; [docs/deployment.md](docs/deployment.md) describes the existing Node deployment.
 
 ## Trading Log (v0.7.1)
 
@@ -93,7 +103,10 @@ src/
   config/        provisional strategy settings
   App.jsx        responsive scanner shell
   index.css      styling and design tokens
-server/          Express backend, FMP adapter, environment template and tests
+backend/         Python Flask API, market providers, scanner and analysis
+server/          Frozen Express regression reference, environment template and local caches
+tests/python/    Python regression and parity tests
+supabase/        Existing database migrations
 docs/            strategy and milestones
 ```
 
@@ -200,3 +213,77 @@ For a device smoke test, open the sign-in screen, switch languages with a form
 partially filled, reload, sign in, and switch language in Scanner, Research,
 Trading Log and Account settings. Verify dates, return values, the risk notice,
 and small-screen layout in both languages.
+
+### v0.8.3 — Home navigation
+
+Tap or click the Buy the Deep logo in the dashboard header to return to the
+Opportunity Scanner and scroll to the top without reloading the page. A short
+bilingual explanation on the scanner home screen introduces the app's research
+and trading journal features. The fictional-data notice remains visible in
+the hosted beta. No database or environment changes are required.
+
+### v0.8.4 — Strategy introduction
+
+The home screen introduces the app's purpose in a clearly separated, responsive
+charcoal panel with gold and emerald accents and the bilingual strategy
+philosophy: Buy stocks in trouble, not companies in trouble. A low price alone
+does not establish value. The fictional-data warning remains visible.
+No data, calculation, authentication or infrastructure changes are included.
+
+### v0.8.5 — Light / dark appearance
+
+Use the Light/Dark button beside EN/ES on the sign-in or dashboard header.
+The original dark appearance remains the default. The selected theme is stored
+locally on the device and restored on reload, login and sign-out. No database
+field, account permission, network call or new dependency is required.
+The approved logo is unchanged. The light theme uses warm off-white, white cards,
+graphite text, darker emerald and gold accents; warnings and gains/losses retain
+their distinct meanings. Both languages, forms, charts and trading performance
+use the shared theme tokens. The browser theme colour follows the preference;
+the installed web app's static launch/splash manifest remains dark.
+
+For a real device smoke test, toggle before sign-in, fill a form and toggle
+again, sign in, navigate between Scanner/Research/Trading Log/Account, verify
+positive and negative results and alerts remain readable, reload and sign out.
+Repeat on a phone in ES and EN. No Supabase migration or Render setting changes
+are needed.
+
+### v0.8.6 — Guide and customer support
+
+The home introduction is shorter. The dedicated Guide tab explains the intended
+unleveraged swing-trading philosophy, the scanner's actual provisional filters,
+company research, and recording actual or practice positions and returns. Its
+illustrative gain and loss are not forecasts; no trading rules, risk disclosure
+version, broker integration or market feeds have changed.
+
+Support offers account assistance, bug reports and feedback via email drafts
+addressed to the project's public support inbox (`caroni.financials@gmail.com`).
+The sign-in screen also has a support link. Messages are sent through the user's
+email client; this app does not collect support tickets or send mail itself.
+The separate reviewed beta privacy contact remains unchanged. Both new pages
+support the English/Spanish switch and shared light/dark theme. No database
+migration, environment variable or paid service is required.
+
+### v0.8.7 — Developer readability
+
+Frontend and backend source use a shared, pinned Prettier configuration. Module
+headers and section comments explain architecture, data flow and important
+implementation boundaries. The [developer guide and code map](docs/code-map.md)
+helps new collaborators locate features and follow the code.
+
+Run `npm run format` to format code and `npm run format:check` to verify it.
+Prettier is only a development dependency. No application feature, investment
+rule, database migration, live-data permission or hosting configuration is
+intentionally changed in this release.
+
+### v0.9.0 — Python backend migration (experimental)
+
+The frontend and database are unchanged. Flask replaces Express at runtime;
+the Python analysis and scanner are checked against the exact JavaScript
+reference. Gunicorn serves the production demo. The single-worker,
+threaded configuration preserves shared caching and scan semantics. Python
+dependencies and developer tools are pinned in separate requirements files.
+
+Keep this release on `feature/python-backend` until real account, licensed
+local research and independent hosting smoke tests succeed. No hosted live
+market data, database migration, new Supabase key or mail setting is required.

@@ -1,0 +1,11 @@
+# Generated output, dependencies, and immutable migrations are not source styling targets.
+node_modules/
+dist/
+coverage/
+package-lock.json
+supabase/
+*.patch
+*.zip
+*.dmg
+server/.env*
+server/.*.local
