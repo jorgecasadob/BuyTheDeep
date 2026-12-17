@@ -127,3 +127,18 @@ scrolling. A warning is shown when fewer than three fiscal years are supplied.
 ## v0.5.0 curated market scan
 
 For the personal research prototype, the initial universe is 70 hand-selected US-listed companies, not the full S&P 500/Nasdaq-100 or the provider's exact entitlement list. The scanner checks each full quote once, selects $10B+ stocks at least 15% below the 52-week high, and analyses up to 20 starting with the largest drawdowns. Top 10/20 displays rank assessed, non-failing candidates by earned available points; a price candidate that was not fully assessed is not ranked as such. Show coverage, missing data and actual timestamps. Institutional ownership remains unverified. Long-range price charts request up to 20 years and label the actual range returned (Basic is documented at five years). No returns or recovery speed are guaranteed.
+
+## User guide (v0.8.6)
+
+The intended workflow is unleveraged, long-only swing research in actual shares
+(paid in full), not CFD, margin or leveraged trading. A holding period may be
+days, weeks or months; longer holdings remain possible. Exit targets are set
+independently by the user, and losing or flat outcomes are recorded as well as
+wins. None of the illustrative returns in the guide represents a prediction or
+a validated strategy target. The original proposed screening and backtesting
+rules above have not changed. The app does not execute broker orders.
+
+The user-facing guide explains the implemented curated universe and the $10B /
+15% initial price screen, the provisional score and missing institutional data,
+and the manual log workflow. It expressly differentiates actual shares from
+CFDs, and includes a link to the CNMV investor explanation of CFD risks.

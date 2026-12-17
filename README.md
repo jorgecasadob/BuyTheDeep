@@ -200,3 +200,65 @@ For a device smoke test, open the sign-in screen, switch languages with a form
 partially filled, reload, sign in, and switch language in Scanner, Research,
 Trading Log and Account settings. Verify dates, return values, the risk notice,
 and small-screen layout in both languages.
+
+### v0.8.3 — Home navigation
+
+Tap or click the Buy the Deep logo in the dashboard header to return to the
+Opportunity Scanner and scroll to the top without reloading the page. A short
+bilingual explanation on the scanner home screen introduces the app's research
+and trading journal features. The fictional-data notice remains visible in
+the hosted beta. No database or environment changes are required.
+
+### v0.8.4 — Strategy introduction
+
+The home screen introduces the app's purpose in a clearly separated, responsive
+charcoal panel with gold and emerald accents and the bilingual strategy
+philosophy: Buy stocks in trouble, not companies in trouble. A low price alone
+does not establish value. The fictional-data warning remains visible.
+No data, calculation, authentication or infrastructure changes are included.
+
+### v0.8.5 — Light / dark appearance
+
+Use the Light/Dark button beside EN/ES on the sign-in or dashboard header.
+The original dark appearance remains the default. The selected theme is stored
+locally on the device and restored on reload, login and sign-out. No database
+field, account permission, network call or new dependency is required.
+The approved logo is unchanged. The light theme uses warm off-white, white cards,
+graphite text, darker emerald and gold accents; warnings and gains/losses retain
+their distinct meanings. Both languages, forms, charts and trading performance
+use the shared theme tokens. The browser theme colour follows the preference;
+the installed web app's static launch/splash manifest remains dark.
+
+For a real device smoke test, toggle before sign-in, fill a form and toggle
+again, sign in, navigate between Scanner/Research/Trading Log/Account, verify
+positive and negative results and alerts remain readable, reload and sign out.
+Repeat on a phone in ES and EN. No Supabase migration or Render setting changes
+are needed.
+
+### v0.8.6 — Guide and customer support
+
+The home introduction is shorter. The dedicated Guide tab explains the intended
+unleveraged swing-trading philosophy, the scanner's actual provisional filters,
+company research, and recording actual or practice positions and returns. Its
+illustrative gain and loss are not forecasts; no trading rules, risk disclosure
+version, broker integration or market feeds have changed.
+
+Support offers account assistance, bug reports and feedback via email drafts
+addressed to the project's public support inbox (`caroni.financials@gmail.com`).
+The sign-in screen also has a support link. Messages are sent through the user's
+email client; this app does not collect support tickets or send mail itself.
+The separate reviewed beta privacy contact remains unchanged. Both new pages
+support the English/Spanish switch and shared light/dark theme. No database
+migration, environment variable or paid service is required.
+
+### v0.8.7 — Developer readability
+
+Frontend and backend source use a shared, pinned Prettier configuration. Module
+headers and section comments explain architecture, data flow and important
+implementation boundaries. The [developer guide and code map](docs/code-map.md)
+helps new collaborators locate features and follow the code.
+
+Run `npm run format` to format code and `npm run format:check` to verify it.
+Prettier is only a development dependency. No application feature, investment
+rule, database migration, live-data permission or hosting configuration is
+intentionally changed in this release.

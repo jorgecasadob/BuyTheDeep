@@ -1,24 +1,45 @@
+/**
+ * Browser authentication and protected requests
+ *
+ * Loads the public Supabase configuration and keeps the browser session. Only same-origin API
+ * requests receive the bearer token.
+ */
+
 import { createClient } from '@supabase/supabase-js'
 
 let clientPromise, configPromise
 
 export function getAuthConfig() {
-  if (!configPromise) configPromise = (async () => {
-    const response = await fetch('/api/auth/config', { cache: 'no-store' })
-    if (!response.ok) throw new Error('Authentication server unavailable. Check that the app server is running.')
-    const config = await response.json()
-    if (!config.configured) throw new Error('Supabase has not been configured on the server yet.')
-    if (!config.url || !config.publishableKey?.startsWith('sb_publishable_')) throw new Error('Invalid public authentication configuration.')
-    return config
-  })().catch(error => { configPromise = undefined; throw error })
+  if (!configPromise)
+    configPromise = (async () => {
+      const response = await fetch('/api/auth/config', { cache: 'no-store' })
+      if (!response.ok)
+        throw new Error('Authentication server unavailable. Check that the app server is running.')
+      const config = await response.json()
+      if (!config.configured) throw new Error('Supabase has not been configured on the server yet.')
+      if (!config.url || !config.publishableKey?.startsWith('sb_publishable_'))
+        throw new Error('Invalid public authentication configuration.')
+      return config
+    })().catch((error) => {
+      configPromise = undefined
+      throw error
+    })
   return configPromise
 }
 
 export function getAuthClient() {
   if (!clientPromise) {
-    clientPromise = getAuthConfig().then(config => createClient(config.url, config.publishableKey, {
-      auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true },
-    })).catch(error => { clientPromise = undefined; configPromise = undefined; throw error })
+    clientPromise = getAuthConfig()
+      .then((config) =>
+        createClient(config.url, config.publishableKey, {
+          auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true },
+        }),
+      )
+      .catch((error) => {
+        clientPromise = undefined
+        configPromise = undefined
+        throw error
+      })
   }
   return clientPromise
 }

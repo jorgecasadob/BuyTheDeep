@@ -1,7 +1,7 @@
 {
   "name": "buy-app",
   "private": true,
-  "version": "0.8.2",
+  "version": "0.8.7",
   "type": "module",
   "scripts": {
     "dev": "concurrently --kill-others --names API,WEB \"npm:dev:server\" \"npm:dev:client\"",
@@ -11,7 +11,9 @@
     "dev:client": "vite",
     "dev:server": "node --env-file-if-exists=server/.env server/index.js",
     "test": "node --test server/test/*.test.js",
-    "start": "node --env-file-if-exists=server/.env server/index.js --serve"
+    "start": "node --env-file-if-exists=server/.env server/index.js --serve",
+    "format": "prettier --write \"src/**/*.{js,jsx,css}\" \"server/**/*.js\" public/theme-init.js vite.config.js index.html package.json .prettierrc.json",
+    "format:check": "prettier --check \"src/**/*.{js,jsx,css}\" \"server/**/*.js\" public/theme-init.js vite.config.js index.html package.json .prettierrc.json"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.120.1",
@@ -27,6 +29,7 @@
     "@vitejs/plugin-react": "^6.3.1",
     "concurrently": "^10.1.0",
     "oxlint": "^1.97.0",
+    "prettier": "3.10.3",
     "vite": "^8.4.3"
   },
   "engines": {
