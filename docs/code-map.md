@@ -8,13 +8,12 @@ records. Start with the entry points, then follow the feature into its own compo
 | Layer | Technology | Responsibility |
 | --- | --- | --- |
 | Frontend | React, JavaScript, JSX, Vite, Tailwind CSS | Screens, navigation, preferences, forms and charts |
-| Backend | Node.js, Express, JavaScript | HTTP API, access checks, market-data retrieval, screening and analysis |
+| Backend | Python, Flask, Gunicorn | HTTP API, access checks, market-data retrieval, screening and analysis |
 | Database and identity | Supabase Auth and PostgreSQL | Accounts, profiles, invitations, risk acknowledgements and trading records |
 | Market data | Financial Modeling Prep (FMP) | Local research data, subject to provider access and request limits |
-| Hosted preview | Render, Express, synthetic provider | Serves the built app and fictional research data; access depends on beta configuration |
+| Hosted preview | Render, Gunicorn/Flask, synthetic provider | Serves the built app and fictional research data; access depends on beta configuration |
 
-The current backend is JavaScript, not Python. Switching to Flask or another Python
-framework would be an independent architectural change, rather than a formatting task.
+The experimental Python migration runs Flask exclusively. The previous JavaScript source in `server/` remains available for automated comparisons; it is not the running API.
 
 ## Frontend: `src/`
 
@@ -38,29 +37,29 @@ framework would be an independent architectural change, rather than a formatting
 | `lib/scanner.js`, `config/strategy.js` | Screening helpers and strategy configuration. |
 | `lib/risk-disclosure.js` | Shared versioned risk-acknowledgement logic used by frontend and server. |
 
-## Backend: `server/`
+## Backend: `backend/` (Python)
 
-| File or directory | Purpose |
+| Module | Responsibility |
 | --- | --- |
-| `index.js` | Server startup and runtime configuration. |
-| `app.js` | API construction, routes and ordered authentication/risk middleware. |
-| `lib/hosted.js` | Production static-file hosting and hosted demo setup. |
-| `lib/auth.js`, `beta.js` | Verified Supabase identity, account access and private beta membership. |
-| `lib/fmp.js` | FMP HTTP client, response normalization, caching and safe error handling. |
-| `lib/demo.js` | Deterministic fictional market-data provider for hosted use. |
-| `lib/market-scanner.js`, `universe.js` | Automatic candidate universe, staged screening and shared scan results. |
-| `lib/research-service.js` | Collects available research datasets and coordinates the analysis engine. |
-| `lib/analysis.js` | Financial comparisons, technical indicators and provisional scoring. |
-| `lib/local-cache.js`, `request-budget.js` | Local cache and provider request-budget limits. |
-| `test/` | Automated regression tests for calculations, access, persistence and UI contracts. |
-| `supabase/` (repository root) | Database schema and ordered SQL migrations. |
+| `runtime.py`, `wsgi.py`, `gunicorn.conf.py` | Development startup and production WSGI entry point. |
+| `app.py` | Flask routes, ordered access checks, error handling and built client hosting. |
+| `auth.py`, `beta.py` | Verified Supabase identity, risk acknowledgement and invitation policy. |
+| `fmp.py` | HTTP market-data adapter, normalisation, bounded cache and safe errors. |
+| `demo.py` | Deterministic fictional market-data provider. |
+| `scanner.py` | Shared background quote and detailed-research stages, ranking and progress. |
+| `research.py`, `analysis.py` | Cached research service, financial comparisons, technical indicators and scoring. |
+| `storage.py`, `cache.py` | Atomic local persistence, rolling request budget and thread-safe in-flight deduplication. |
+| `common.py`, `config.py` | Shared validation, timestamps and strategy/identity constants. |
+| `tests/python/` (root) | Python unit, API and comparison tests. |
+| `server/` (root) | Frozen Express reference tests, existing environment and local data caches. |
+| `supabase/` (root) | Existing database schema and ordered migrations. |
 
 ## How data flows
 
-1. **Authentication:** React obtains a Supabase session. Protected Express requests carry
+1. **Authentication:** React obtains a Supabase session. Protected Flask requests carry
    the session access token. The server verifies identity, beta access (where applicable)
    and the current risk acknowledgement before allowing market research.
-2. **Research:** scanner or lookup requests enter the Express API, which calls the selected
+2. **Research:** scanner or lookup requests enter the Flask API, which calls the selected
    provider and research services. Results are returned to React for presentation. Local
    use can request FMP data; hosted mode overrides the provider with fictional data.
 3. **Trading log:** the signed-in Supabase client reads and writes journal records under
@@ -75,6 +74,8 @@ From the repository root, install the locked dependencies:
 
 ```sh
 npm ci --include=dev --include=optional
+python3 -m venv .venv
+.venv/bin/python -m pip install -r requirements-dev.txt
 npm run dev
 ```
 
@@ -90,6 +91,7 @@ Before committing, check formatting, regression tests, lint and the build:
 npm run format:check
 npm test
 npm run lint
+npm run lint:python
 npm run build
 ```
 
@@ -98,6 +100,8 @@ double-quoted JSX attributes, trailing commas where supported, no optional semic
 and a 100-character preferred line width. Keep file/module headers useful: explain
 the responsibility, inputs, boundaries and non-obvious decisions. Add section comments
 to clarify multi-stage operations and security constraints, not to repeat each line.
+
+Python uses Ruff formatting with four-space indentation. Run `npm run format:python` to format the Python code and `npm run lint:python` to check it.
 
 Keep formatting-only work separate from behavior changes so reviewers can compare
 functional changes easily. Never commit `server/.env`, provider credentials, access

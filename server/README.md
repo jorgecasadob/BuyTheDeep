@@ -1,6 +1,12 @@
-# BUY server
+# BUY server — reference implementation
 
-Local development Express backend. The FMP API key remains on the server.
+**For v0.9.0 the active backend is `../backend/` (Python/Flask).** This folder
+retains the v0.8.7 Express source and tests solely for parity checks, plus the
+existing ignored `.env` and local cache files. Do not start the JavaScript
+server alongside Flask. The reference instructions below describe v0.8.7;
+use [the migration guide](../docs/python-migration.md) for current setup.
+
+The FMP API key remains on the server.
 
 1. Copy `.env.example` to `.env` within this folder.
 2. Open `.env` on your own computer and enter your FMP API key.

@@ -32,7 +32,7 @@ function Opportunity({ row, index, onViewReport, onLogPosition }) {
   const { metrics, score } = analysis
   const confirmed = score.state === 'passes-gates'
   return (
-    <article className="rounded-xl border border-brand-line bg-brand-panel p-4 sm:p-5">
+    <article className="min-w-0 rounded-xl border border-brand-line bg-brand-panel p-4 sm:p-5">
       <div className="flex items-start justify-between gap-3">
         <div className="flex min-w-0 items-start gap-3">
           <span
@@ -289,7 +289,7 @@ export default function OpportunityScanner({
         </p>
       </div>
       {candidates.length ? (
-        <div className="grid gap-3 lg:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
           {candidates.slice(0, count).map((row, i) => (
             <Opportunity
               key={row.symbol}

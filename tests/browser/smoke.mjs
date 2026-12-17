@@ -1,0 +1,433 @@
+/**
+ * Browser release checks for the compiled React UI served by real Flask.
+ *
+ * The Supabase SDK uses an isolated fixture through Playwright interception.
+ * No external network, real accounts, email or market data are used.
+ */
+import assert from 'node:assert/strict'
+import { spawn } from 'node:child_process'
+import { createRequire } from 'node:module'
+import { randomInt } from 'node:crypto'
+
+const require = createRequire(import.meta.url)
+const { chromium } = require('playwright')
+const port = process.env.TEST_PORT || String(randomInt(43000, 49000))
+const origin = 'http://127.0.0.1:' + port
+const owner = 'owner@example.test'
+const guest = 'guest@example.test'
+const password = 'Test-only-password-123'
+const newPassword = 'New-test-password-456'
+const server = spawn('.venv/bin/python', ['tests/browser/fixture.py'], {
+  env: { ...process.env, PYTHONPATH: '.', TEST_PORT: port },
+  stdio: ['ignore', 'ignore', 'pipe'],
+})
+let log = ''
+server.stderr.on('data', (data) => (log = (log + data.toString()).slice(-9000)))
+let browser, page
+const errors = []
+const unexpected = []
+const checks = []
+const button = (name, root = page) => root.getByRole('button', { name, exact: true })
+const waitText = (content, root = page) =>
+  root.getByText(content, { exact: true }).first().waitFor()
+const heading = (name) => page.getByRole('heading', { name, exact: true }).first().waitFor()
+const input = (id) => page.locator('#' + id)
+const nav = (name) => button(name).click()
+const check = (description) => {
+  checks.push(description)
+  console.log('PASS', description)
+}
+const control = async (data = {}) => {
+  const response = await fetch(origin + '/__test/control', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify(data),
+  })
+  assert(response.ok)
+  return response.json()
+}
+async function context(options = {}) {
+  const ctx = await browser.newContext({ locale: 'en-US', ...options })
+  // Intercept the SDK's provider calls but allow the real application API.
+  await ctx.route('**/*', async (route) => {
+    const req = route.request()
+    const url = new URL(req.url())
+    if (url.origin === origin) return route.continue()
+    if (url.origin !== 'https://fixture.supabase.co') {
+      unexpected.push(url.origin)
+      return route.abort()
+    }
+    const cors = {
+      'access-control-allow-origin': '*',
+      'access-control-allow-methods': 'GET, POST, PUT, PATCH, DELETE, OPTIONS',
+      'access-control-allow-headers': req.headers()['access-control-request-headers'] || '*',
+      'access-control-expose-headers': 'content-range',
+    }
+    if (req.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors })
+    const incoming = req.headers()
+    const headers = Object.fromEntries(
+      Object.entries(incoming).filter(([k]) =>
+        ['authorization', 'apikey', 'accept', 'content-type', 'prefer', 'range'].includes(k),
+      ),
+    )
+    const result = await fetch(origin + '/__test/supabase' + url.pathname + url.search, {
+      method: req.method(),
+      headers,
+      body: req.postData() || undefined,
+    })
+    await route.fulfill({
+      status: result.status,
+      headers: { ...cors, 'content-type': 'application/json' },
+      body: await result.text(),
+    })
+  })
+  return ctx
+}
+async function open(ctx) {
+  page = await ctx.newPage()
+  page.on('pageerror', (err) => errors.push(err.message))
+  page.setDefaultTimeout(10000)
+  await page.goto(origin)
+}
+async function login(email, pass = password) {
+  await heading('Welcome back')
+  await input('email').fill(email)
+  await input('password').fill(pass)
+  await page.locator('form').getByRole('button', { name: 'Sign in', exact: true }).click()
+}
+async function acceptRisk() {
+  const accept = button('Accept and continue')
+  await accept.waitFor()
+  assert(await accept.isDisabled())
+  await page.getByRole('checkbox').check()
+  await accept.click()
+  await heading('Opportunity scanner')
+}
+async function signOut(username) {
+  await page
+    .locator('summary')
+    .filter({ hasText: '@' + username })
+    .click()
+  await button('Sign out').click()
+  await heading('Welcome back')
+}
+async function scanComplete() {
+  await waitText('Scan complete')
+  await page.locator('[aria-label="Rank 1"]').waitFor()
+  assert((await page.locator('[aria-label^="Rank "]').count()) > 0)
+}
+async function closeTrade(symbol, result) {
+  const row = page.getByLabel(symbol + ' open position', { exact: true })
+  await row.waitFor()
+  await button('Close position', row).click()
+  await row.getByLabel('Total reported return (%)').fill(String(result))
+  await button('Save closing result', row).click()
+  await page.getByLabel(symbol + ' closed position', { exact: true }).waitFor()
+}
+async function assertMobileFits() {
+  const dimensions = await page.evaluate(() => ({
+    actual: document.documentElement.scrollWidth,
+    viewport: document.documentElement.clientWidth,
+    overflowing: Array.from(document.querySelectorAll('body *'))
+      .filter((el) => el.getBoundingClientRect().right > document.documentElement.clientWidth + 1)
+      .slice(0, 12)
+      .map((el) => ({
+        tag: el.tagName,
+        class: el.getAttribute('class'),
+        right: Math.round(el.getBoundingClientRect().right),
+        text: el.textContent?.slice(0, 60),
+      })),
+  }))
+  assert(dimensions.actual <= dimensions.viewport + 1, JSON.stringify(dimensions))
+}
+
+try {
+  for (let i = 0; i < 80; i++) {
+    if (server.exitCode !== null) throw new Error('Fixture exited early')
+    try {
+      if ((await fetch(origin + '/healthz')).ok) break
+    } catch {}
+    await new Promise((resolve) => setTimeout(resolve, 125))
+    if (i === 79) throw new Error('Fixture not ready')
+  }
+  browser = await chromium.launch({
+    executablePath: process.env.CHROMIUM_PATH || undefined,
+    args: ['--no-sandbox', '--disable-dev-shm-usage'],
+  })
+  const desktop = await context({ viewport: { width: 1440, height: 900 } })
+  await open(desktop)
+  await heading('Welcome back')
+  assert.equal((await fetch(origin + '/api/scan')).status, 401)
+  await button('Español').click()
+  await heading('Bienvenido de nuevo')
+  assert.equal(await page.locator('html').getAttribute('lang'), 'es')
+  await button('English').click()
+  await button('Switch to light mode').click()
+  await page.reload()
+  await button('Switch to dark mode').waitFor()
+  assert.equal(await page.locator('html').getAttribute('data-theme'), 'light')
+  await button('Switch to dark mode').click()
+  assert.equal(await page.locator('html').getAttribute('data-theme'), 'dark')
+  check('Login screen, anonymous API protection, Spanish/English and persisted theme')
+
+  await login(owner, 'Wrong-test-password')
+  await page.getByRole('alert').waitFor()
+  await input('password').fill(password)
+  await page.locator('form').getByRole('button', { name: 'Sign in', exact: true }).click()
+  await acceptRisk()
+  await waitText('Private beta — fictional data.')
+  assert.equal((await control()).acknowledgements, 1)
+  check('Incorrect password rejected, login, account-bound risk acknowledgement and demo warning')
+
+  await scanComplete()
+  const top10 = await page.locator('[aria-label^="Rank "]').count()
+  assert(top10 <= 10)
+  await button('Top 20').click()
+  const top20 = await page.locator('[aria-label^="Rank "]').count()
+  assert(top20 >= top10 && top20 <= 20)
+  await button('Check latest scan').click()
+  await scanComplete()
+  check('Automated scanner, top 10/20 controls, completion and refresh')
+
+  await button('Research →').first().click()
+  await heading('Company research')
+  await heading('Five-year financial comparison')
+  await page.getByText('Fictional price series for demonstration only.').waitFor()
+  assert(await page.getByText(/5 fiscal years/).count())
+  await input('ticker').fill('DEMO01')
+  await button('Get quote').click()
+  await page.getByText('Synthetic prices and company metrics; not actual market data.').waitFor()
+  await button('Analyse stock').click()
+  await heading('Five-year financial comparison')
+  await page.getByText('Fictional price series for demonstration only.').waitFor()
+  check('Scanner-to-research, standalone quotes, 20-year history and five-year financial report')
+
+  await button('Log position').first().click()
+  await heading('Record an open position')
+  const demoSymbol = await input('log-symbol').inputValue()
+  assert(/^DEMO\d+$/.test(demoSymbol))
+  assert.equal(await input('log-type').inputValue(), 'practice')
+  await button('Record position').click()
+  await closeTrade(demoSymbol, 12.5)
+  await input('log-symbol').fill('NVDA')
+  await input('log-type').selectOption('actual')
+  await button('Record position').click()
+  await closeTrade('NVDA', -4)
+  const nvda = page.getByLabel('NVDA closed position', { exact: true })
+  await button('Edit result', nvda).click()
+  await nvda.getByLabel('Total reported return (%)').fill('8')
+  await button('Save closing result', nvda).click()
+  await nvda
+    .getByText(/\+8(?:\.0+)?%/)
+    .first()
+    .waitFor()
+  await heading('Trading performance')
+  await button('Actual').click()
+  await waitText('Average return')
+  assert.match(
+    await page.getByRole('region', { name: 'Trading performance' }).innerText(),
+    /Average return\n\+8(?:\.0+)?%/,
+  )
+  await button('Practice').click()
+  await waitText('Average return')
+  assert.match(
+    await page.getByRole('region', { name: 'Trading performance' }).innerText(),
+    /Average return\n\+12\.5%/,
+  )
+  const yearOptions = await input('performance-year').locator('option').all()
+  assert(yearOptions.length > 1)
+  await input('performance-year').selectOption({ index: 1 })
+  await input('performance-month').selectOption({ index: 1 })
+  await button('Closed').click()
+  await page.reload()
+  await heading('Opportunity scanner')
+  await nav('Trading log')
+  await button('Actual').click()
+  await page.getByLabel('NVDA closed position', { exact: true }).waitFor()
+  const state = await control()
+  assert(
+    state.trades.some(
+      (entry) => entry.symbol === 'NVDA' && entry.return_pct === 8 && !entry.practice,
+    ),
+  )
+  assert(
+    state.trades.some(
+      (entry) => entry.symbol === demoSymbol && entry.return_pct === 12.5 && entry.practice,
+    ),
+  )
+  await button('Remove', nvda).click()
+  await button('Cancel', nvda).click()
+  await button('Remove', nvda).click()
+  await button('Remove', nvda).click()
+  assert(!(await control()).trades.some((entry) => entry.symbol === 'NVDA'))
+  check(
+    'Practice/actual log, close, edit returns, performance and date filters, reload, cancel/remove',
+  )
+
+  await nav('Guide')
+  await heading('How to use Buy the Deep')
+  await button('Open research').click()
+  await heading('Company research')
+  await nav('Support')
+  await heading('Support')
+  assert.match(
+    await page.getByRole('link', { name: 'Email support', exact: true }).getAttribute('href'),
+    /^mailto:/,
+  )
+  assert.match(
+    await page.getByRole('link', { name: 'Report a bug', exact: true }).getAttribute('href'),
+    /^mailto:/,
+  )
+  assert.match(
+    await page.getByRole('link', { name: 'Send feedback', exact: true }).getAttribute('href'),
+    /^mailto:/,
+  )
+  await button('Buy the Deep — Back to home').click()
+  await heading('Opportunity scanner')
+  check('Guide navigation, support links and logo home navigation')
+
+  await page.locator('summary').filter({ hasText: '@test_owner' }).click()
+  await button('Account settings').click()
+  await heading('Personal information')
+  await input('profile-first').fill('Updated')
+  await input('profile-age').fill('36')
+  await input('profile-country').selectOption('IT')
+  await input('profile-sex').selectOption('female')
+  await button('Save personal information').click()
+  await waitText('Your profile has been saved.')
+  await input('new-email').fill('updated@example.test')
+  await button('Request email change').click()
+  await page.getByText(/Email change requested/).waitFor()
+  assert(
+    (await control()).profiles.some(
+      (p) =>
+        p.first_name === 'Updated' && p.age === 36 && p.country_code === 'IT' && p.sex === 'female',
+    ),
+  )
+  await signOut('test_owner')
+  check('Profile edits, email-change request and logout')
+
+  await button('Forgot password?').click()
+  await input('email').fill(owner)
+  await button('Send reset link').click()
+  await page.getByText(/a reset link has been requested/).waitFor()
+  assert((await control()).mail.some((m) => m.kind === 'recovery' && m.email === owner))
+  const session = await control({ action: 'recover', email: owner })
+  // Opening the email link is a fresh document navigation, not a hash-only SPA change.
+  await page.close()
+  page = await desktop.newPage()
+  page.on('pageerror', (err) => errors.push(err.message))
+  page.setDefaultTimeout(10000)
+  await page.goto(
+    origin +
+      '/#' +
+      new URLSearchParams({
+        access_token: session.access_token,
+        refresh_token: session.refresh_token,
+        expires_in: String(session.expires_in),
+        expires_at: String(session.expires_at),
+        token_type: 'bearer',
+        type: 'recovery',
+      }),
+  )
+  await heading('Choose a new password')
+  await input('password').fill(newPassword)
+  await input('passwordConfirm').fill(newPassword)
+  await button('Update password').click()
+  await heading('Password updated')
+  await button('Return to sign in').click()
+  await login(owner, newPassword)
+  await heading('Opportunity scanner')
+  check('Password-reset request, simulated recovery link, new password and re-login')
+
+  // New independent mobile user exercises invitations and account isolation.
+  const mobile = await context({
+    viewport: { width: 390, height: 844 },
+    isMobile: true,
+    hasTouch: true,
+  })
+  await open(mobile)
+  await button('Register').click()
+  await input('firstName').fill('Beta')
+  await input('lastName').fill('Tester')
+  await input('username').fill('beta_tester')
+  await input('age').fill('28')
+  await input('country').selectOption('ES')
+  await input('sex').selectOption('female')
+  await input('email').fill('uninvited@example.test')
+  await input('password').fill(password)
+  await button('Create account').click()
+  await page.getByRole('alert').waitFor()
+  assert(!(await control()).profiles.some((p) => p.username === 'beta_tester'))
+  await input('email').fill(guest)
+  await button('Create account').click()
+  await waitText('Check your email for a confirmation link, then return to sign in.')
+  await control({ action: 'confirm', email: guest })
+  await login(guest)
+  await button('Decline and sign out').click()
+  await heading('Welcome back')
+  assert.equal((await control()).acknowledgements, 1)
+  await login(guest)
+  await acceptRisk()
+  await scanComplete()
+  await assertMobileFits()
+  await button('Research →').first().click()
+  await heading('Five-year financial comparison')
+  await page.getByText('Fictional price series for demonstration only.').waitFor()
+  await assertMobileFits()
+  await nav('Trading log')
+  await heading('Record an open position')
+  assert.equal(await page.getByLabel(demoSymbol + ' closed position', { exact: true }).count(), 0)
+  await assertMobileFits()
+  for (const [section, title] of [
+    ['Research', 'Company research'],
+    ['Guide', 'How to use Buy the Deep'],
+    ['Support', 'Support'],
+    ['Scanner', 'Opportunity scanner'],
+  ]) {
+    await nav(section)
+    await heading(title)
+    await assertMobileFits()
+  }
+  await button('Español').click()
+  await heading('Buscador de oportunidades')
+  await page.reload()
+  await heading('Buscador de oportunidades')
+  await button('English').waitFor()
+  assert.equal(await page.locator('html').getAttribute('lang'), 'es')
+  await button('English').click()
+  await button('Switch to light mode').click()
+  await assertMobileFits()
+  // Check a smaller phone viewport too, including a populated research report.
+  await page.setViewportSize({ width: 320, height: 720 })
+  await assertMobileFits()
+  await button('Research →').first().click()
+  await heading('Five-year financial comparison')
+  await assertMobileFits()
+  await control({ action: 'revoke', email: guest })
+  await page.reload()
+  await page
+    .getByText(/active private beta invitation is required/i)
+    .first()
+    .waitFor()
+  check(
+    'Mobile invited signup, confirmation simulation, separate records, navigation, Spanish persistence and revocation',
+  )
+
+  assert.deepEqual(errors, [], 'Uncaught browser errors')
+  assert.deepEqual(unexpected, [], 'Unexpected external network requests')
+  console.log('Browser release checks:', checks.length, 'groups passed')
+} catch (error) {
+  console.error(error)
+  if (page) {
+    console.error('PAGE:', (await page.locator('body').innerText()).slice(0, 3200))
+    await page
+      .screenshot({ path: '/tmp/buy-the-deep-browser-failure.png', fullPage: true })
+      .catch(() => {})
+  }
+  console.error('RECENT FIXTURE LOG:', log.slice(-3500))
+  process.exitCode = 1
+} finally {
+  await browser?.close()
+  server.kill()
+}

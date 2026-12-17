@@ -1,0 +1,298 @@
+"""Flask API and hosted frontend.
+
+Route contracts match the Express reference. Middleware checks identity, private
+beta membership and risk acknowledgement before the provider is ever called.
+"""
+
+import os
+from pathlib import Path
+
+from flask import Flask, abort, g, jsonify, request, send_from_directory
+from werkzeug.exceptions import HTTPException, RequestEntityTooLarge
+
+from .auth import SupabaseAuth, accepted, valid_acceptance
+from .beta import hosted_beta_config, privacy_from_env
+from .common import ApiError, AuthError
+from .demo import DEMO_SOURCE, DEMO_UNIVERSE, DemoClient
+from .fmp import FmpClient
+from .research import ResearchService
+from .scanner import MarketScanner
+
+ROOT = Path(__file__).resolve().parents[1]
+RISK_REQUIRED = "Accept the current investment risk disclaimer before using market research."
+
+
+def create_app(
+    *,
+    client=None,
+    scan_store=None,
+    budget=None,
+    auth=None,
+    demo=False,
+    owner_email="",
+    owner_id="",
+    beta_mode="owner",
+    privacy=None,
+    dist=None,
+):
+    # Wire providers and services once per application, sharing their in-memory caches.
+    auth = auth if auth is not None else SupabaseAuth()
+    beta = None
+    if demo:
+        # Hosted mode always overrides any supplied live client and persistence.
+        beta = hosted_beta_config(auth, owner_email, owner_id, beta_mode, privacy)
+        client, scan_store, budget = DemoClient(), None, None
+    elif client is None:
+        client = FmpClient(
+            os.getenv("FMP_API_KEY", ""), take_request=budget.take if budget else lambda: None
+        )
+    research = ResearchService(client)
+    scanner = MarketScanner(
+        client,
+        research,
+        store=scan_store,
+        budget=budget,
+        **({"universe": DEMO_UNIVERSE} if demo else {}),
+    )
+
+    app = Flask(__name__, static_folder=None)
+    app.json.sort_keys = False
+    app.config["MAX_CONTENT_LENGTH"] = 2048
+    app.extensions["scanner"] = scanner
+
+    def api_request():
+        return request.path == "/api" or request.path.startswith("/api/")
+
+    def error_response(status, code, message):
+        return jsonify(code=code, message=message), status
+
+    # Shared HTTP security policy: protected API responses must not be cached.
+    @app.after_request
+    def headers(response):
+        if api_request():
+            response.headers["Cache-Control"] = "no-store"
+        if dist is not None:
+            response.headers.update(
+                {
+                    "Content-Security-Policy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self' "
+                    + auth.public_config["url"]
+                    + "; img-src 'self' data:; font-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'",
+                    "Referrer-Policy": "no-referrer",
+                    "X-Content-Type-Options": "nosniff",
+                    "X-Frame-Options": "DENY",
+                    "X-Robots-Tag": "noindex, nofollow",
+                }
+            )
+        return response
+
+    # Every protected route passes identity, beta membership and risk checks first.
+    @app.before_request
+    def authorise():
+        if not api_request() or (
+            request.path == "/api/auth/config" and request.method in ("GET", "HEAD")
+        ):
+            return None
+        try:
+            header = request.headers.get("Authorization")
+            g.account = auth.verify(header, fresh=request.path == "/api/account")
+            if demo:
+                g.beta_owner = beta.is_owner(g.account)
+                if not g.beta_owner and (
+                    not beta.invited or auth.is_beta_member(header) is not True
+                ):
+                    raise AuthError(
+                        403,
+                        "BETA_PRIVATE",
+                        "An active private beta invitation is required for this account."
+                        if beta.invited
+                        else "This hosted preview is restricted to the project owner.",
+                    )
+        except AuthError as error:
+            return error_response(error.status, error.code, str(error))
+        except Exception:
+            return error_response(
+                503, "AUTH_UNAVAILABLE", "Authentication service is temporarily unavailable."
+            )
+        # Account retrieval and acceptance remain accessible before acknowledgement.
+        if (request.path, request.method) in (
+            ("/api/account", "GET"),
+            ("/api/account", "HEAD"),
+            ("/api/account/risk-disclosure", "POST"),
+        ):
+            return None
+        if not accepted(g.account.get("riskDisclosure")):
+            return error_response(403, "RISK_ACCEPTANCE_REQUIRED", RISK_REQUIRED)
+        return None
+
+    # Translate internal exceptions into stable, safe public API responses.
+    @app.errorhandler(ApiError)
+    def safe_error(error):
+        return error_response(error.status, error.code, str(error))
+
+    @app.errorhandler(HTTPException)
+    def http_error(error):
+        if api_request():
+            if error.code == 413:
+                return error_response(413, "INVALID_REQUEST", "Invalid request.")
+            if error.code in (404, 405):
+                return error_response(404, "NOT_FOUND", "Unknown API route.")
+            return error_response(400, "INVALID_REQUEST", "Invalid request.")
+        return error
+
+    @app.errorhandler(Exception)
+    def unexpected(_error):
+        # Never return or log provider credentials, auth tokens or upstream data.
+        if api_request():
+            message = (
+                "Unexpected company analysis error."
+                if request.path == "/api/analyse"
+                else "Unexpected server error."
+            )
+            return error_response(500, "INTERNAL_ERROR", message)
+        return "Unexpected server error.", 500
+
+    # Account bootstrap and disclosure endpoints are available before risk acceptance.
+    @app.get("/api/auth/config")
+    def auth_config():
+        if not demo:
+            return jsonify(auth.public_config)
+        ready = False
+        if beta.invited:
+            try:
+                ready = auth.beta_signup_ready() is True
+            except Exception:
+                pass
+        result = {
+            **auth.public_config,
+            "registrationEnabled": ready,
+            "betaMode": "invited" if beta.invited else "owner",
+        }
+        if beta.invited:
+            result["privacy"] = beta.privacy
+        return jsonify(result)
+
+    def account_response(account):
+        if not demo:
+            return account
+        return {
+            **account,
+            "dataMode": "demo",
+            "betaMode": "invited" if beta.invited else "owner",
+            "emailChangeEnabled": bool(beta.owner_id) or not g.beta_owner,
+        }
+
+    @app.get("/api/account")
+    def account():
+        return jsonify(account_response(g.account))
+
+    @app.post("/api/account/risk-disclosure")
+    def acknowledge():
+        if request.content_length is not None and request.content_length > 2048:
+            raise RequestEntityTooLarge()
+        payload = request.get_json(silent=False) if request.is_json else None
+        if not valid_acceptance(payload, g.account["id"]):
+            return error_response(
+                400,
+                "RISK_ACCEPTANCE_REQUIRED",
+                "Review and explicitly accept the current risk disclaimer for your signed-in account.",
+            )
+        try:
+            disclosure = auth.accept_risk(request.headers.get("Authorization"), g.account)
+            if not accepted(disclosure):
+                raise ValueError("Missing acknowledgement")
+            return jsonify(account_response({**g.account, "riskDisclosure": disclosure}))
+        except AuthError as error:
+            return error_response(error.status, error.code, str(error))
+        except Exception:
+            return error_response(
+                503,
+                "RISK_ACCEPTANCE_FAILED",
+                "Unable to save your acknowledgement. Please try again.",
+            )
+
+    # Market research routes delegate to the scanner, quote and analysis services.
+    @app.get("/api/status")
+    def status():
+        return jsonify(
+            provider=DEMO_SOURCE if demo else "Financial Modeling Prep",
+            configured=client.configured,
+        )
+
+    @app.get("/api/scan")
+    def scan_status():
+        return jsonify(scanner.snapshot())
+
+    @app.post("/api/scan")
+    def start_scan():
+        return jsonify(scanner.start())
+
+    def symbol():
+        # Reject ambiguous/repeated query arguments rather than silently accepting one.
+        values = request.args.getlist("symbol")
+        return values[0] if len(values) == 1 else None
+
+    @app.get("/api/quote")
+    def quote():
+        return jsonify(client.quote(symbol()))
+
+    @app.get("/api/analyse")
+    def analyse():
+        return jsonify(research.analyse(symbol()))
+
+    @app.get("/api/history")
+    def history():
+        return jsonify(client.price_history(symbol()))
+
+    if dist is not None:
+        if not demo:
+            raise ValueError("Hosted frontend must use the fictional data provider.")
+        directory = Path(dist).resolve()
+        if not (directory / "index.html").is_file():
+            raise ValueError("Missing production build. Run npm run build first.")
+
+        @app.get("/healthz")
+        def health():
+            return "ok", 200, {"Content-Type": "text/plain; charset=utf-8"}
+
+        @app.get("/")
+        def index():
+            response = send_from_directory(directory, "index.html", max_age=0)
+            response.headers["Cache-Control"] = "no-store"
+            return response
+
+        @app.get("/<path:asset>")
+        def assets(asset):
+            # Reject dotfiles, traversal and anything outside the compiled output.
+            if api_request():
+                abort(404)
+
+            parts = Path(asset).parts
+            target = (directory / asset).resolve()
+            if (
+                any(part.startswith(".") for part in parts)
+                or not target.is_relative_to(directory)
+                or not target.is_file()
+            ):
+                abort(404)
+            response = send_from_directory(
+                directory, asset, max_age=31536000 if asset.startswith("assets/") else 0
+            )
+            if asset.startswith("assets/"):
+                response.cache_control.immutable = True
+            return response
+
+    return app
+
+
+def create_hosted_app(**options):
+    """Build the hosted fictional-data application from its environment configuration."""
+    configuration = {
+        "owner_email": os.getenv("BETA_OWNER_EMAIL", ""),
+        "owner_id": os.getenv("BETA_OWNER_ID", ""),
+        "beta_mode": os.getenv("BETA_ACCESS_MODE", "owner"),
+        "privacy": privacy_from_env(),
+        "dist": ROOT / "dist",
+    }
+    configuration.update(options)
+    configuration["demo"] = True
+    return create_app(**configuration)
