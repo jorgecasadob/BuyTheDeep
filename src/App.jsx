@@ -8,6 +8,7 @@
 import { useLanguage } from './lib/language-context.js'
 import { LanguageSwitch } from './components/Language.jsx'
 import { ThemeSwitch } from './components/Theme.jsx'
+import NewsRibbon from './components/NewsRibbon.jsx'
 import Brand from './components/Brand.jsx'
 import BetaPrivacy from './components/BetaPrivacy.jsx'
 import { RiskDisclosureLink } from './components/RiskDisclosure.jsx'
@@ -18,6 +19,7 @@ import QuoteTest from './components/QuoteTest.jsx'
 import Metric from './components/Metric.jsx'
 
 // Load secondary pages only when they are opened.
+const Crypto = lazy(() => import('./components/Crypto.jsx'))
 const AccountSettings = lazy(() => import('./components/AccountSettings.jsx'))
 const TradingLog = lazy(() => import('./components/TradingLog.jsx'))
 const Guide = lazy(() => import('./components/Guide.jsx'))
@@ -28,6 +30,7 @@ const sectionIcons = {
   scanner: 'M3 8V4h4m10 0h4v4M3 16v4h4m10 0h4v-4M3 13h5l3-5 3 8 2-3h5',
   research: 'M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0Zm-2 5 6 6M7 12l3-4 2 2 2-2',
   log: 'M6 3h13v18H6zM4 7h4M4 12h4M4 17h4M11 8h5m-5 4h4',
+  crypto: 'M4 12a8 8 0 1 1 16 0 8 8 0 1 1-16 0M12 8l3 4-3 4-3-4z',
   guide: 'M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14',
   support: 'M3 14v-2a9 9 0 0 1 18 0v5q0 4-6 4h-3M3 12h4v6H5q-2 0-2-2zM21 12h-4v6h3',
 }
@@ -200,37 +203,41 @@ export default function App({ account, privacy, onSignOut, logoutError, onProfil
               </strong>
               {' ' +
                 t(
-                  'All companies, prices and financials are fictional. Live market data is disabled; do not use these examples for trading.',
+                  'Stock examples and crypto prices are simulated. The news ribbon links to real public sources. Do not trade on demo data.',
                 )}
             </div>
           </div>
         )}
         <section aria-labelledby="scanner-title">
           <h1 id="scanner-title" className="text-3xl font-semibold tracking-tight sm:text-4xl">
-            {activeTab === 'scanner'
-              ? t('Opportunity scanner')
-              : activeTab === 'research'
-                ? t('Company research')
-                : activeTab === 'log'
-                  ? t('Trading log')
-                  : activeTab === 'guide'
-                    ? t('How to use Buy the Deep')
-                    : activeTab === 'support'
-                      ? t('Support')
-                      : t('Account settings')}
+            {activeTab === 'crypto'
+              ? t('Crypto overview')
+              : activeTab === 'scanner'
+                ? t('Opportunity scanner')
+                : activeTab === 'research'
+                  ? t('Company research')
+                  : activeTab === 'log'
+                    ? t('Trading log')
+                    : activeTab === 'guide'
+                      ? t('How to use Buy the Deep')
+                      : activeTab === 'support'
+                        ? t('Support')
+                        : t('Account settings')}
           </h1>
           <p className="mt-2 text-sm text-neutral-400">
-            {activeTab === 'account'
-              ? t('Manage your personal information and email')
-              : activeTab === 'log'
-                ? t('Your investment decisions and reported outcomes')
-                : activeTab === 'guide'
-                  ? t('Our approach to finding, researching and recording opportunities.')
-                  : activeTab === 'support'
-                    ? t('Questions, issues and ideas.')
-                    : demo
-                      ? t('Fictional equities · Demonstration')
-                      : t('US equities · Provisional research')}
+            {activeTab === 'crypto'
+              ? t('Simulated prices · USD · For practice only')
+              : activeTab === 'account'
+                ? t('Manage your personal information and email')
+                : activeTab === 'log'
+                  ? t('Your investment decisions and reported outcomes')
+                  : activeTab === 'guide'
+                    ? t('Our approach to finding, researching and recording opportunities.')
+                    : activeTab === 'support'
+                      ? t('Questions, issues and ideas.')
+                      : demo
+                        ? t('Fictional equities · Demonstration')
+                        : t('US equities · Provisional research')}
           </p>
           {/* The strategy introduction belongs on the scanner home page only. */}
           {activeTab === 'scanner' && (
@@ -253,24 +260,22 @@ export default function App({ account, privacy, onSignOut, logoutError, onProfil
           {/* Main navigation and persistent research views. */}
           <nav
             aria-label={t('Buy the Deep sections')}
-            className="section-tabs mt-5 grid grid-cols-6 gap-1 rounded-2xl border border-brand-line bg-neutral-950 p-1 min-[560px]:grid-cols-5 sm:inline-flex sm:rounded-full sm:gap-1"
+            className="section-tabs mt-5 gap-1 rounded-2xl border border-brand-line bg-neutral-950 p-1 sm:rounded-full"
           >
             {[
               ['scanner', t('Scanner')],
               ['research', t('Research')],
               ['log', t('Trading log')],
+              ['crypto', t('Crypto')],
               ['guide', t('Guide')],
               ['support', t('Support')],
-            ].map(([tab, label], index) => (
+            ].map(([tab, label]) => (
               <button
                 key={tab}
                 type="button"
                 aria-current={activeTab === tab ? 'page' : undefined}
                 onClick={() => switchTab(tab)}
-                className={
-                  'glass-segment min-h-11 px-1 py-2.5 text-xs font-semibold text-neutral-300 min-[560px]:col-span-1 sm:px-6 sm:text-sm ' +
-                  (index < 3 ? 'col-span-2' : 'col-span-3')
-                }
+                className="glass-segment min-h-11 px-1 py-2.5 text-xs font-semibold text-neutral-300 sm:px-6 sm:text-sm"
               >
                 <svg
                   aria-hidden="true"
@@ -289,6 +294,12 @@ export default function App({ account, privacy, onSignOut, logoutError, onProfil
               </button>
             ))}
           </nav>
+          {['scanner', 'research', 'crypto'].includes(activeTab) && <NewsRibbon />}
+          {activeTab === 'crypto' && (
+            <Suspense fallback={<p role="status">…</p>}>
+              <Crypto />
+            </Suspense>
+          )}
           {/* Keep scanner and research mounted to preserve their session state. */}
           <div hidden={activeTab !== 'scanner'}>
             <OpportunityScanner

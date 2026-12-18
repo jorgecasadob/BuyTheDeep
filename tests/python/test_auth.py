@@ -40,7 +40,7 @@ class SupabaseFixture:
         assert request.url.host == "fixture.supabase.co"
         assert request.headers["apikey"] == PUBLIC["publishableKey"]
         path = request.url.path
-        if path == "/rest/v1/rpc/buy_beta_signup_ready":
+        if path == "/rest/v1/rpc/buy_signup_v2_ready":
             assert "authorization" not in request.headers
             return httpx.Response(200, json=self.ready)
         assert request.headers["authorization"].startswith("Bearer ")

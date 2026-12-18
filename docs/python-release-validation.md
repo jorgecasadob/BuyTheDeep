@@ -105,3 +105,21 @@ isolated flows, then terminates both. It does not read `server/.env`.
 
 No changes to main, live Render, or the production Supabase database are needed
 for the isolated automated checks.
+
+## v0.9.2 signup migration checks
+
+With PostgreSQL 14 or later installed locally, make sure `initdb`, `pg_ctl`
+and `psql` are on PATH. Run as an ordinary user from the repository root.
+
+```sh
+.venv/bin/python tests/sql/run.py
+```
+
+The runner creates a temporary cluster using a private Unix socket, ignores
+PostgreSQL connection environment variables and disables TCP. It applies the
+real schema and migrations to a minimal Auth fixture. It checks legacy accounts,
+invalid acknowledgements, invitation rollback, receipt permissions, successful
+signup, deletion and readiness when either trigger is disabled. It stops the
+cluster on exit. This separate check complements `npm test` and the browser suite.
+Use the [private beta checklist](private-beta.md) to verify actual Supabase
+email delivery, confirmation and API access before inviting testers.

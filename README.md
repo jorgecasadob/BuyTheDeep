@@ -6,6 +6,19 @@ Mobile-first stock research application in JavaScript, React, Vite, Tailwind CSS
 and a Python/Flask API. The current development build retrieves market data and computes auditable
 single-company analysis plus an automatic curated large-cap opportunity scanner. It does not yet produce confirmed strategy matches.
 
+## v0.9.2 — Signup, crypto and news
+
+Invited signup requires three versioned acknowledgements and a configured
+privacy notice. Existing users retain the sign-in and risk disclosure flow.
+Local personal research and owner preview use existing accounts. See the
+[installation and upgrade checklist](docs/private-beta.md) for owner setup
+and migration 005. The Crypto tab uses fictional prices. The news ribbon
+links to real public releases even in demo mode.
+
+Run `npm test`, `npm run build` and `npm run test:browser` with Node 24.
+The [validation guide](docs/python-release-validation.md) covers Chromium
+setup and the separate disposable PostgreSQL test.
+
 ## v0.9.1 — Interface refresh
 
 The dashboard uses floating glass navigation in dark and light modes. The

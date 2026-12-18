@@ -14,6 +14,7 @@ from backend.demo import DemoClient
 OWNER = {"Authorization": "Bearer owner"}
 OTHER = {"Authorization": "Bearer other"}
 MARKET_ROUTES = [
+    ("GET", "/api/news"),
     ("GET", "/api/status"),
     ("GET", "/api/scan"),
     ("POST", "/api/scan"),

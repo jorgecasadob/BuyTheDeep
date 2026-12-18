@@ -15,6 +15,7 @@ from .beta import hosted_beta_config, privacy_from_env
 from .common import ApiError, AuthError
 from .demo import DEMO_SOURCE, DEMO_UNIVERSE, DemoClient
 from .fmp import FmpClient
+from .news import Bulletin
 from .research import ResearchService
 from .scanner import MarketScanner
 
@@ -211,6 +212,15 @@ def create_app(
             )
 
     # Market research routes delegate to the scanner, quote and analysis services.
+    bulletin = Bulletin()
+
+    @app.get("/api/news")
+    def news():
+        rows, retry = bulletin.read()
+        response = jsonify(rows)
+        response.headers["X-News-Poll-Seconds"] = str(retry)
+        return response
+
     @app.get("/api/status")
     def status():
         return jsonify(

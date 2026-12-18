@@ -7,6 +7,43 @@
 
 // English source strings are stable keys; Spanish is a faithful UI translation.
 export const spanish = Object.freeze({
+  'Crypto overview': 'Resumen de criptomonedas',
+  'Simulated prices · USD · For practice only': 'Precios simulados · USD · Solo para practicar',
+  Crypto: 'Cripto',
+  'Request beta access': 'Solicitar acceso a la beta',
+  'Company policies and privacy': 'Políticas de la empresa y privacidad',
+  'Keep your login private. Use fictional trades during the beta and never enter broker credentials. Contact support to report misuse or request account deletion.':
+    'Protege tus datos de acceso. Usa operaciones ficticias durante la beta y nunca introduzcas credenciales de tu bróker. Contacta con soporte para denunciar abusos o solicitar la eliminación de tu cuenta.',
+  'We record your account ID, the document versions and the time you acknowledge them. Providing your sex and sharing outcomes are optional and separate.':
+    'Registramos el identificador de tu cuenta, las versiones de los documentos y la fecha y hora de tu aceptación. Indicar tu sexo y compartir resultados son decisiones opcionales e independientes.',
+  'I have read the policies and privacy notice.':
+    'He leído las políticas y el aviso de privacidad.',
+  'User agreement': 'Acuerdo de usuario',
+  'This private beta is for adults aged 18 or older. Use your own invitation and accurate account details. Do not share access, automate extraction or redistribute data. Features may change or become unavailable. You are responsible for your decisions. Buy the Deep does not execute trades. Crypto assets can lose their entire value.':
+    'Esta beta privada es para mayores de 18 años. Usa tu propia invitación y datos correctos. No compartas el acceso, automatices la extracción ni redistribuyas datos. Las funciones pueden cambiar o dejar de estar disponibles. Eres responsable de tus decisiones. Buy the Deep no ejecuta operaciones. Los criptoactivos pueden perder todo su valor.',
+  'I am at least 18 and accept the user agreement.':
+    'Tengo al menos 18 años y acepto el acuerdo de usuario.',
+  'Registration documents': 'Documentos de registro',
+  'Open and acknowledge all three documents': 'Abre y acepta los tres documentos',
+  'Upcoming FOMC meetings and statements': 'Próximas reuniones y comunicados del FOMC',
+  'Employment and inflation release calendar': 'Calendario de empleo e inflación',
+  'Company filings on EDGAR': 'Informes empresariales en EDGAR',
+  ' · Financial results (8-K)': ' · Resultados financieros (8-K)',
+  ' · Company update (8-K)': ' · Informe empresarial (8-K)',
+  'Scheduled · US jobs report': 'Próximo informe de empleo de EE. UU.',
+  'Scheduled · US inflation report': 'Próximo informe de inflación de EE. UU.',
+  'Market news': 'Noticias de mercado',
+  'Public releases': 'Comunicados oficiales',
+  'Official sources': 'Fuentes oficiales',
+  'Previous story': 'Noticia anterior',
+  'Play news': 'Reanudar noticias',
+  'Pause news': 'Pausar noticias',
+  'Next story': 'Siguiente noticia',
+  'Five selected assets, shown with fictional prices. Each chart covers 365 simulated daily closes. A minus sign means the price is below that reference. A drop alone is no reason to buy.':
+    'Cinco activos seleccionados con precios ficticios. Cada gráfico muestra 365 cierres diarios simulados. Un signo negativo indica que el precio está por debajo de esa referencia. Una caída por sí sola no justifica comprar.',
+  'vs 50-day average': 'vs. media de 50 días',
+  'vs 200-day average': 'vs. media de 200 días',
+  'vs simulated high': 'vs. máximo simulado',
   'We help you spot quality companies trading at a discount, explore their financials and track your investments. All while staying true to the timeless philosophy of buying low and selling high.':
     'Te ayudamos a encontrar empresas de calidad que cotizan con descuento, analizar sus finanzas y llevar un registro de tus inversiones. Todo siguiendo la filosofía de siempre: comprar barato y vender caro.',
   Guide: 'Guía',
@@ -110,8 +147,8 @@ export const spanish = Object.freeze({
   'Sign out': 'Cerrar sesión',
   'Private beta — fictional data.': 'Beta privada — datos ficticios.',
   'Owner-only demonstration.': 'Demostración exclusiva del propietario.',
-  'All companies, prices and financials are fictional. Live market data is disabled; do not use these examples for trading.':
-    'Todas las empresas, cotizaciones y cifras financieras son ficticias. Los datos de mercado reales están desactivados; no utilices estos ejemplos para operar.',
+  'Stock examples and crypto prices are simulated. The news ribbon links to real public sources. Do not trade on demo data.':
+    'Los ejemplos bursátiles y los precios de criptomonedas son simulados. Las noticias enlazan a fuentes públicas reales. No operes con datos de demostración.',
   'Buy the Deep — Back to home': 'Buy the Deep — Volver al inicio',
   'Our philosophy is simple:': 'Nuestra filosofía es sencilla:',
   'Buy stocks in trouble, not companies in trouble.':

@@ -9,6 +9,9 @@ import { useLanguage } from '../lib/language-context.js'
 import { LanguageSwitch } from './Language.jsx'
 import { ThemeSwitch } from './Theme.jsx'
 import Brand from './Brand.jsx'
+import { versions } from '../lib/signup.js'
+import SignupAgreements from './SignupAgreements.jsx'
+import { supportMailto } from '../lib/support.js'
 import SupportLink from './SupportLink.jsx'
 import BetaPrivacy from './BetaPrivacy.jsx'
 import { useEffect, useRef, useState } from 'react'
@@ -78,7 +81,7 @@ export function AuthForm({
   recoveryEmail = '',
   onRecoveryDone,
   initialMode = 'login',
-  registrationEnabled = true,
+  registrationEnabled = false,
   initialNotice = '',
   initialError = '',
   onLoginComplete,
@@ -93,13 +96,23 @@ export function AuthForm({
   const [error, setError] = useState(initialError)
   const [notice, setNotice] = useState(initialNotice)
   const activeMode = recovering ? 'reset' : mode
+  const [checked, setChecked] = useState({})
+  const canRegister =
+    registrationEnabled &&
+    [privacy?.controller, privacy?.mailProvider, privacy?.contact].every(
+      (value) => typeof value === 'string' && value.trim(),
+    ) &&
+    /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(privacy?.contact)
+  const agreed = Object.keys(versions).every((k) => checked[k] === true)
   const isRegister = activeMode === 'register'
   const isForgot = activeMode === 'forgot'
   const isReset = activeMode === 'reset'
   function change(field, value) {
+    if (isRegister && field === 'email') setChecked({})
     setForm((previous) => ({ ...previous, [field]: value }))
   }
   function switchMode(next) {
+    setChecked({})
     setMode(next)
     setError('')
     setNotice('')
@@ -116,10 +129,11 @@ export function AuthForm({
     setNotice('')
     try {
       if (isRegister) {
-        if (!registrationEnabled) {
+        if (!canRegister) {
           setError('Registration is closed for this preview.')
           return
         }
+        if (!agreed) return
         let fields
         try {
           fields = registrationFields(form)
@@ -130,9 +144,13 @@ export function AuthForm({
         const { data, error: authError } = await client.auth.signUp({
           email: fields.email,
           password: fields.password,
-          options: { data: fields.metadata, emailRedirectTo: window.location.origin },
+          options: {
+            data: { ...fields.metadata, acknowledgements: versions },
+            emailRedirectTo: window.location.origin,
+          },
         })
         if (authError) throw authError
+        setChecked({})
         setForm((previous) => ({ ...previous, password: '', passwordConfirm: '' }))
         if (!data.session) {
           setMode('login')
@@ -178,7 +196,7 @@ export function AuthForm({
 
   return (
     <Shell>
-      {registrationEnabled && !isReset && !isForgot && (
+      {!isReset && !isForgot && (
         <div className="mb-6 grid grid-cols-2 gap-1 rounded-full border border-brand-line bg-neutral-950 p-1">
           {[
             ['login', t('Sign in')],
@@ -208,207 +226,223 @@ export function AuthForm({
       </h2>
       <p className="mb-5 text-sm text-neutral-400">
         {isRegister
-          ? betaMode === 'invited'
-            ? t('Use the exact email address you were invited with. You must be 18 or older.')
-            : t('Join the private beta. You must be 18 or older.')
+          ? !canRegister
+            ? t('Registration is closed for this preview.')
+            : betaMode === 'invited'
+              ? t('Use the exact email address you were invited with. You must be 18 or older.')
+              : t('Join the private beta. You must be 18 or older.')
           : isForgot
             ? t('Enter the email address associated with your account.')
             : isReset
               ? t('Use a strong, unique password.')
               : t('Sign in to your research dashboard.')}
       </p>
-      {privacy && (
+      {privacy && !isRegister && (
         <div className="mb-4">
           <BetaPrivacy privacy={privacy} />
         </div>
       )}
-      <form onSubmit={submit} className="space-y-4">
-        {isRegister && (
-          <>
-            <div className="grid grid-cols-2 gap-3">
-              <Input
-                label={t('First name')}
-                id="firstName"
-                autoComplete="given-name"
-                maxLength={60}
-                required
+      {isRegister && !canRegister ? (
+        <div className="space-y-4">
+          <a className={actionClass} href={supportMailto(t('Request beta access'))}>
+            {t('Request beta access')}
+          </a>
+          <SignupAgreements privacy={privacy} checked={{}} readOnly />
+        </div>
+      ) : (
+        <form onSubmit={submit} className="space-y-4">
+          {isRegister && (
+            <>
+              <div className="grid grid-cols-2 gap-3">
+                <Input
+                  label={t('First name')}
+                  id="firstName"
+                  autoComplete="given-name"
+                  maxLength={60}
+                  required
+                  disabled={busy}
+                  value={form.firstName}
+                  onChange={(e) => change('firstName', e.target.value)}
+                />
+                <Input
+                  label={t('Last name')}
+                  id="lastName"
+                  autoComplete="family-name"
+                  maxLength={60}
+                  required
+                  disabled={busy}
+                  value={form.lastName}
+                  onChange={(e) => change('lastName', e.target.value)}
+                />
+              </div>
+              <div className="grid grid-cols-[minmax(0,1fr)_5rem] gap-3">
+                <Input
+                  label={t('Username')}
+                  id="username"
+                  autoComplete="username"
+                  autoCapitalize="none"
+                  spellCheck={false}
+                  minLength={3}
+                  maxLength={24}
+                  pattern="[A-Za-z0-9_]{3,24}"
+                  required
+                  disabled={busy}
+                  value={form.username}
+                  onChange={(e) => change('username', e.target.value)}
+                />
+                <Input
+                  label={t('Age')}
+                  id="age"
+                  type="number"
+                  inputMode="numeric"
+                  min={18}
+                  max={120}
+                  step={1}
+                  required
+                  disabled={busy}
+                  value={form.age}
+                  onChange={(e) => change('age', e.target.value)}
+                />
+              </div>
+              <div>
+                <CountrySelect
+                  value={form.countryCode}
+                  onChange={(value) => change('countryCode', value)}
+                  disabled={busy}
+                />
+                <p className="mt-1 text-[11px] text-brand-muted">
+                  {t('Self-reported; helps us understand our beta audience by region.')}
+                </p>
+              </div>
+              <SexSelect
+                value={form.sex}
+                onChange={(value) => change('sex', value)}
                 disabled={busy}
-                value={form.firstName}
-                onChange={(e) => change('firstName', e.target.value)}
               />
-              <Input
-                label={t('Last name')}
-                id="lastName"
-                autoComplete="family-name"
-                maxLength={60}
-                required
-                disabled={busy}
-                value={form.lastName}
-                onChange={(e) => change('lastName', e.target.value)}
-              />
-            </div>
-            <div className="grid grid-cols-[minmax(0,1fr)_5rem] gap-3">
-              <Input
-                label={t('Username')}
-                id="username"
-                autoComplete="username"
-                autoCapitalize="none"
-                spellCheck={false}
-                minLength={3}
-                maxLength={24}
-                pattern="[A-Za-z0-9_]{3,24}"
-                required
-                disabled={busy}
-                value={form.username}
-                onChange={(e) => change('username', e.target.value)}
-              />
-              <Input
-                label={t('Age')}
-                id="age"
-                type="number"
-                inputMode="numeric"
-                min={18}
-                max={120}
-                step={1}
-                required
-                disabled={busy}
-                value={form.age}
-                onChange={(e) => change('age', e.target.value)}
-              />
-            </div>
-            <div>
-              <CountrySelect
-                value={form.countryCode}
-                onChange={(value) => change('countryCode', value)}
-                disabled={busy}
-              />
-              <p className="mt-1 text-[11px] text-brand-muted">
-                {t('Self-reported; helps us understand our beta audience by region.')}
-              </p>
-            </div>
-            <SexSelect
-              value={form.sex}
-              onChange={(value) => change('sex', value)}
-              disabled={busy}
-            />
-          </>
-        )}
-        {isReset && recoveryEmail && (
-          <p className="text-sm break-all text-neutral-300">
-            {t('Reset password for') + ' '}
-            <strong>{recoveryEmail}</strong>
-          </p>
-        )}
-        {!isReset && (
-          <Input
-            label={t('Email address')}
-            id="email"
-            type="email"
-            autoComplete={isRegister ? 'email' : 'username'}
-            autoCapitalize="none"
-            spellCheck={false}
-            maxLength={254}
-            required
-            disabled={busy}
-            value={form.email}
-            onChange={(e) => change('email', e.target.value)}
-          />
-        )}
-        {!isForgot && (
-          <div>
+            </>
+          )}
+          {isReset && recoveryEmail && (
+            <p className="text-sm break-all text-neutral-300">
+              {t('Reset password for') + ' '}
+              <strong>{recoveryEmail}</strong>
+            </p>
+          )}
+          {!isReset && (
             <Input
-              label={t('Password')}
-              id="password"
+              label={t('Email address')}
+              id="email"
+              type="email"
+              autoComplete={isRegister ? 'email' : 'username'}
+              autoCapitalize="none"
+              spellCheck={false}
+              maxLength={254}
+              required
+              disabled={busy}
+              value={form.email}
+              onChange={(e) => change('email', e.target.value)}
+            />
+          )}
+          {!isForgot && (
+            <div>
+              <Input
+                label={t('Password')}
+                id="password"
+                type={showPassword ? 'text' : 'password'}
+                autoComplete={isRegister || isReset ? 'new-password' : 'current-password'}
+                minLength={isRegister || isReset ? 12 : undefined}
+                maxLength={128}
+                required
+                disabled={busy}
+                value={form.password}
+                onChange={(e) => change('password', e.target.value)}
+              />
+              <div className="mt-2 flex items-center justify-between gap-2 text-xs">
+                <label className="flex cursor-pointer items-center gap-2 text-neutral-400">
+                  <input
+                    type="checkbox"
+                    checked={showPassword}
+                    onChange={(e) => setShowPassword(e.target.checked)}
+                    className="accent-brand-emerald"
+                  />
+                  {t('Show password')}
+                </label>
+                {!isRegister && !isReset && (
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => switchMode('forgot')}
+                    className="font-medium text-brand-gold-soft hover:underline"
+                  >
+                    {t('Forgot password?')}
+                  </button>
+                )}
+                {(isRegister || isReset) && (
+                  <span className="text-brand-muted">{t('12+ characters')}</span>
+                )}
+              </div>
+            </div>
+          )}
+          {isReset && (
+            <Input
+              label={t('Confirm new password')}
+              id="passwordConfirm"
               type={showPassword ? 'text' : 'password'}
-              autoComplete={isRegister || isReset ? 'new-password' : 'current-password'}
-              minLength={isRegister || isReset ? 12 : undefined}
+              autoComplete="new-password"
+              minLength={12}
               maxLength={128}
               required
               disabled={busy}
-              value={form.password}
-              onChange={(e) => change('password', e.target.value)}
+              value={form.passwordConfirm}
+              onChange={(e) => change('passwordConfirm', e.target.value)}
             />
-            <div className="mt-2 flex items-center justify-between gap-2 text-xs">
-              <label className="flex cursor-pointer items-center gap-2 text-neutral-400">
-                <input
-                  type="checkbox"
-                  checked={showPassword}
-                  onChange={(e) => setShowPassword(e.target.checked)}
-                  className="accent-brand-emerald"
-                />
-                {t('Show password')}
-              </label>
-              {!isRegister && !isReset && (
-                <button
-                  type="button"
-                  disabled={busy}
-                  onClick={() => switchMode('forgot')}
-                  className="font-medium text-brand-gold-soft hover:underline"
-                >
-                  {t('Forgot password?')}
-                </button>
-              )}
-              {(isRegister || isReset) && (
-                <span className="text-brand-muted">{t('12+ characters')}</span>
-              )}
-            </div>
-          </div>
-        )}
-        {isReset && (
-          <Input
-            label={t('Confirm new password')}
-            id="passwordConfirm"
-            type={showPassword ? 'text' : 'password'}
-            autoComplete="new-password"
-            minLength={12}
-            maxLength={128}
-            required
-            disabled={busy}
-            value={form.passwordConfirm}
-            onChange={(e) => change('passwordConfirm', e.target.value)}
-          />
-        )}
-        {error && (
-          <p
-            role="alert"
-            className="rounded-lg border border-rose-900/70 bg-rose-950/30 p-3 text-xs leading-relaxed text-rose-200"
-          >
-            {errorText(error)}
-          </p>
-        )}
-        {notice && (
-          <p
-            role="status"
-            className="rounded-lg border border-emerald-900/70 bg-emerald-950/30 p-3 text-xs leading-relaxed text-emerald-200"
-          >
-            {t(notice)}
-          </p>
-        )}
-        <button type="submit" className={actionClass} disabled={busy}>
-          {busy
-            ? t('Please wait…')
-            : isRegister
-              ? t('Create account')
-              : isForgot
-                ? t('Send reset link')
-                : isReset
-                  ? t('Update password')
-                  : t('Sign in')}
-        </button>
-        {isForgot && (
-          <button
-            type="button"
-            disabled={busy}
-            onClick={() => switchMode('login')}
-            className="w-full text-center text-sm text-neutral-400 hover:text-neutral-100"
-          >
-            {t('Back to sign in')}
+          )}
+          {error && (
+            <p
+              role="alert"
+              className="rounded-lg border border-rose-900/70 bg-rose-950/30 p-3 text-xs leading-relaxed text-rose-200"
+            >
+              {errorText(error)}
+            </p>
+          )}
+          {notice && (
+            <p
+              role="status"
+              className="rounded-lg border border-emerald-900/70 bg-emerald-950/30 p-3 text-xs leading-relaxed text-emerald-200"
+            >
+              {t(notice)}
+            </p>
+          )}
+          {isRegister && (
+            <SignupAgreements privacy={privacy} checked={checked} onChange={setChecked} />
+          )}
+          <button type="submit" className={actionClass} disabled={busy || (isRegister && !agreed)}>
+            {busy
+              ? t('Please wait…')
+              : isRegister
+                ? t('Create account')
+                : isForgot
+                  ? t('Send reset link')
+                  : isReset
+                    ? t('Update password')
+                    : t('Sign in')}
           </button>
-        )}
-      </form>
-      <div className="mt-5">
-        <RiskDisclosureLink />
-      </div>
+          {isForgot && (
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => switchMode('login')}
+              className="w-full text-center text-sm text-neutral-400 hover:text-neutral-100"
+            >
+              {t('Back to sign in')}
+            </button>
+          )}
+        </form>
+      )}
+      {!isRegister && (
+        <div className="mt-5">
+          <RiskDisclosureLink />
+        </div>
+      )}
     </Shell>
   )
 }
@@ -443,7 +477,7 @@ export default function AuthGate({ children }) {
       .then(([supabase, config]) => {
         if (!active) return
         setClient(supabase)
-        setRegistrationEnabled(config.registrationEnabled !== false)
+        setRegistrationEnabled(config.registrationEnabled === true)
         setBetaConfig({ betaMode: config.betaMode, privacy: config.privacy })
         subscription = supabase.auth.onAuthStateChange((event, nextSession) => {
           if (!active) return

@@ -6,14 +6,17 @@
  */
 
 import { useLanguage } from '../lib/language-context.js'
-export default function BetaPrivacy({ privacy }) {
+export default function BetaPrivacy({ privacy, expanded = false }) {
   const { t } = useLanguage()
   if (!privacy) return null
+  const Container = expanded ? 'div' : 'details'
   return (
-    <details className="rounded-lg border border-brand-line p-3 text-left">
-      <summary className="cursor-pointer text-xs font-semibold text-neutral-300 hover:text-neutral-100">
-        {t('Beta privacy and your data')}
-      </summary>
+    <Container className="rounded-lg border border-brand-line p-3 text-left">
+      {!expanded && (
+        <summary className="cursor-pointer text-xs font-semibold text-neutral-300 hover:text-neutral-100">
+          {t('Beta privacy and your data')}
+        </summary>
+      )}
       <div className="mt-3 space-y-3 text-xs leading-relaxed text-neutral-300">
         <p>
           <strong className="text-neutral-100">{t('Data controller:')}</strong> {privacy.controller}
@@ -79,6 +82,6 @@ export default function BetaPrivacy({ privacy }) {
           {t('. Participation is voluntary.')}
         </p>
       </div>
-    </details>
+    </Container>
   )
 }

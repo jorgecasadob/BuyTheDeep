@@ -169,3 +169,41 @@
     border-color: rgb(40 79 65 / 19%);
   }
 }
+
+/* Six destinations stay thumb-sized on narrow phones. */
+@media (max-width: 639px) {
+  .dashboard .section-tabs {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    position: static;
+  }
+  .dashboard .section-tabs button {
+    grid-column: span 1;
+    flex-direction: column;
+  }
+}
+@media (min-width: 640px) and (max-width: 900px) {
+  .dashboard .section-tabs button {
+    flex-direction: column;
+    font-size: 12px;
+  }
+}
+.market-story {
+  animation: story-enter 0.55s ease-out;
+  overflow-wrap: anywhere;
+}
+@keyframes story-enter {
+  from {
+    transform: translateX(12%);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .market-story {
+    animation: none;
+  }
+}

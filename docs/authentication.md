@@ -26,6 +26,8 @@ can update only their own country after the v0.6.1 migration. Local development 
    project's `supabase/schema.sql`, copy it into the SQL Editor, and click Run.
    This creates the profiles table, unique username constraint, read policy and
    auth signup trigger as one transaction. Run it once in the new project.
+   Then apply migrations 001, 002 and 003 in order. For invited enrollment
+   follow the [private beta setup](private-beta.md) after creating the owner.
 3. In the Supabase project, open **Connect** or **Project Settings > API Keys**.
    Copy the Project URL (`https://<project-ref>.supabase.co`) and the current
    **publishable key** (`sb_publishable_...`). A database password, secret key,
@@ -53,21 +55,23 @@ can update only their own country after the v0.6.1 migration. Local development 
    npm run dev
    ```
 
-7. Register a project-team email you control, confirm through the email link,
-   and log in. Check that the profile row has been created and that sign-out,
-   re-login and password reset work. Supabase's default email service is
-   restricted to project team addresses and two emails per hour. This suffices
-   for initial testing only.
+7. Local research mode requires an existing account. For a fresh project
+   provision the owner through a trusted Supabase Auth admin client before
+   migration 004. Supply `user_metadata` with `first_name`, `last_name`,
+   `age` (18–120), `username` (3–24 lowercase letters, digits or underscores)
+   and `country_code` (two-letter country code). The profile trigger requires
+   these fields at creation. Keep admin credentials outside the app. Verify
+   the owner's email and profile, then test sign-in, risk acceptance, sign-out
+   and password reset. Keep public signups disabled during setup.
 
 ## Before inviting the 10–20 users
 
 - Configure a custom SMTP provider for verification and password resets.
   Keep email verification enabled. Supabase's built-in email service cannot
   send messages to ordinary external beta testers.
-- Deploy both the React frontend and Express backend to an HTTPS host, with a
-  same-origin API reverse proxy; localhost is not externally accessible.
-- Add a closed-beta access policy (e.g. email allowlist) before exposing public
-  signup or provider quota to the internet. The v0.7 hosted preview enforces access by owner email. External invitation support remains pending.
+- Use Flask to serve the compiled React frontend and API on the same HTTPS
+  origin. Keep owner-only mode until migrations 004 and 005 are verified.
+  Follow the [invitation checklist](private-beta.md) for enrollment.
 - Provide a privacy notice and account-deletion process; do not collect
   unnecessary personal information. Review the purpose and retention of age.
 - Agree the appropriate market-data display/redistribution rights with the

@@ -1,38 +1,56 @@
-# v0.8.0 — invite-only, fictional-data mobile beta
+# v0.9.2 — private beta
 
-**Owner preview remains the default.** Do not activate external access until
-the migration, external email delivery, privacy review and controlled tests
-below are complete. No FMP key or real market data belongs on Render. The
-existing local personal research mode is unchanged. The hosted demo still
-contains 24 fictional companies, not actual market recommendations.
+## Updating from v0.9.1
 
-## 1. Save the approved branding and install v0.8.0
+1. Review the English and Spanish policies, user agreement and privacy notice before inviting testers. Review the company identity, controller, contact, retention and optional statistics with counsel. Archive the released wording and configured privacy values with each version. The receipt records the user's declaration, not proof that they read the text.
+2. Keep the existing database. Pause new Auth signups during rollout. Apply only [005_signup.sql](../supabase/005_signup.sql) after migration 004. Check that signup_ready returns true. The trigger applies to all new Auth users including admin-created accounts. Older clients will fail to register. Existing accounts keep their existing risk gate.
+3. Deploy the Flask build. Register stays visible in owner mode and links to a request for access. For actual enrollment, use the invited configuration in section 4 and an unused invitation. Re-enable email signup with confirmation required and reload the app. Try a new email, check that all three acknowledgements are required, confirm the email, then sign out and verify Register is still there.
+4. The private buy_admin.signup_receipts table stores the UUID, document versions and database timestamp until account deletion. The signup transaction also records the risk version in the existing table. Change versions in both client and SQL whenever wording changes.
+5. The Crypto tab uses selected symbols with deterministic fictional daily prices. It compares the final close with the trailing 50 and 200 closes and the highest of 365 simulated closes. These are not real lifetime highs or rankings.
+6. In Scanner, Research and Crypto, verify dated releases and source links on Render. The protected /api/news route checks the Fed, BLS and SEC every 15 minutes on demand. The SEC requests identify BuyTheDeep using the public support address. The ribbon includes the next scheduled jobs or CPI release when available, source-language headlines and selected 8-K metadata. Calendar and search links remain if the feeds fail. No FMP access is needed. Verify pause, previous and next on a phone.
 
-From the existing project directory, confirm the approved v0.7.5 branding
-is committed and pushed, then apply the v0.8.0 patch and run the test suite,
-lint and production build. Double-check that server/.env is ignored.
-Do not place invite addresses, email credentials or a secret Supabase key in Git.
+On a cold cache the news endpoint returns immediately and starts a background
+refresh. The ribbon polls again after eight seconds. Only results available
+within seven seconds enter that refresh. A total outage preserves the last
+successful results and retries after two minutes. Releases older than 45 days
+and scheduled events whose start time has passed are excluded. Official links
+remain accessible. No user token is forwarded to the feeds.
+
+## Fresh installation for v0.9.2
+
+Owner preview is the default. Keep Supabase signups disabled while preparing the
+database. Existing accounts can sign in. The app enables registration only when
+the server explicitly enables it and supplies the reviewed controller, contact
+email and mail provider. Owner preview and local personal research mode show a
+request-access link instead. Changing the signup email clears all three checks.
+
+## 1. Prepare the application
+
+Use Node 24 and the project Python environment. Keep invite addresses, email
+credentials and secret keys out of Git. Run these commands from the project root.
 
 ```sh
-git status --short
 git check-ignore server/.env
-git apply --check ~/Downloads/buy-app-v0.8.0.patch
-git apply ~/Downloads/buy-app-v0.8.0.patch
-npm test && npm run lint && npm run build
+npm ci
+npm test
+npm run lint
+npm run build
 ```
 
-Keep Render in owner mode with new signups disabled in Supabase while preparing
-the database. The patch can be deployed in owner mode without opening signups.
+## 2. Install the schema and signup triggers
 
-## 2. Install the private invitation table and triggers
+Use a dedicated Supabase project. For a fresh project run each complete SQL file
+in order. For an existing installation apply only outstanding migrations.
+Follow the [owner provisioning instructions](authentication.md) after step 4
+and before enabling invitation enforcement.
+The triggers affect every new Auth user, including administrator-created accounts.
 
-In the same Supabase project's SQL Editor, execute the entire migration
-[supabase/004_private_beta.sql](../supabase/004_private_beta.sql) once, AFTER
-the existing 003 migration. It creates private invitation rows and an atomic
-auth.users trigger; it does not change existing profiles, trading logs or
-acknowledgements. The trigger affects ALL new Auth user creation in this
-dedicated project, including direct signup requests and administrator-created
-users. Do not apply it to a shared Auth project with other apps.
+1. [Base schema](../supabase/schema.sql)
+2. [001 country](../supabase/001_country.sql)
+3. [002 trading log](../supabase/002_trading_log.sql)
+4. [003 risk disclosure and sex](../supabase/003_risk_disclosure_and_sex.sql)
+5. [004 private invitations](../supabase/004_private_beta.sql)
+6. [005 signup receipts](../supabase/005_signup.sql)
 
 Verify with this read-only query:
 
@@ -41,11 +59,12 @@ select
   to_regclass('buy_admin.beta_invitations') is not null as invitation_table_exists,
   (select relrowsecurity from pg_class
    where oid = to_regclass('buy_admin.beta_invitations')) as security_enabled,
-  public.buy_beta_signup_ready() as signup_gate_ready;
+  to_regclass('buy_admin.signup_receipts') is not null as receipt_table_exists,
+  public.buy_signup_v2_ready() as signup_gate_ready;
 ```
 
-All three should be true. Never grant the client roles access to the private
-invitation table or expose buy_admin via the Data API. The two public RPCs
+All four should be true. Never grant the client roles access to the private
+invitation table or expose buy_admin via the Data API. The public readiness and membership RPCs
 return booleans only. The API checks the signed-in member's UUID and
 confirmed email on every protected hosted request.
 
@@ -158,8 +177,7 @@ the verified owner. Add these values while the default remains owner-only:
 The controller name, contact address and mail provider are intentionally
 public in the notice; only use information intended for testers. No secrets or
 invite addresses are included in the config endpoint. A valid UUID and reviewed
-notice are mandatory to start the invited build; the client hides registration
-until the migration's public readiness RPC confirms the trigger is enabled.
+notice are mandatory to start the invited build; the form becomes available when buy_signup_v2_ready confirms both triggers after migration 005.
 
 When all prerequisites are ready, set BETA_ACCESS_MODE=invited, save/redeploy,
 and enable new email/password signups in Supabase. Registration is allowed
@@ -176,7 +194,7 @@ whose owners agreed to participate.
 - [ ] Uninvited address cannot create a usable account through Auth, even
   outside the app; an existing uninvited account cannot use the hosted API.
 - [ ] Invited tester receives confirmation on their phone and can sign in.
-- [ ] A new tester sees and accepts the risk disclosure before research.
+- [ ] A new tester acknowledges all three signup documents before creating an account.
 - [ ] Scan runs with fictional symbols only; verify real ticker requests are
   rejected, the five annual periods and price chart display as expected.
 - [ ] Practice entry opens, closes at a self-reported gain, loss or zero;

@@ -215,9 +215,34 @@ test('both languages and themes render registration, risk, account, company anal
           client: {},
           initialMode: 'register',
           privacy,
+          registrationEnabled: true,
           initialError: 'Email or password is incorrect.',
         })
         assert.ok(auth.includes(language === 'es' ? 'Crea tu cuenta' : 'Create your account'))
+        assert.ok(auth.includes('type="submit"'))
+        for (const notice of [
+          undefined,
+          {},
+          { ...privacy, contact: 'invalid' },
+          { ...privacy, mailProvider: ' ' },
+        ]) {
+          const unavailable = render(AuthForm, {
+            client: {},
+            initialMode: 'register',
+            registrationEnabled: true,
+            privacy: notice,
+          })
+          assert.ok(!unavailable.includes('type="submit"'))
+          assert.ok(!unavailable.includes('type="checkbox"'))
+        }
+        const closed = render(AuthForm, {
+          client: {},
+          initialMode: 'register',
+          registrationEnabled: false,
+        })
+        assert.ok(closed.includes(translate(language, 'Register')))
+        assert.ok(closed.includes(translate(language, 'Request beta access')))
+        assert.ok(!closed.includes('type="submit"'))
         assert.ok(auth.includes(language === 'es' ? 'España' : 'Spain'))
         assert.ok(
           auth.includes(
@@ -317,9 +342,9 @@ test('both languages and themes render registration, risk, account, company anal
         assert.ok(support.includes('mailto:caroni.financials@gmail.com'))
         assert.ok(dashboard.includes('rounded-2xl border border-brand-gold/30'))
         assert.ok(
-          dashboard.includes('All companies, prices and financials are fictional.') ||
+          dashboard.includes('Stock examples and crypto prices are simulated.') ||
             dashboard.includes(
-              'Todas las empresas, cotizaciones y cifras financieras son ficticias.',
+              'Los ejemplos bursátiles y los precios de criptomonedas son simulados.',
             ),
         )
         assert.ok(!auth.includes(homeLabel))

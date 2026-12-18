@@ -250,7 +250,7 @@ class SupabaseAuth:
         if not self.config:
             return False
         try:
-            result = self.request("POST", "/rest/v1/rpc/buy_beta_signup_ready", json={})
+            result = self.request("POST", "/rest/v1/rpc/buy_signup_v2_ready", json={})
             return result.is_success and result.json() is True
         except Exception:
             return False

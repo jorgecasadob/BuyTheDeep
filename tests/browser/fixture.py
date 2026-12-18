@@ -124,14 +124,24 @@ class Fixture:
             email = body.get("email")
             if email not in self.invites or self.find(email):
                 return self.error("signup_disabled", "Invitation required")
+            if body["data"].get("acknowledgements") != {
+                "policies": "2026-12-18.1",
+                "agreement": "2026-12-18.1",
+                "risk": "2026-12-16.1",
+            }:
+                return self.error("signup_disabled", "Missing agreements")
             new = self.add_user(email, body["password"], body["data"])
+            self.risks[(new["id"], "2026-12-16.1")] = {
+                "version": "2026-12-16.1",
+                "accepted_at": NOW,
+            }
             self.mail.append({"kind": "confirmation", "email": email})
             return 200, new
         if path == "/auth/v1/recover" and method == "POST":
             if self.find(body.get("email")):
                 self.mail.append({"kind": "recovery", "email": body["email"]})
             return 200, {}
-        if path == "/rest/v1/rpc/buy_beta_signup_ready":
+        if path == "/rest/v1/rpc/buy_signup_v2_ready":
             return 200, True
         if not user:
             return self.error("bad_jwt", "Authentication required", 401)
@@ -232,6 +242,18 @@ app = create_hosted_app(
         "mailProvider": "Simulated email",
         "reviewed": True,
     },
+)
+
+
+app.view_functions["news"] = lambda: jsonify(
+    [
+        {
+            "source": "Fed",
+            "title": "Sample policy release",
+            "date": "2026-12-16",
+            "url": "https://www.federalreserve.gov/",
+        }
+    ]
 )
 
 

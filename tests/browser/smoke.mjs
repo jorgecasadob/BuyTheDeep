@@ -174,7 +174,32 @@ try {
   await page.getByRole('alert').waitFor()
   await input('password').fill(password)
   await page.locator('form').getByRole('button', { name: 'Sign in', exact: true }).click()
+  await button('Decline and sign out').click()
+  await heading('Welcome back')
+  assert.equal((await control()).acknowledgements, 0)
+  await login(owner)
+  await page.route(
+    '**/api/news',
+    (route) =>
+      route.fulfill({
+        json: [
+          {
+            source: 'BLS',
+            title: 'Employment Situation',
+            kind: 'scheduled',
+            at: new Date(Date.now() + 2000).toISOString(),
+            url: 'https://www.bls.gov/schedule/',
+          },
+        ],
+      }),
+    { times: 1 },
+  )
   await acceptRisk()
+  await page.getByText(/Scheduled · US jobs report/).waitFor()
+  await waitText('Official sources')
+  await page.getByText(/Upcoming FOMC/).waitFor()
+  check('Expired scheduled release disappears without a network refresh')
+  check('Existing user can decline, sign out and accept on next login')
   await waitText('Private beta — fictional data.')
   assert.equal((await control()).acknowledgements, 1)
   check('Incorrect password rejected, login, account-bound risk acknowledgement and demo warning')
@@ -336,6 +361,12 @@ try {
     ),
   )
   await signOut('test_owner')
+  await button('Register').click()
+  await heading('Create your account')
+  await button(
+    'Sign in',
+    page.locator('[aria-pressed]').locator('..').filter({ hasText: 'Register' }).first(),
+  ).click()
   check('Profile edits, email-change request and logout')
 
   await button('Forgot password?').click()
@@ -379,27 +410,47 @@ try {
   })
   await open(mobile)
   await button('Register').click()
+  await input('email').fill('uninvited@example.test')
+  const submit = button('Create account')
+  const docs = page.locator('fieldset details')
+  for (let i = 0; i < 3; i++) {
+    assert(await submit.isDisabled())
+    await docs.nth(i).locator('summary').first().click()
+    await docs.nth(i).getByRole('checkbox').check()
+  }
+  assert(await submit.isEnabled())
+  check('Registration requires three separate declarations')
   await input('firstName').fill('Beta')
   await input('lastName').fill('Tester')
   await input('username').fill('beta_tester')
   await input('age').fill('28')
   await input('country').selectOption('ES')
   await input('sex').selectOption('female')
-  await input('email').fill('uninvited@example.test')
   await input('password').fill(password)
   await button('Create account').click()
   await page.getByRole('alert').waitFor()
   assert(!(await control()).profiles.some((p) => p.username === 'beta_tester'))
   await input('email').fill(guest)
+  assert(await submit.isDisabled())
+  assert.equal(await docs.locator('input:checked').count(), 0)
+  for (let i = 0; i < 3; i++) await docs.nth(i).getByRole('checkbox').check()
+  assert(await submit.isEnabled())
   await button('Create account').click()
   await waitText('Check your email for a confirmation link, then return to sign in.')
   await control({ action: 'confirm', email: guest })
   await login(guest)
-  await button('Decline and sign out').click()
-  await heading('Welcome back')
-  assert.equal((await control()).acknowledgements, 1)
-  await login(guest)
-  await acceptRisk()
+  await heading('Opportunity scanner')
+  assert.equal((await control()).acknowledgements, 2)
+  await nav('Crypto')
+  await heading('Crypto overview')
+  await waitText('Public releases')
+  await button('Next story').click()
+  await page.getByText(/Upcoming FOMC/).waitFor()
+  await button('Previous story').click()
+  await page.getByText(/Sample policy release/).waitFor()
+  await assertMobileFits()
+  await nav('Scanner')
+  check('Signup receipt, crypto and news controls')
   await scanComplete()
   await page.locator('header summary').tap()
   assert(await menuOpen())
@@ -427,6 +478,11 @@ try {
   }
   await button('Español').click()
   await heading('Buscador de oportunidades')
+  await nav('Cripto')
+  await heading('Resumen de criptomonedas')
+  await page.getByRole('heading', { name: /BTC/ }).waitFor()
+  await assertMobileFits()
+  await nav('Buscador')
   await assertMobileFits()
   await page.setViewportSize({ width: 320, height: 720 })
   await assertMobileFits()
