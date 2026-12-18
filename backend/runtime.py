@@ -26,6 +26,9 @@ def create_runtime_app():
     load_environment()
     if hosted():
         return create_hosted_app()
+    # Local rehearsal keeps Supabase auth but never opens the live API ledger.
+    if os.getenv("BUY_LOCAL_DEMO") == "1":
+        return create_app(local_demo=True)
     budget = RequestBudget(store=JsonStore(ROOT / "server" / ".request-budget.local"))
     client = FmpClient(os.getenv("FMP_API_KEY", ""), take_request=budget.take)
     return create_app(

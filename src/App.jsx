@@ -78,6 +78,7 @@ export default function App({ account, privacy, onSignOut, logoutError, onProfil
   const [status, setStatus] = useState('Unverified')
   const [lastUpdated, setLastUpdated] = useState(null)
   const [activeTab, setActiveTab] = useState('scanner')
+  const [researchVisit, setResearchVisit] = useState(0)
   const [selectedTicker, setSelectedTicker] = useState(demo ? 'DEMO01' : 'AAPL')
   const [report, setReport] = useState(null)
   const [logDraft, setLogDraft] = useState(null)
@@ -101,6 +102,8 @@ export default function App({ account, privacy, onSignOut, logoutError, onProfil
   }
   const onScannerConnection = useCallback(() => setStatus('Connected'), [])
   function viewReport(analysis) {
+    // Reopen a fresh form even when returning to the same scanner result.
+    setResearchVisit((n) => n + 1)
     setSelectedTicker(analysis.quote.symbol)
     setReport(analysis)
     onQuote(analysis.quote)
@@ -197,9 +200,11 @@ export default function App({ account, privacy, onSignOut, logoutError, onProfil
             </svg>
             <div>
               <strong>
-                {account.betaMode === 'invited'
-                  ? t('Private beta — fictional data.')
-                  : t('Owner-only demonstration.')}
+                {account.betaMode === 'local'
+                  ? t('Local practice — fictional data.')
+                  : account.betaMode === 'invited'
+                    ? t('Private beta — fictional data.')
+                    : t('Owner-only demonstration.')}
               </strong>
               {' ' +
                 t(
@@ -333,7 +338,7 @@ export default function App({ account, privacy, onSignOut, logoutError, onProfil
             <div className="mt-6 grid gap-5 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
               <QuoteTest
                 demo={demo}
-                key={selectedTicker}
+                key={researchVisit}
                 initialSymbol={selectedTicker}
                 onQuote={onQuote}
                 onFailure={() => setStatus('Error')}

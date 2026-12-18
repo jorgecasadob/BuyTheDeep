@@ -292,3 +292,55 @@ def test_stop_on_local_quota_and_missing_quote_fields():
         initial_screen({"price": 70}, {"minMarketCap": 10e9, "minDiscount": 15})["status"]
         == "unavailable"
     )
+
+
+@pytest.mark.parametrize(
+    "code", ["PROVIDER_TIMEOUT", "PROVIDER_UNREACHABLE", "RATE_LIMITED", "LOCAL_BUDGET"]
+)
+def test_scanner_cooldown_survives_restart(tmp_path, code):
+    calls = []
+    clock = [NOW]
+
+    class Provider:
+        configured = True
+
+        def scan_quote(self, symbol):
+            calls.append(symbol)
+            if len(calls) == 1:
+                raise ProviderError(504, code, "Interrupted")
+            return {**QUOTE, "currency": "USD", "price": 99}
+
+    options = dict(
+        client=Provider(),
+        research=None,
+        universe=("AAPL",),
+        store=JsonStore(tmp_path / "retry.local"),
+        now=lambda: clock[0],
+    )
+    scanner = MarketScanner(**options)
+    scanner.start()
+    result = wait(scanner)
+    assert result["stage"] == "stopped"
+    scanner = MarketScanner(**options)
+    delay = DAY if code in ("RATE_LIMITED", "LOCAL_BUDGET") else 300_000
+    clock[0] += delay - 1
+    assert scanner.start()["nextScanAt"] == result["nextScanAt"]
+    assert calls == ["AAPL"]
+    clock[0] += 1
+    scanner.start()
+    assert wait(scanner)["stage"] == "complete"
+    assert calls == ["AAPL", "AAPL"]
+
+
+def test_legacy_scan_cache_cannot_restore_incomparable_financials(tmp_path):
+    store = JsonStore(tmp_path / "old.local")
+    store.write(
+        dict(
+            startedAt="2026-12-17T12:00:00Z",
+            finishedAt="2026-12-17T12:01:00Z",
+            stage="complete",
+            rows=[{"symbol": "AAPL"}],
+        )
+    )
+    scanner = MarketScanner(None, None, store=store)
+    assert scanner.snapshot()["rows"] == []

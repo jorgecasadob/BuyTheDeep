@@ -192,3 +192,30 @@ def test_malformed_and_oversize_acceptance(auth):
         headers=OWNER,
     )
     assert response.status_code == 413 and response.json["code"] == "INVALID_REQUEST"
+
+
+def test_local_practice_keeps_auth_and_ignores_live_provider(auth):
+    client = create_app(
+        auth=auth, local_demo=True, client=NoCalls(), budget=NoCalls(), scan_store=NoCalls()
+    ).test_client()
+    assert client.get("/api/scan").status_code == 401
+    assert client.get("/api/account", headers=OWNER).json["betaMode"] == "local"
+    assert client.get("/api/quote?symbol=DEMO01", headers=OWNER).json["symbol"] == "DEMO01"
+    scan = client.get("/api/scan", headers=OWNER).json
+    assert scan["universeSize"] == 24 and scan["budget"] is None
+
+
+def test_local_budget_reports_next_call(auth):
+    from backend.storage import RequestBudget
+
+    budget = RequestBudget(limit=1, now=lambda: 0)
+    budget.take()
+
+    class Limited:
+        def quote(self, symbol):
+            budget.take()
+
+    client = create_app(auth=auth, client=Limited(), budget=budget).test_client()
+    response = client.get("/api/quote?symbol=AAPL", headers=OWNER)
+    assert response.status_code == 429
+    assert response.json["budget"]["nextAvailableAt"].startswith("1970-01-02T00:00:00")

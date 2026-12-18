@@ -152,6 +152,7 @@ class Bulletin:
 
     def __init__(self):
         self.items = []
+        self.by_feed = {}
         self.until = 0
         self.lock = threading.Lock()
         self.refreshing = False
@@ -172,22 +173,27 @@ class Bulletin:
             return visible, 8 if self.refreshing else max(1, int(self.until - time.monotonic()) + 1)
 
     def _refresh(self):
-        rows = []
+        updates = {}
         try:
             with ThreadPoolExecutor(max_workers=4) as pool:
-                tasks = [pool.submit(fetch, source) for source in (*FEEDS, *ISSUERS)]
+                tasks = {pool.submit(fetch, source): source for source in (*FEEDS, *ISSUERS)}
                 done, pending = wait(tasks, timeout=7)
                 for task in pending:
                     task.cancel()
                 for task in done:
                     if not task.exception() and (row := task.result()):
-                        rows.append(row)
+                        updates[tasks[task]] = row
                 with self.lock:
-                    if rows:
+                    if updates:
+                        # Keep the last good item per feed, including separate SEC issuers.
+                        # read() still filters expired events and old releases.
+                        self.by_feed.update(updates)
                         self.items = sorted(
-                            rows, key=lambda x: (x["date"], x["source"], x["title"]), reverse=True
+                            self.by_feed.values(),
+                            key=lambda x: (x["date"], x["source"], x["title"]),
+                            reverse=True,
                         )
-                    self.until = time.monotonic() + (900 if rows else 120)
+                    self.until = time.monotonic() + (900 if updates else 120)
             # Drain late requests before allowing another pool to start.
         finally:
             with self.lock:

@@ -110,13 +110,21 @@ def financial_history(data, symbol):
     rows = []
     for year in sorted(set(income) | set(balance) | set(cash_flow), reverse=True)[:5]:
         inc, bal, cf = (d.get(year, {}) for d in (income, balance, cash_flow))
+
+        # A filing can switch reporting currency between years or statements.
+        def unit(row):
+            code = (text(row.get("reportedCurrency")) or "").strip().upper()
+            return code if re.fullmatch("[A-Z]{3}", code) else None
+
+        units = {unit(row) for row in (inc, bal, cf) if row}
         rows.append(
             {
                 "year": year,
                 "date": inc.get("date") or bal.get("date") or cf.get("date"),
-                "currency": inc.get("reportedCurrency")
-                or bal.get("reportedCurrency")
-                or cf.get("reportedCurrency"),
+                "currency": next(iter(units)) if len(units) == 1 else None,
+                "incomeCurrency": unit(inc),
+                "balanceCurrency": unit(bal),
+                "cashFlowCurrency": unit(cf),
                 **{key: number(inc.get(key)) for key in ("revenue", "netIncome", "ebitda", "eps")},
                 "assets": number(bal.get("totalAssets")),
                 "liabilities": number(bal.get("totalLiabilities")),
@@ -166,12 +174,19 @@ def analyse_research(quote, data, issues=None, now=now_ms):
         market_cap = positive(profile.get("marketCap"))
     revenue_growth = (
         (latest["revenue"] / previous["revenue"] - 1) * 100
-        if positive(previous.get("revenue")) and number(latest.get("revenue")) is not None
+        if previous
+        and int(latest["year"]) == int(previous["year"]) + 1
+        and latest.get("incomeCurrency")
+        and latest["incomeCurrency"] == previous["incomeCurrency"]
+        and positive(previous.get("revenue"))
+        and number(latest.get("revenue")) is not None
         else None
     )
     debt_ratio = (
         (latest["debt"] - latest["cash"]) / latest["ebitda"]
         if normal_sector
+        and latest.get("incomeCurrency")
+        and latest["incomeCurrency"] == latest["balanceCurrency"]
         and positive(latest.get("ebitda"))
         and number(latest.get("debt")) is not None
         and number(latest.get("cash")) is not None

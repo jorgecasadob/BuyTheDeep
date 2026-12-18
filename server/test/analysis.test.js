@@ -181,3 +181,15 @@ describe('BUY analysis', () => {
     }
   })
 })
+
+it('rejects gaps and unmatched statement currencies', () => {
+  const data = {
+    ...stock,
+    income: [stock.income[0], { ...yr(2023), revenue: 100 }],
+    balance: [{ ...stock.balance[0], reportedCurrency: 'JPY' }],
+  }
+  const report = analyseResearch({ quote, data })
+  assert.equal(report.metrics.revenueGrowth, null)
+  assert.equal(report.metrics.debtRatio, null)
+  assert.equal(report.financialCurrency, null)
+})

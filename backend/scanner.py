@@ -11,6 +11,8 @@ from .common import ProviderError, iso_time, now_ms, number, parse_time, positiv
 from .config import SCAN_SETTINGS, UNIVERSE
 from .storage import DAY
 
+# Only report data is versioned. The independent request budget must survive upgrades.
+SCAN_SCHEMA = 2
 BLOCKING = {
     "INVALID_API_KEY",
     "RATE_LIMITED",
@@ -90,6 +92,17 @@ def idle_state():
     }
 
 
+def next_scan(state):
+    """Retry network interruptions after five minutes. Preserve daily quota stops."""
+    if not state.get("finishedAt"):
+        return None
+    if state.get("stage") == "stopped" and state.get("retryable"):
+        finished = parse_time(state["finishedAt"])
+        if finished is not None:
+            return finished + 300_000
+    return parse_time(state["startedAt"]) + DAY
+
+
 class MarketScanner:
     """Coordinate a shared two-stage scan and publish progress snapshots safely."""
 
@@ -112,36 +125,33 @@ class MarketScanner:
         saved = store.read() if store else None
         if (
             isinstance(saved, dict)
+            and saved.get("schema") == SCAN_SCHEMA
             and saved.get("finishedAt")
             and isinstance(saved.get("rows"), list)
             and saved.get("stage") in ("complete", "stopped")
             and parse_time(saved.get("startedAt")) is not None
         ):
-            self.state = saved
+            self.state = {k: v for k, v in saved.items() if k != "schema"}
 
     def snapshot(self):
         """Return a detached result with current quota and refresh eligibility."""
         with self.lock:
             state = deepcopy(self.state)
-            started = parse_time(state.get("startedAt"))
+            eligible = next_scan(state)
             return {
                 **state,
                 "rows": sorted_results(state["rows"]),
                 "universeSize": len(self.universe),
                 "settings": dict(self.settings),
                 "budget": self.budget.status() if self.budget else None,
-                "nextScanAt": iso_time(started + DAY)
-                if state["finishedAt"] and started is not None
-                else None,
+                "nextScanAt": iso_time(eligible) if eligible is not None else None,
             }
 
     def start(self):
         """Start at most one scan and reuse eligible cached results."""
         with self.lock:
-            started = parse_time(self.state.get("startedAt"))
-            if self.pending or (
-                self.state["finishedAt"] and started is not None and self.now() - started < DAY
-            ):
+            eligible = next_scan(self.state)
+            if self.pending or (eligible is not None and self.now() < eligible):
                 return self.snapshot()
             if not self.client.configured:
                 raise ProviderError(503, "NOT_CONFIGURED", "Add the FMP API key and restart BUY.")
@@ -190,6 +200,8 @@ class MarketScanner:
                     progress["completedQuotes"] += 1
                 except ProviderError as error:
                     stop = str(error) if error.code in BLOCKING else ""
+                    if error.code in ("PROVIDER_TIMEOUT", "PROVIDER_UNREACHABLE"):
+                        progress["retryable"] = True
                     row.update(status="pending" if stop else "error", reason=str(error))
                     if not stop:
                         progress["completedQuotes"] += 1
@@ -219,6 +231,8 @@ class MarketScanner:
                         progress["completedAnalyses"] += 1
                     except ProviderError as error:
                         stop = str(error) if error.code in BLOCKING else ""
+                        if error.code in ("PROVIDER_TIMEOUT", "PROVIDER_UNREACHABLE"):
+                            progress["retryable"] = True
                         row["reason"] = str(error)
                         if not stop:
                             row["status"] = "analysis-error"
@@ -236,7 +250,7 @@ class MarketScanner:
             )
             progress["rows"] = sorted_results(rows)
             if self.store:
-                self.store.write(progress)
+                self.store.write({**progress, "schema": SCAN_SCHEMA})
         except Exception:
             progress.update(
                 stage="stopped",

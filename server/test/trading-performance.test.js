@@ -164,3 +164,16 @@ test('all-time charts with over 24 active months automatically use annual trade-
     { key: '2025', count: 1, average: 24, positive: 1 },
   ])
 })
+
+test('Ten December closes retain every return even for a repeated symbol on one day', () => {
+  const returns = [3, 6, 0, -1, -8, 2, 7, 5, 10, 12]
+  const trades = returns.map((n, id) => ({ ...trade('MSFT', '2026-12-01', '2026-12-09', n), id }))
+  const result = tradingPerformance([...trades, ...rows], { today, year: '2026', month: '12' })
+  assert.deepEqual(
+    result.positions.map((p) => p.returnPct),
+    returns,
+  )
+  assert.equal(new Set(result.positions.map((p) => p.key)).size, 10)
+  assert.equal(result.periods.length, 1)
+  assert.equal(result.average, 3.6)
+})

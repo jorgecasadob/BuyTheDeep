@@ -6,6 +6,26 @@ Mobile-first stock research application in JavaScript, React, Vite, Tailwind CSS
 and a Python/Flask API. The current development build retrieves market data and computes auditable
 single-company analysis plus an automatic curated large-cap opportunity scanner. It does not yet produce confirmed strategy matches.
 
+## v0.9.4 — Individual returns and local practice
+
+The Trading Log opens with one bar per closed position, ordered by closing date.
+Choose Averages for the previous grouped chart. Both views use the same filters.
+
+On macOS or Linux, stop the development server and run `npm run dev:demo`
+to practise with DEMO01 through DEMO24 without FMP requests. Login and
+Trading Log writes still use your configured Supabase project. Use Practice
+for test trades. Stop the server and run `npm run dev` for normal research.
+Each local request leaves the rolling 230-call window individually after 24 hours.
+The first available call may not cover a full analysis.
+
+## v0.9.3 — Reliability fixes
+
+Research and trading drafts reset together on scanner selection. Revenue growth
+requires adjacent fiscal years and matching currencies. Debt ratios require
+matching statement currencies. Network timeouts and unreachable providers
+allow a new scan five minutes after stopping. Successful scans and quota
+stops keep the daily window. News refreshes preserve unexpired items per feed.
+
 ## v0.9.2 — Signup, crypto and news
 
 Invited signup requires three versioned acknowledgements and a configured
@@ -120,7 +140,7 @@ src/
   App.jsx        responsive scanner shell
   index.css      styling and design tokens
 backend/         Python Flask API, market providers, scanner and analysis
-server/          Frozen Express regression reference, environment template and local caches
+server/          Express regression reference, environment template and local caches
 tests/python/    Python regression and parity tests
 supabase/        Existing database migrations
 docs/            strategy and milestones
@@ -128,7 +148,7 @@ docs/            strategy and milestones
 
 ## Source control
 
-Private repository: https://github.com/jorgecasadob/BuyTheDeep
+Repository: https://github.com/jorgecasadob/BuyTheDeep
 
 The `server/.env` file is ignored. Always confirm Git is operating in the
 BUY project before staging files. Never commit credentials or tokens.

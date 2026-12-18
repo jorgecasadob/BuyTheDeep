@@ -90,7 +90,14 @@ export function formatReturn(value, locale = 'en-US') {
   if (value == null || !Number.isFinite(Number(value))) return '—'
   const n = Number(value)
   return (
-    (n > 0 ? '+' : '') + new Intl.NumberFormat(locale, { maximumFractionDigits: 2 }).format(n) + '%'
+    (n > 0 ? '+' : '') +
+    new Intl.NumberFormat(
+      locale,
+      n !== 0 && Math.abs(n) < 0.01
+        ? { maximumSignificantDigits: 2 }
+        : { maximumFractionDigits: 2 },
+    ).format(n) +
+    '%'
   )
 }
 export const isDemoSymbol = (symbol) => demoPattern.test(String(symbol ?? '').toUpperCase())
@@ -175,6 +182,13 @@ export function tradingPerformance(
   const count = closed.length
   return {
     open: selected.filter((row) => row.closed_on == null).length,
+    // Keep every close, including repeat symbols and same-day exits.
+    positions: closed.map((row, index) => ({
+      key: String(row.id ?? index),
+      symbol: row.symbol,
+      closedOn: row.closed_on,
+      returnPct: Number(row.return_pct),
+    })),
     closed: count,
     positive,
     negative,

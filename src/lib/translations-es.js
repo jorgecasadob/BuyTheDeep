@@ -290,6 +290,7 @@ export const spanish = Object.freeze({
   'Provisional, unbacktested research score. It does not estimate the probability or timing of a recovery.':
     'Puntuación de análisis provisional, sin pruebas históricas. No estima la probabilidad ni el plazo de recuperación.',
   'No annual financial statements returned.': 'No se recibieron estados financieros anuales.',
+  'Currency per value (? = unknown)': 'Moneda por importe (? = desconocida)',
   'Reported currency not established': 'Moneda declarada sin determinar',
   '· compact financial amounts': '· importes financieros abreviados',
   'The provider supplied fewer than three annual periods for this company. Missing years are not estimated.':
@@ -507,6 +508,18 @@ export const spanish = Object.freeze({
     'Registra una posición arriba o empieza desde una candidata del buscador o un informe de análisis.',
   'Close a position in this period to see performance here.':
     'Cierra una posición en este periodo para ver aquí el rendimiento.',
+  'Chart view': 'Vista del gráfico',
+  'Per trade': 'Por operación',
+  Averages: 'Promedios',
+  'Return per closed position': 'Rentabilidad por posición cerrada',
+  'Returns by position': 'Rentabilidad por posición',
+  'One bar per closed position. Select a bar for the closing date and return.':
+    'Una barra por posición cerrada. Selecciona una barra para ver la fecha de cierre y la rentabilidad.',
+  'View closed trades': 'Ver operaciones cerradas',
+  'Trade return': 'Rentabilidad de la operación',
+  'Local practice — fictional data.': 'Práctica local con datos ficticios.',
+  'Next local API call available at {date}.':
+    'Próxima solicitud local a la API disponible el {date}.',
   'Average return over time': 'Evolución de la rentabilidad media',
   'Average reported returns by period': 'Rentabilidad media declarada por periodo',
   'View period results': 'Ver resultados por periodo',

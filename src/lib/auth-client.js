@@ -5,8 +5,6 @@
  * requests receive the bearer token.
  */
 
-import { createClient } from '@supabase/supabase-js'
-
 let clientPromise, configPromise
 
 export function getAuthConfig() {
@@ -29,12 +27,12 @@ export function getAuthConfig() {
 
 export function getAuthClient() {
   if (!clientPromise) {
-    clientPromise = getAuthConfig()
-      .then((config) =>
-        createClient(config.url, config.publishableKey, {
+    clientPromise = Promise.all([getAuthConfig(), import('@supabase/supabase-js')])
+      .then(([config, { createClient }]) => {
+        return createClient(config.url, config.publishableKey, {
           auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true },
-        }),
-      )
+        })
+      })
       .catch((error) => {
         clientPromise = undefined
         configPromise = undefined

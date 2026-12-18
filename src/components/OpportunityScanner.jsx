@@ -262,6 +262,12 @@ export default function OpportunityScanner({
             {t('Local API calls:') + ' '}
             {scan.budget.used}/{scan.budget.limit}
             {' ' + t('in the last 24 hours.')}
+            {scan.budget.used >= scan.budget.limit &&
+              scan.budget.nextAvailableAt &&
+              ' ' +
+                t('Next local API call available at {date}.', {
+                  date: new Date(scan.budget.nextAvailableAt).toLocaleString(locale),
+                })}
             {scan.nextScanAt &&
               ' ' +
                 t('Next scan eligible {date}.', {

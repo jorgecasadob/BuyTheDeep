@@ -9,7 +9,8 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.css'
 import './glass.css'
-import App from './App.jsx'
+
+import Dashboard from './components/Dashboard.jsx'
 import AuthGate from './components/AuthGate.jsx'
 import { LanguageProvider } from './components/Language.jsx'
 import { ThemeProvider } from './components/Theme.jsx'
@@ -18,7 +19,7 @@ createRoot(document.getElementById('root')).render(
   <StrictMode>
     <ThemeProvider>
       <LanguageProvider>
-        <AuthGate>{(props) => <App {...props} />}</AuthGate>
+        <AuthGate>{(props) => <Dashboard {...props} />}</AuthGate>
       </LanguageProvider>
     </ThemeProvider>
   </StrictMode>,

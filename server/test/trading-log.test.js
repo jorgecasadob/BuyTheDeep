@@ -186,3 +186,9 @@ test('migration has owner-only RLS, limited column grants and thresholded opt-in
   assert.match(sql, /revoke all on schema buy_admin from public, anon, authenticated/)
   assert.doesNotMatch(sql, /\b(amount|shares|position_size|entry_price|exit_price)\b/)
 })
+
+test('Small gains and losses keep their sign and significant digits in both languages', () => {
+  assert.equal(formatReturn(0.004), '+0.004%')
+  assert.equal(formatReturn(-0.0001, 'es-ES'), '-0,0001%')
+  assert.equal(formatReturn(0.0000001), '+0.0000001%')
+})

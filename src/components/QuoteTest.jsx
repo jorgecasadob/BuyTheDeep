@@ -7,7 +7,7 @@
 
 import { useLanguage } from '../lib/language-context.js'
 import { apiFetch } from '../lib/auth-client.js'
-import { useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import QuotePanel from './QuotePanel.jsx'
 
 export default function QuoteTest({
@@ -19,12 +19,17 @@ export default function QuoteTest({
   onLogPosition,
   onClearAnalysis,
 }) {
-  const { t, errorText } = useLanguage()
+  const { t, errorText, locale } = useLanguage()
   const [symbol, setSymbol] = useState(initialSymbol)
   const [quote, setQuote] = useState(null)
   const [error, setError] = useState('')
+  const [nextCall, setNextCall] = useState(null)
   const [busy, setBusy] = useState(false)
   const [mode, setMode] = useState('quote')
+
+  // A replaced form must never publish a late response to the dashboard.
+  const pending = useRef(null)
+  useLayoutEffect(() => () => pending.current?.abort(), [])
 
   async function submit(event) {
     event.preventDefault()
@@ -32,14 +37,21 @@ export default function QuoteTest({
     const ticker = symbol.trim().toUpperCase()
     if (!ticker) return
     const action = event.nativeEvent.submitter?.value === 'analyse' ? 'analyse' : 'quote'
+    const controller = new AbortController()
+    pending.current = controller
+    setNextCall(null)
     setMode(action)
     setBusy(true)
     onClearAnalysis()
     setError('')
     setQuote(null)
     try {
-      const response = await apiFetch(`/api/${action}?symbol=${encodeURIComponent(ticker)}`)
+      const response = await apiFetch(`/api/${action}?symbol=${encodeURIComponent(ticker)}`, {
+        signal: controller.signal,
+      })
       const result = await response.json()
+      if (controller.signal.aborted) return
+      if (result.code === 'LOCAL_BUDGET') setNextCall(result.budget?.nextAvailableAt)
       if (!response.ok) throw new Error(result.message || 'Quote request failed.')
       const resultQuote = action === 'analyse' ? result.quote : result
       if (resultQuote?.symbol !== ticker || typeof resultQuote.price !== 'number')
@@ -48,6 +60,7 @@ export default function QuoteTest({
       onQuote(resultQuote)
       if (action === 'analyse') onAnalysis(result)
     } catch (err) {
+      if (controller.signal.aborted) return
       const message =
         err instanceof SyntaxError
           ? 'The Buy the Deep server returned an invalid response. Check that the backend is running.'
@@ -57,7 +70,7 @@ export default function QuoteTest({
       setError(message || 'Unable to retrieve quote.')
       onFailure()
     } finally {
-      setBusy(false)
+      if (!controller.signal.aborted) setBusy(false)
     }
   }
 
@@ -84,7 +97,13 @@ export default function QuoteTest({
               id="ticker"
               name="symbol"
               value={symbol}
-              onChange={(event) => setSymbol(event.target.value.toUpperCase())}
+              disabled={busy}
+              onChange={(event) => {
+                setSymbol(event.target.value.toUpperCase())
+                setQuote(null)
+                setError('')
+                onClearAnalysis()
+              }}
               required
               maxLength={15}
               autoCapitalize="characters"
@@ -116,6 +135,13 @@ export default function QuoteTest({
             className="rounded-lg border border-rose-900 bg-rose-950/30 p-3 text-sm text-rose-200"
           >
             {errorText(error)}
+            {nextCall && (
+              <p className="mt-2">
+                {t('Next local API call available at {date}.', {
+                  date: new Date(nextCall).toLocaleString(locale),
+                })}
+              </p>
+            )}
           </div>
         )}
         {quote && (

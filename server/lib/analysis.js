@@ -97,10 +97,19 @@ export function analyseResearch({ quote, data, issues = [], now = Date.now }) {
     const inc = income.get(year) || {},
       bal = balance.get(year) || {},
       cf = cashFlow.get(year) || {}
+    const unit = (row) => {
+      const code =
+        typeof row.reportedCurrency === 'string' ? row.reportedCurrency.trim().toUpperCase() : ''
+      return /^[A-Z]{3}$/.test(code) ? code : null
+    }
+    const units = new Set([inc, bal, cf].filter((row) => Object.keys(row).length).map(unit))
     return {
       year,
       date: inc.date || bal.date || cf.date || null,
-      currency: inc.reportedCurrency || bal.reportedCurrency || cf.reportedCurrency || null,
+      currency: units.size === 1 ? [...units][0] : null,
+      incomeCurrency: unit(inc),
+      balanceCurrency: unit(bal),
+      cashFlowCurrency: unit(cf),
       revenue: num(inc.revenue),
       netIncome: num(inc.netIncome),
       ebitda: num(inc.ebitda),
@@ -144,12 +153,18 @@ export function analyseResearch({ quote, data, issues = [], now = Date.now }) {
   const marketCap =
     positive(quote.marketCap) ?? (profile.currency === 'USD' ? positive(profile.marketCap) : null)
   const revenueGrowth =
-    positive(previous.revenue) != null && finite(latest.revenue)
+    Number(latest.year) === Number(previous.year) + 1 &&
+    latest.incomeCurrency &&
+    latest.incomeCurrency === previous.incomeCurrency &&
+    positive(previous.revenue) != null &&
+    finite(latest.revenue)
       ? (latest.revenue / previous.revenue - 1) * 100
       : null
   const debtRatio =
     !financialSector &&
     sector != null &&
+    latest.incomeCurrency &&
+    latest.incomeCurrency === latest.balanceCurrency &&
     positive(latest.ebitda) != null &&
     num(latest.debt) != null &&
     num(latest.cash) != null

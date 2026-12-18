@@ -124,3 +124,18 @@ END:VEVENT"""
         == "2026-07-03T12:30:00+00:00"
     )
     assert news.upcoming(ics, datetime(2026, 7, 4, tzinfo=timezone.utc)) is None
+
+
+def test_partial_refresh_preserves_other_feeds_and_separate_issuers(monkeypatch):
+    today = datetime.now(timezone.utc).date().isoformat()
+    rows = {
+        key: dict(source="SEC" if key != "Fed" else key, title=key, date=today)
+        for key in ("Fed", "Apple", "NVIDIA")
+    }
+    monkeypatch.setattr(news, "fetch", rows.get)
+    cache = news.Bulletin()
+    cache._refresh()
+    rows.clear()
+    rows["Apple"] = dict(source="SEC", title="New Apple filing", date=today)
+    cache._refresh()
+    assert sorted(row["title"] for row in cache.read()[0]) == ["Fed", "NVIDIA", "New Apple filing"]

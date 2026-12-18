@@ -30,6 +30,7 @@ def create_app(
     budget=None,
     auth=None,
     demo=False,
+    local_demo=False,
     owner_email="",
     owner_id="",
     beta_mode="owner",
@@ -42,6 +43,7 @@ def create_app(
     if demo:
         # Hosted mode always overrides any supplied live client and persistence.
         beta = hosted_beta_config(auth, owner_email, owner_id, beta_mode, privacy)
+    if demo or local_demo:
         client, scan_store, budget = DemoClient(), None, None
     elif client is None:
         client = FmpClient(
@@ -53,7 +55,7 @@ def create_app(
         research,
         store=scan_store,
         budget=budget,
-        **({"universe": DEMO_UNIVERSE} if demo else {}),
+        **({"universe": DEMO_UNIVERSE} if demo or local_demo else {}),
     )
 
     app = Flask(__name__, static_folder=None)
@@ -128,6 +130,10 @@ def create_app(
     # Translate internal exceptions into stable, safe public API responses.
     @app.errorhandler(ApiError)
     def safe_error(error):
+        if error.code == "LOCAL_BUDGET" and budget is not None:
+            return jsonify(
+                code=error.code, message=str(error), budget=budget.status()
+            ), error.status
         return error_response(error.status, error.code, str(error))
 
     @app.errorhandler(HTTPException)
@@ -173,6 +179,8 @@ def create_app(
         return jsonify(result)
 
     def account_response(account):
+        if local_demo and not demo:
+            return {**account, "dataMode": "demo", "betaMode": "local"}
         if not demo:
             return account
         return {
@@ -224,7 +232,7 @@ def create_app(
     @app.get("/api/status")
     def status():
         return jsonify(
-            provider=DEMO_SOURCE if demo else "Financial Modeling Prep",
+            provider=DEMO_SOURCE if demo or local_demo else "Financial Modeling Prep",
             configured=client.configured,
         )
 

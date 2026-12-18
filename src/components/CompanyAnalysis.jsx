@@ -131,6 +131,18 @@ function FinancialHistory({ financials, currency }) {
     ['Total debt', 'debt'],
     ['Cash and equivalents', 'cash'],
   ]
+  // Use one heading only when every statement shares the same currency.
+  const shared = currency && financials.every((year) => year.currency === currency)
+  function amount(year, key) {
+    const formatted = value(year[key], compact.format)
+    if (shared || !Number.isFinite(year[key])) return formatted
+    const unit = ['revenue', 'netIncome', 'ebitda'].includes(key)
+      ? year.incomeCurrency
+      : ['freeCashFlow', 'operatingCashFlow'].includes(key)
+        ? year.cashFlowCurrency
+        : year.balanceCurrency
+    return formatted + ' ' + (unit || '?')
+  }
   if (!financials.length)
     return (
       <p className="text-sm text-neutral-400">{t('No annual financial statements returned.')}</p>
@@ -144,7 +156,7 @@ function FinancialHistory({ financials, currency }) {
         · {financials.map((year) => year.year).join(' · ')}
       </p>
       <p className="mb-4 text-xs text-neutral-400">
-        {currency || t('Reported currency not established')}
+        {shared ? currency : t('Currency per value (? = unknown)')}
         {' ' + t('· compact financial amounts')}
       </p>
       {financials.length < 3 && (
@@ -175,7 +187,7 @@ function FinancialHistory({ financials, currency }) {
                 <div key={key} className="min-w-0">
                   <dt className="text-neutral-400">{t(label)}</dt>
                   <dd className="mt-1 break-words font-semibold text-neutral-100">
-                    {value(year[key], compact.format)}
+                    {amount(year, key)}
                   </dd>
                 </div>
               ))}
@@ -212,7 +224,7 @@ function FinancialHistory({ financials, currency }) {
                 </th>
                 {financials.map((year) => (
                   <td key={year.year} className="break-words px-1.5 py-2.5 text-right font-medium">
-                    {value(year[key], compact.format)}
+                    {amount(year, key)}
                   </td>
                 ))}
               </tr>

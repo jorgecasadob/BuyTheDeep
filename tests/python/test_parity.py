@@ -113,3 +113,26 @@ def test_indicator_reference_values():
     assert ema([True] * 30) is None
     assert atr([{"high": 102, "low": 98, "close": 100}] * 30) == 4
     assert atr([]) is None
+
+
+@pytest.mark.parametrize(
+    ("prior", "currency", "growth"),
+    [(2024, "USD", 100), (2023, "USD", None), (2024, "EUR", None), (2024, None, None)],
+)
+def test_comparable_statements(prior, currency, growth):
+    quote = {"symbol": "AAA", "price": 50}
+    latest = dict(symbol="AAA", date="2025-12-31", reportedCurrency="USD", revenue=200, ebitda=100)
+    previous = dict(latest, date=f"{prior}-12-31", reportedCurrency=currency, revenue=100)
+    balance = dict(latest, reportedCurrency="JPY", totalDebt=300, cashAndCashEquivalents=100)
+    data = dict(
+        income=[latest, previous],
+        balance=[balance],
+        profile=[dict(symbol="AAA", sector="Technology")],
+    )
+    report = analyse_research(quote, data)
+    assert report["metrics"]["revenueGrowth"] == growth
+    assert report["metrics"]["debtRatio"] is None
+    assert report["financialCurrency"] is None
+    assert report["financials"][0]["balanceCurrency"] == "JPY"
+    balance["reportedCurrency"] = "USD"
+    assert analyse_research(quote, data)["metrics"]["debtRatio"] == 2

@@ -1,4 +1,4 @@
-// Test oracle: frozen v0.8.7 JavaScript implementation, never run in production.
+// Test oracle: JavaScript reference implementation, never run in production.
 import { createDemoClient, DEMO_UNIVERSE } from '../server/lib/demo.js'
 import { analyseResearch } from '../server/lib/analysis.js'
 import { createMarketScanner } from '../server/lib/market-scanner.js'
