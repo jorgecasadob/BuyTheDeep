@@ -274,3 +274,259 @@ body {
     background-color: #e0f2e9;
   }
 }
+
+/* A restrained wash behind the dashboard keeps market colours meaningful. */
+.dashboard {
+  --lift: 0 8px 26px rgb(0 0 0 / 19%);
+  --mist: rgb(0 159 114 / 9%);
+  background-image: radial-gradient(ellipse 75% 460px at 85% 0, var(--mist), transparent);
+}
+[data-theme='light'] .dashboard {
+  --lift: 0 6px 22px rgb(28 56 48 / 6%);
+  --mist: rgb(0 125 86 / 7%);
+}
+.dashboard header {
+  background: color-mix(in srgb, var(--color-brand-panel) 48%, transparent);
+}
+.dashboard header > [role='alert'] {
+  padding: 0 1rem 1rem;
+  text-align: center;
+}
+.brand-home {
+  touch-action: manipulation;
+  transition:
+    transform 150ms ease,
+    box-shadow 150ms ease;
+}
+.brand-home:active {
+  transform: scale(0.965);
+  transition: none;
+  background: var(--mist);
+  box-shadow: 0 0 0 6px var(--mist);
+}
+@media (hover: hover) {
+  .brand-home:hover .brand-mark {
+    box-shadow:
+      0 0 0 2px var(--color-brand-gold),
+      0 0 24px var(--mist);
+  }
+}
+.account-menu[open] summary {
+  border-color: var(--color-brand-emerald);
+  background-color: var(--color-brand-emerald-wash);
+}
+.account-menu summary span {
+  display: inline-block;
+}
+.account-menu[open] summary span {
+  transform: rotate(180deg);
+}
+.account-menu > div {
+  z-index: 40;
+  border-radius: 20px;
+  box-shadow:
+    0 18px 50px #0003,
+    var(--lift);
+  border-color: var(--color-brand-line);
+}
+.account-menu > div > div {
+  padding: 4px 4px 14px;
+  border-bottom: 1px solid var(--color-brand-line);
+}
+/* Simulation is an informational status, separate from financial warning colours. */
+.demo-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  line-height: 1.55;
+  font-size: 0.8125rem;
+  color: #d5dde3;
+  background: #1b2228;
+  border-color: #46515b;
+}
+.demo-note svg {
+  flex: none;
+  margin-top: 1px;
+}
+.demo-note strong {
+  color: var(--color-neutral-100);
+}
+[data-theme='light'] .demo-note {
+  color: #344551;
+  background: #eef3f6;
+  border-color: #c3ced7;
+}
+#scanner-title {
+  letter-spacing: -0.04em;
+  font-weight: 700;
+}
+.strategy-card {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: 22px;
+  background: linear-gradient(
+    112deg,
+    var(--color-brand-panel) 33%,
+    var(--color-brand-emerald-wash)
+  );
+  box-shadow: var(--lift);
+  border-color: var(--color-brand-line);
+}
+/* Contour lines decorate the philosophy panel only, never the data charts. */
+.strategy-card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: repeating-radial-gradient(
+    ellipse 260px 130px at 102% 140%,
+    transparent 0 10px,
+    var(--color-brand-emerald) 11px,
+    transparent 12px
+  );
+  opacity: 0.19;
+  mask-image: linear-gradient(110deg, transparent 60%, black);
+}
+.strategy-quote > p:first-child {
+  text-transform: uppercase;
+  letter-spacing: 0.13em;
+  font-size: 0.6875rem;
+}
+.strategy-quote > p:last-child {
+  text-wrap: balance;
+}
+.section-tabs {
+  display: flex;
+  width: 100%;
+  padding: 5px;
+  border-radius: 18px;
+  background: var(--color-brand-panel);
+  box-shadow: var(--lift);
+}
+.section-tabs button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  flex: 1;
+  min-width: 0;
+  padding: 10px 4px;
+  border-radius: 13px;
+}
+.dashboard main :is(article, div).bg-brand-panel.border-brand-line {
+  border-radius: 18px;
+  box-shadow: var(--lift);
+}
+.account-menu summary {
+  min-height: 44px;
+  line-height: 22px;
+}
+@media (hover: none) {
+  .dashboard .section-tabs button:not([aria-current]):hover {
+    background: transparent;
+  }
+}
+.scan-metrics > div {
+  border-radius: 14px;
+  background: linear-gradient(115deg, var(--mist), transparent);
+  border-color: var(--color-brand-line);
+}
+.scan-metrics > div p:last-child {
+  font-size: 1.45rem;
+  letter-spacing: -0.03em;
+}
+
+/* Keep the primary actions in reach on compact phones. */
+@media (max-width: 639px) {
+  .dashboard header > div {
+    gap: 8px;
+    padding-block: 12px;
+  }
+  .dashboard header > div > div {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .account-menu {
+    min-width: 0;
+  }
+  .account-menu summary {
+    max-width: min(39vw, 150px);
+    padding-inline: 10px;
+  }
+  .section-tabs {
+    margin-top: 14px;
+    gap: 1px;
+    padding: 3px;
+  }
+  .section-tabs button {
+    flex-direction: column;
+    gap: 5px;
+    font-size: 0.6875rem;
+    line-height: 1.15;
+    padding: 8px 1px;
+    overflow-wrap: anywhere;
+  }
+  .dashboard header .brand-mark {
+    width: 46px;
+    height: 46px;
+  }
+  .dashboard main {
+    padding-top: 14px;
+  }
+  .demo-note {
+    padding: 10px 12px;
+    margin-bottom: 16px;
+    font-size: 0.75rem;
+  }
+  #scanner-title {
+    font-size: 1.625rem;
+    line-height: 1.12;
+    text-wrap: balance;
+  }
+  #scanner-title + p {
+    margin-top: 4px;
+  }
+  .strategy-card {
+    margin-top: 14px;
+    padding: 14px;
+    gap: 10px;
+  }
+  .strategy-card > p {
+    line-height: 1.45;
+    text-wrap: pretty;
+  }
+  .strategy-quote {
+    padding-top: 10px;
+  }
+  .strategy-quote > p:last-child {
+    margin-top: 5px;
+    font-size: 1.125rem;
+  }
+  .section-tabs + div > section {
+    margin-top: 16px;
+  }
+}
+@media (max-width: 359px) {
+  .section-tabs {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+  .section-tabs button {
+    flex-direction: row;
+    min-height: 44px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .brand-home,
+  .brand-home:active {
+    transform: none;
+    transition: none;
+  }
+}
+/* Reserve room for “Diario de operaciones” without splitting a word. */
+@media (min-width: 360px) and (max-width: 639px) {
+  :lang(es).section-tabs button:nth-child(3) {
+    flex-grow: 1.42;
+  }
+}

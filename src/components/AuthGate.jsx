@@ -39,7 +39,7 @@ const actionClass =
 function Shell({ children, wide = false }) {
   const { t } = useLanguage()
   return (
-    <main className="flex min-h-dvh items-center justify-center bg-brand-base p-5 text-neutral-100 sm:p-8">
+    <main className="auth-shell flex min-h-dvh items-center justify-center bg-brand-base p-5 text-neutral-100 sm:p-8">
       <div className={wide ? 'w-full max-w-[680px]' : 'w-full max-w-[440px]'}>
         <header className="mb-7">
           <div className="mb-4 flex flex-wrap items-center justify-end gap-2">

@@ -12,8 +12,23 @@ export default function Brand({ auth = false, onHome, homeLabel }) {
   const Root = interactive ? 'button' : 'div'
   const Heading = auth ? 'h1' : 'span'
   const Wordmark = interactive ? 'span' : 'div'
+  // A short release pulse keeps fast taps and keyboard activation visible.
+  function activateHome(event) {
+    const mark = event.currentTarget.querySelector('img')
+    if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      mark.animate?.(
+        [
+          { transform: 'scale(.88)' },
+          { transform: 'scale(1.04)', offset: 0.65 },
+          { transform: 'scale(1)' },
+        ],
+        { duration: 260, easing: 'ease-out' },
+      )
+    }
+    onHome()
+  }
   const navigationProps = interactive
-    ? { type: 'button', onClick: onHome, 'aria-label': homeLabel }
+    ? { type: 'button', onClick: activateHome, 'aria-label': homeLabel }
     : {}
   return (
     <Root
@@ -22,7 +37,7 @@ export default function Brand({ auth = false, onHome, homeLabel }) {
         auth
           ? 'flex flex-col items-center gap-4 text-center'
           : 'flex min-w-0 items-center gap-3 text-left rounded-xl' +
-            (interactive ? ' cursor-pointer hover:opacity-90' : '')
+            (interactive ? ' brand-home cursor-pointer' : '')
       }
     >
       <img

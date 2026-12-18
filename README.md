@@ -6,13 +6,16 @@ Mobile-first stock research application in JavaScript, React, Vite, Tailwind CSS
 and a Python/Flask API. The current development build retrieves market data and computes auditable
 single-company analysis plus an automatic curated large-cap opportunity scanner. It does not yet produce confirmed strategy matches.
 
-## v0.9.0 Python migration branch
+## v0.9.1 — Interface refresh
 
-**Experimental branch, not yet deployed to the existing Render service.**
-The React interface, Supabase database, API URLs and investment strategy are
-unchanged. Flask is now the sole running API; the old Express source and tests
-are retained temporarily as a regression reference. See the [migration guide](docs/python-migration.md)
-for installation, validation and the separate deployment plan. The [release validation report](docs/python-release-validation.md) records the automated browser and regression checks and the remaining real-service release gates.
+The dashboard uses floating glass navigation in dark and light modes. The
+account menu closes on outside taps, focus changes and Escape. The home
+button gives visual feedback and respects reduced motion. Graphite and silver
+notices identify fictional data in demo mode.
+
+Flask runs the API. The Express implementation remains as a regression
+reference. See the [migration guide](docs/python-migration.md) and
+[validation report](docs/python-release-validation.md) for the v0.9.0 baseline.
 
 ## Run locally
 

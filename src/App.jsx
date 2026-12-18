@@ -11,7 +11,7 @@ import { ThemeSwitch } from './components/Theme.jsx'
 import Brand from './components/Brand.jsx'
 import BetaPrivacy from './components/BetaPrivacy.jsx'
 import { RiskDisclosureLink } from './components/RiskDisclosure.jsx'
-import { lazy, Suspense, useCallback, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import OpportunityScanner from './components/OpportunityScanner.jsx'
 import CompanyAnalysis from './components/CompanyAnalysis.jsx'
 import QuoteTest from './components/QuoteTest.jsx'
@@ -22,6 +22,15 @@ const AccountSettings = lazy(() => import('./components/AccountSettings.jsx'))
 const TradingLog = lazy(() => import('./components/TradingLog.jsx'))
 const Guide = lazy(() => import('./components/Guide.jsx'))
 const Support = lazy(() => import('./components/Support.jsx'))
+
+// Small line icons accompany the translated labels at every screen size.
+const sectionIcons = {
+  scanner: 'M3 8V4h4m10 0h4v4M3 16v4h4m10 0h4v-4M3 13h5l3-5 3 8 2-3h5',
+  research: 'M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0Zm-2 5 6 6M7 12l3-4 2 2 2-2',
+  log: 'M6 3h13v18H6zM4 7h4M4 12h4M4 17h4M11 8h5m-5 4h4',
+  guide: 'M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14',
+  support: 'M3 14v-2a9 9 0 0 1 18 0v5q0 4-6 4h-3M3 12h4v6H5q-2 0-2-2zM21 12h-4v6h3',
+}
 
 // Research sidebar: display labels for the provisional screening criteria.
 const criteria = [
@@ -36,6 +45,31 @@ const criteria = [
 export default function App({ account, privacy, onSignOut, logoutError, onProfileSaved }) {
   const { t, locale, errorText } = useLanguage()
   const demo = account?.dataMode === 'demo'
+  const accountMenu = useRef(null)
+
+  // Keep the native disclosure keyboard behaviour. Outside gestures pass through
+  // to their original target, so switching sections still takes just one tap.
+  useEffect(() => {
+    const menu = accountMenu.current
+    if (!menu) return
+    function dismissOutside(event) {
+      if (menu.open && !menu.contains(event.target)) menu.open = false
+    }
+    function dismissOnEscape(event) {
+      if (event.key !== 'Escape' || !menu.open) return
+      menu.open = false
+      menu.querySelector('summary').focus()
+    }
+    document.addEventListener('pointerdown', dismissOutside, true)
+    document.addEventListener('focusin', dismissOutside, true)
+    document.addEventListener('keydown', dismissOnEscape)
+    return () => {
+      document.removeEventListener('pointerdown', dismissOutside, true)
+      document.removeEventListener('focusin', dismissOutside, true)
+      document.removeEventListener('keydown', dismissOnEscape)
+    }
+  }, [account?.id])
+
   // Dashboard state: provider status, navigation, current report and journal draft.
   const [results, setResults] = useState({})
   const [status, setStatus] = useState('Unverified')
@@ -76,7 +110,7 @@ export default function App({ account, privacy, onSignOut, logoutError, onProfil
     setStatus('Connected')
   }
   return (
-    <div className="min-h-dvh bg-brand-base text-neutral-100">
+    <div className="dashboard min-h-dvh bg-brand-base text-neutral-100">
       <header className="border-b border-brand-line bg-brand-base">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-4 gap-y-3 px-4 py-4 sm:px-8 sm:py-5">
           <Brand onHome={goHome} homeLabel={t('Buy the Deep — Back to home')} />
@@ -84,7 +118,7 @@ export default function App({ account, privacy, onSignOut, logoutError, onProfil
             <LanguageSwitch />
             <ThemeSwitch />
             <div
-              className={`hidden items-center gap-2 text-xs sm:flex ${demo ? 'text-brand-gold' : status === 'Connected' ? 'text-brand-emerald-soft' : status === 'Error' ? 'text-rose-300' : 'text-amber-300'}`}
+              className={`hidden items-center gap-2 text-xs sm:flex ${demo ? 'text-neutral-300' : status === 'Connected' ? 'text-brand-emerald-soft' : status === 'Error' ? 'text-rose-300' : 'text-amber-300'}`}
               role="status"
             >
               <span className="size-2 rounded-full bg-current" aria-hidden="true" />
@@ -97,7 +131,7 @@ export default function App({ account, privacy, onSignOut, logoutError, onProfil
                     : t('Provider unverified')}
             </div>
             {account && (
-              <details className="relative">
+              <details ref={accountMenu} className="account-menu relative">
                 <summary className="glass-secondary max-w-[150px] sm:max-w-[220px] cursor-pointer list-none truncate px-4 py-2.5 text-xs font-semibold text-neutral-200 [&::-webkit-details-marker]:hidden">
                   @{account.username}{' '}
                   <span aria-hidden="true" className="ml-1 text-brand-gold">
@@ -113,8 +147,8 @@ export default function App({ account, privacy, onSignOut, logoutError, onProfil
                   </div>
                   <button
                     type="button"
-                    onClick={(event) => {
-                      event.currentTarget.closest('details').open = false
+                    onClick={() => {
+                      accountMenu.current.open = false
                       switchTab('account')
                     }}
                     className="glass-secondary min-h-11 w-full px-3 py-2 text-sm font-medium"
@@ -123,37 +157,52 @@ export default function App({ account, privacy, onSignOut, logoutError, onProfil
                   </button>
                   <button
                     type="button"
-                    onClick={onSignOut}
+                    onClick={() => {
+                      accountMenu.current.open = false
+                      onSignOut()
+                    }}
                     className="glass-secondary min-h-11 w-full px-3 py-2 text-sm font-medium"
                   >
                     {t('Sign out')}
                   </button>
-                  {logoutError && (
-                    <p role="alert" className="text-xs text-rose-300">
-                      {errorText(logoutError)}
-                    </p>
-                  )}
                 </div>
               </details>
             )}
           </div>
         </div>
+        {logoutError && (
+          <p role="alert" className="text-xs text-rose-300">
+            {errorText(logoutError)}
+          </p>
+        )}
       </header>
-      <main className="mx-auto max-w-6xl px-5 py-9 sm:px-8 sm:py-12">
+      <main className="mx-auto max-w-6xl px-4 py-5 sm:px-8 sm:py-8">
         {demo && (
-          <div
-            role="note"
-            className="mb-6 rounded-xl border border-amber-700/60 bg-amber-950/30 px-4 py-3 text-sm text-amber-200"
-          >
-            <strong>
-              {account.betaMode === 'invited'
-                ? t('Private beta — fictional data.')
-                : t('Owner-only demonstration.')}
-            </strong>
-            {' ' +
-              t(
-                'All companies, prices and financials are fictional. Live market data is disabled; do not use these examples for trading.',
-              )}
+          <div role="note" className="demo-note mb-5 rounded-xl border px-4 py-3 text-sm">
+            <svg
+              aria-hidden="true"
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.8"
+              strokeLinecap="round"
+            >
+              <circle cx="12" cy="12" r="9" />
+              <path d="M12 11v5m0-9v.3" />
+            </svg>
+            <div>
+              <strong>
+                {account.betaMode === 'invited'
+                  ? t('Private beta — fictional data.')
+                  : t('Owner-only demonstration.')}
+              </strong>
+              {' ' +
+                t(
+                  'All companies, prices and financials are fictional. Live market data is disabled; do not use these examples for trading.',
+                )}
+            </div>
           </div>
         )}
         <section aria-labelledby="scanner-title">
@@ -185,13 +234,13 @@ export default function App({ account, privacy, onSignOut, logoutError, onProfil
           </p>
           {/* The strategy introduction belongs on the scanner home page only. */}
           {activeTab === 'scanner' && (
-            <div className="mt-5 grid gap-5 rounded-2xl border border-brand-gold/30 bg-linear-to-br from-brand-panel to-brand-intro-end p-5 shadow-brand-intro sm:p-6 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:items-center lg:gap-6">
+            <div className="strategy-card mt-5 grid gap-5 rounded-2xl border border-brand-gold/30 bg-linear-to-br from-brand-panel to-brand-intro-end p-5 shadow-brand-intro sm:p-6 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:items-center lg:gap-6">
               <p className="text-sm leading-relaxed text-neutral-200 sm:text-base">
                 {t(
                   'We help you spot quality companies trading at a discount, explore their financials and track your investments. All while staying true to the timeless philosophy of buying low and selling high.',
                 )}
               </p>
-              <div className="border-t border-brand-gold/20 pt-4 lg:border-l lg:border-t-0 lg:pl-6 lg:pt-0">
+              <div className="strategy-quote border-t border-brand-gold/20 pt-4 lg:border-l lg:border-t-0 lg:pl-6 lg:pt-0">
                 <p className="text-xs font-semibold text-brand-gold-soft">
                   {t('Our philosophy is simple:')}
                 </p>
@@ -204,7 +253,7 @@ export default function App({ account, privacy, onSignOut, logoutError, onProfil
           {/* Main navigation and persistent research views. */}
           <nav
             aria-label={t('Buy the Deep sections')}
-            className="mt-5 grid grid-cols-6 gap-1 rounded-2xl border border-brand-line bg-neutral-950 p-1 min-[560px]:grid-cols-5 sm:inline-flex sm:rounded-full sm:gap-1"
+            className="section-tabs mt-5 grid grid-cols-6 gap-1 rounded-2xl border border-brand-line bg-neutral-950 p-1 min-[560px]:grid-cols-5 sm:inline-flex sm:rounded-full sm:gap-1"
           >
             {[
               ['scanner', t('Scanner')],
@@ -223,6 +272,19 @@ export default function App({ account, privacy, onSignOut, logoutError, onProfil
                   (index < 3 ? 'col-span-2' : 'col-span-3')
                 }
               >
+                <svg
+                  aria-hidden="true"
+                  width="18"
+                  height="18"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.7"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <path d={sectionIcons[tab]} />
+                </svg>
                 {label}
               </button>
             ))}

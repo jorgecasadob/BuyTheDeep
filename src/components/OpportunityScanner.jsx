@@ -81,7 +81,7 @@ function Opportunity({ row, index, onViewReport, onLogPosition }) {
           </span>
           <span className="text-xs text-neutral-400">{t('alignment')}</span>
           <span
-            className={`rounded px-2 py-1 text-[11px] ${confirmed ? 'bg-brand-emerald-wash text-brand-emerald-soft' : 'bg-amber-950/60 text-amber-300'}`}
+            className={`rounded px-2 py-1 text-[11px] ${confirmed ? 'bg-brand-emerald-wash text-brand-emerald-soft' : 'bg-neutral-800 text-neutral-200'}`}
           >
             {confirmed ? t('Checks passed') : t('Provisional')}
           </span>
@@ -186,7 +186,7 @@ export default function OpportunityScanner({
             ))}
           </div>
         </div>
-        <div className="mt-5 grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <div className="scan-metrics mt-5 grid grid-cols-2 sm:grid-cols-4 gap-3">
           {[
             [t('Checked'), `${scan?.completedQuotes || 0}/${universeSize}`],
             [t('Usable quotes'), covered],

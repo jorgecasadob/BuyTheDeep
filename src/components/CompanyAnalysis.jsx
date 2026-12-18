@@ -33,7 +33,7 @@ function GateList({ gates }) {
   const appearance = {
     pass: 'bg-brand-emerald-wash text-brand-emerald-soft',
     fail: 'bg-rose-950 text-rose-300',
-    unknown: 'bg-amber-950 text-amber-300',
+    unknown: 'bg-neutral-800 text-neutral-200',
   }
   const name = { pass: 'Pass', fail: 'Fail', unknown: 'Unknown' }
   return (
@@ -77,7 +77,7 @@ function Points({ score, showOwnership }) {
           </p>
         </div>
         <span
-          className={`rounded-lg px-2.5 py-1.5 text-xs font-semibold ${score.state === 'fails-gates' ? 'bg-rose-950 text-rose-300' : 'bg-amber-950 text-amber-300'}`}
+          className={`rounded-lg px-2.5 py-1.5 text-xs font-semibold ${score.state === 'fails-gates' ? 'bg-rose-950 text-rose-300' : 'bg-neutral-800 text-neutral-200'}`}
         >
           {score.state === 'fails-gates'
             ? t('Fails required criteria')

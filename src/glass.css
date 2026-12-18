@@ -1,0 +1,171 @@
+/* Optical layers use the existing brand colours. Only the floating surfaces
+   sample what's behind them. Tables and charts stay on solid backgrounds. */
+:root {
+  --glass-edge: #ffffff29;
+  --glass-rim: #ffffff38;
+  --glass-shadow: #0004;
+  --glass-tint: #151a19b8;
+  --glass-shine: #ffffff1a;
+  --glow: #009f7238;
+  --halo: #a1b6c515;
+  --lens:
+    radial-gradient(ellipse 75% 75% at 32% -12%, var(--glass-rim), transparent 90%),
+    linear-gradient(170deg, var(--glass-shine), transparent 55%, #ffffff07);
+  --bevel:
+    inset 0 1px 0 var(--glass-rim), inset 0 -1px 1px #0001, inset 1px 0 1px var(--glass-shine);
+}
+:root[data-theme='light'] {
+  --glass-edge: #ffffffeb;
+  --glass-rim: #fff;
+  --glass-shadow: #16382b1a;
+  --glass-tint: #f5fbf8b8;
+  --glass-shine: #ffffff85;
+  --glow: #009f722e;
+  --halo: #bccbdb40;
+}
+.dashboard,
+.auth-shell {
+  background-image:
+    radial-gradient(ellipse 62% 380px at 89% 90px, var(--glow), transparent),
+    radial-gradient(ellipse 54% 440px at 9% 370px, var(--halo), transparent),
+    radial-gradient(ellipse 50% 290px at 70% 520px, var(--glow), transparent);
+}
+.auth-shell {
+  background-image:
+    radial-gradient(ellipse 480px 420px at 65% 30%, var(--glow), transparent),
+    radial-gradient(ellipse 440px 380px at 32% 67%, var(--halo), transparent);
+}
+.dashboard > header {
+  background: linear-gradient(170deg, #ffffff06, transparent);
+  border-color: var(--glass-edge);
+}
+:root .auth-shell .shadow-brand-auth,
+.dashboard .strategy-card {
+  background:
+    linear-gradient(125deg, var(--glass-shine), transparent 45%),
+    color-mix(in srgb, var(--color-brand-panel) 62%, transparent);
+  border: 1px solid var(--glass-edge);
+  border-radius: 26px;
+  box-shadow:
+    var(--bevel),
+    0 12px 36px -14px var(--glass-shadow);
+}
+.dashboard .strategy-card {
+  background:
+    radial-gradient(ellipse 65% 135% at 100% 105%, var(--glow), transparent),
+    linear-gradient(130deg, var(--glass-shine), transparent 44%),
+    color-mix(in srgb, var(--color-brand-panel) 65%, transparent);
+}
+.dashboard .strategy-card::before {
+  background: repeating-radial-gradient(
+    ellipse 240px 200px at 106% 120%,
+    transparent 0 8px,
+    var(--color-brand-emerald) 9px,
+    transparent 10px
+  );
+  opacity: 0.19;
+  mask-image: linear-gradient(110deg, transparent 72%, black);
+}
+.dashboard .demo-note {
+  background-image: linear-gradient(165deg, var(--glass-shine), transparent 65%);
+  box-shadow: inset 0 1px 0 var(--glass-shine);
+}
+/* The dock stays in reach when scrolling long reports. Keep a solid fallback
+   for browsers without backdrop filtering. */
+.dashboard .section-tabs,
+.dashboard .account-menu > div {
+  background: var(--color-brand-panel);
+  border: 1px solid var(--glass-edge);
+  box-shadow:
+    var(--bevel),
+    0 10px 24px -6px var(--glass-shadow),
+    0 1px 3px var(--glass-shadow);
+  border-radius: 24px;
+}
+.dashboard .section-tabs {
+  position: sticky;
+  top: calc(8px + env(safe-area-inset-top, 0px));
+  z-index: 9;
+}
+.dashboard .section-tabs button {
+  border-radius: 19px;
+}
+.dashboard main :is(button, input, select, textarea, a, [tabindex]) {
+  scroll-margin-top: calc(90px + env(safe-area-inset-top, 0px));
+}
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .dashboard .section-tabs,
+  .dashboard .account-menu > div {
+    background: linear-gradient(160deg, var(--glass-shine), transparent 38%), var(--glass-tint);
+    -webkit-backdrop-filter: blur(24px) saturate(155%);
+    backdrop-filter: blur(24px) saturate(155%);
+  }
+}
+:root .rounded-full:has(> .glass-segment) {
+  background:
+    linear-gradient(160deg, var(--glass-shine), transparent),
+    color-mix(in srgb, var(--color-brand-panel) 45%, transparent);
+  border-color: var(--glass-edge);
+  box-shadow:
+    var(--bevel),
+    0 4px 12px -5px var(--glass-shadow);
+}
+/* Glints stay near the upper rim to leave the label clear. */
+:root[data-theme] .glass-secondary:not(:disabled) {
+  background: var(--lens), color-mix(in srgb, var(--color-brand-panel) 46%, transparent);
+  border-color: var(--glass-edge);
+  box-shadow:
+    var(--bevel),
+    0 5px 12px -4px var(--glass-shadow);
+}
+:root[data-theme] .glass-segment:is([aria-pressed='true'], [aria-current='page']) {
+  background: var(--lens), linear-gradient(175deg, #009f7259, #009f7221);
+  border-color: #55d7ae80;
+  box-shadow:
+    var(--bevel),
+    0 4px 10px #003d2926;
+  color: #90fbd8;
+}
+:root[data-theme='light'] .glass-segment:is([aria-pressed='true'], [aria-current='page']) {
+  color: #004c36;
+  border-color: #007c5866;
+}
+:root .glass-primary:not(:disabled) {
+  box-shadow:
+    inset 0 2px 1px #ffffff57,
+    inset 0 -2px 3px #0039264d,
+    0 6px 16px -5px #009f7266;
+}
+@media (hover: hover) {
+  :root[data-theme] .glass-secondary:not(:disabled):hover {
+    border-color: var(--color-brand-emerald);
+    background-color: var(--color-brand-emerald-wash);
+  }
+}
+@media (max-height: 500px), (max-width: 359px) {
+  .dashboard .section-tabs {
+    position: static;
+  }
+}
+@media (prefers-reduced-transparency: reduce), (forced-colors: active) {
+  .dashboard .section-tabs,
+  .dashboard .account-menu > div,
+  :root .auth-shell .shadow-brand-auth,
+  .dashboard .strategy-card,
+  :root[data-theme] .glass-secondary:not(:disabled) {
+    background: var(--color-brand-panel);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+:root[data-theme='light'] .glass-secondary:not(:disabled):not(:hover),
+:root[data-theme='light'] .rounded-full:has(> .glass-segment) {
+  border-color: rgb(40 79 65 / 19%);
+}
+@media (hover: none) {
+  :root[data-theme='light'] .glass-secondary:not(:disabled):hover {
+    background: var(--lens), #ffffff66;
+    border-color: rgb(40 79 65 / 19%);
+  }
+}
