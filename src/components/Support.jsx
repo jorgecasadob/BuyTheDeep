@@ -5,7 +5,7 @@
  * ticket data is sent or stored by the application.
  */
 
-import { InstagramLink } from './SupportLink.jsx'
+import { InstagramLink, XLink } from './SupportLink.jsx'
 import { useLanguage } from '../lib/language-context.js'
 import { SUPPORT_EMAIL, supportMailto } from '../lib/support.js'
 
@@ -78,6 +78,10 @@ export default function Support({ onNavigate }) {
             </p>
           </div>
           <InstagramLink />
+        </div>
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-brand-line pt-4">
+          <h3 className="font-semibold">{t('Follow us on X')}</h3>
+          <XLink />
         </div>
       </section>
       <section aria-labelledby="support-topics">

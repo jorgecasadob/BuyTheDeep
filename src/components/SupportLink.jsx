@@ -6,7 +6,14 @@
  */
 
 import { useLanguage } from '../lib/language-context.js'
-import { INSTAGRAM_HANDLE, INSTAGRAM_URL, SUPPORT_EMAIL, supportMailto } from '../lib/support.js'
+import {
+  INSTAGRAM_HANDLE,
+  INSTAGRAM_URL,
+  SUPPORT_EMAIL,
+  supportMailto,
+  X_HANDLE,
+  X_URL,
+} from '../lib/support.js'
 
 // A plain external link loads no Instagram scripts or tracking pixels in the app.
 export function InstagramLink() {
@@ -32,6 +39,24 @@ export function InstagramLink() {
       </svg>
       <span className="sr-only">Instagram </span>
       {INSTAGRAM_HANDLE}
+      <span aria-hidden="true">↗</span>
+    </a>
+  )
+}
+
+export function XLink() {
+  return (
+    <a
+      href={X_URL}
+      target="_blank"
+      rel="noreferrer"
+      aria-label="Caroni Trading on X"
+      className="inline-flex min-h-11 max-w-full items-center gap-2 text-sm font-semibold text-brand-emerald-soft underline underline-offset-4"
+    >
+      <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
+        <path d="M18.9 2H22l-7.6 8.7L23.3 22h-7l-5.5-7.2L4.5 22H1.4l8-9.2L.9 2h7.2l5 6.6L18.9 2Zm-1.1 18h1.7L7 3.9H5.2L17.8 20Z" />
+      </svg>
+      {X_HANDLE}
       <span aria-hidden="true">↗</span>
     </a>
   )

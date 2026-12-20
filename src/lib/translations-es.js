@@ -136,6 +136,7 @@ export const spanish = Object.freeze({
   'What can we help with?': '¿En qué podemos ayudarte?',
   'Get help with signing in, registration, password recovery or using your account.':
     'Recibe ayuda para iniciar sesión, registrarte, recuperar tu contraseña o utilizar tu cuenta.',
+  'Follow us on X': 'Síguenos en X',
   'Email support': 'Enviar correo a soporte',
   'Report a problem': 'Informar de un problema',
   'Tell us what went wrong, which screen you were using and how to reproduce the issue.':
