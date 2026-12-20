@@ -5,7 +5,13 @@ import BetaPrivacy from './BetaPrivacy.jsx'
 import { versions } from '../lib/signup.js'
 import { RISK_ACKNOWLEDGEMENT } from '../lib/risk-disclosure.js'
 
-export default function SignupAgreements({ privacy, checked, onChange, readOnly = false }) {
+export default function SignupAgreements({
+  privacy,
+  checked,
+  onChange,
+  requesting = false,
+  readOnly = false,
+}) {
   const { t } = useLanguage()
   const documents = [
     [
@@ -17,12 +23,22 @@ export default function SignupAgreements({ privacy, checked, onChange, readOnly 
             'Keep your login private. Use fictional trades during the beta and never enter broker credentials. Contact support to report misuse or request account deletion.',
           )}
         </p>
-        <p>
-          {t(
-            'We record your account ID, the document versions and the time you acknowledge them. Providing your sex and sharing outcomes are optional and separate.',
-          )}
-        </p>
-        <BetaPrivacy privacy={privacy} expanded />
+        {requesting ? (
+          <p>
+            {t(
+              'Jorge Casado reviews beta requests at caroni.financials@gmail.com. Your email includes the details you enter and your three acknowledgements. Sex is optional. Contact this address to correct or withdraw your request. Never include a password.',
+            )}
+          </p>
+        ) : (
+          <>
+            <p>
+              {t(
+                'We record your account ID, the document versions and the time you acknowledge them. Providing your sex and sharing outcomes are optional and separate.',
+              )}
+            </p>
+            <BetaPrivacy privacy={privacy} expanded />
+          </>
+        )}
       </>,
       t('I have read the policies and privacy notice.'),
     ],

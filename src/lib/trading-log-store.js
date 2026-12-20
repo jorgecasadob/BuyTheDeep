@@ -8,7 +8,7 @@
 import { getAuthClient } from './auth-client.js'
 
 export const TRADE_FIELDS =
-  'id,symbol,opened_on,closed_on,return_pct,origin,practice,share_outcome,created_at'
+  'id,symbol,opened_on,closed_on,return_pct,target_pct,origin,practice,share_outcome,created_at'
 const PAGE_SIZE = 200
 const LIMIT = 2000
 

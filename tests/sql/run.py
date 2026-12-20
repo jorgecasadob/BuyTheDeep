@@ -38,6 +38,10 @@ with tempfile.TemporaryDirectory(prefix="buy-db-", dir="/tmp") as directory:
             "ON_ERROR_STOP=1",
             "-f",
             str(Path(__file__).with_name("signup.sql")),
+            "-f",
+            str(Path(__file__).resolve().parents[2] / "supabase" / "006_positions.sql"),
+            "-f",
+            str(Path(__file__).with_name("positions.sql")),
         )
     finally:
         run("pg_ctl", "-D", data, "-m", "fast", "-w", "stop")

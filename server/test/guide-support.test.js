@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { SUPPORT_EMAIL, supportMailto } from '../../src/lib/support.js'
+import { betaRequest, SUPPORT_EMAIL, supportMailto } from '../../src/lib/support.js'
 import { translate } from '../../src/lib/i18n.js'
 
 const read = (file) => readFileSync(new URL('../../' + file, import.meta.url), 'utf8')
@@ -44,5 +44,36 @@ test('guide and support are independent sections, with shortcuts to the existing
   assert.match(support, /never send passwords, verification codes, API keys/)
   assert.match(guide, /no known failed mandatory checks/)
   assert.match(guide, /not a buy signal, a probability of success or a forecast/)
-  assert.match(guide, /not encourage CFDs or any form of leverage/)
+  assert.doesNotMatch(guide, /A swing-trading mindset|Playbook|onNavigate\('learn'\)/)
+  assert.match(read('src/components/Learn.jsx'), /not encourage CFDs or any form of leverage/)
+})
+
+test('Beta requests verify profile and acknowledgements and never include credentials', () => {
+  const form = {
+    firstName: 'Sam',
+    lastName: 'Test',
+    email: 'sam@example.test',
+    username: 'sam_test',
+    countryCode: 'ES',
+    age: 25,
+    password: 'PRIVATE_VALUE',
+    access_token: 'PRIVATE_TOKEN',
+  }
+  const checked = { policies: true, agreement: true, risk: true }
+  const compose = (details, checks) => betaRequest(details, checks, (s) => s, 'en-US')
+  for (const key of Object.keys(checked))
+    assert.throws(() => compose(form, { ...checked, [key]: false }))
+  for (const invalid of [
+    { age: 17 },
+    { email: 'bad' },
+    { countryCode: 'XX' },
+    { firstName: ' ' },
+    { lastName: '' },
+    { username: '!' },
+  ])
+    assert.throws(() => compose({ ...form, ...invalid }, checked))
+  const body = compose(form, checked)
+  assert(!body.includes('PRIVATE_'))
+  assert(!body.includes('Sex:'))
+  assert(body.includes('sam@example.test'))
 })

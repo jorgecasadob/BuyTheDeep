@@ -11,7 +11,7 @@ import { ThemeSwitch } from './Theme.jsx'
 import Brand from './Brand.jsx'
 import { versions } from '../lib/signup.js'
 import SignupAgreements from './SignupAgreements.jsx'
-import { supportMailto } from '../lib/support.js'
+import { betaRequest, SUPPORT_EMAIL, supportMailto } from '../lib/support.js'
 import SupportLink from './SupportLink.jsx'
 import BetaPrivacy from './BetaPrivacy.jsx'
 import { useEffect, useRef, useState } from 'react'
@@ -88,7 +88,7 @@ export function AuthForm({
   betaMode,
   privacy,
 }) {
-  const { t, errorText } = useLanguage()
+  const { t, errorText, locale } = useLanguage()
   const [mode, setMode] = useState(recovering ? 'reset' : initialMode)
   const [form, setForm] = useState(emptyForm)
   const [showPassword, setShowPassword] = useState(false)
@@ -96,6 +96,8 @@ export function AuthForm({
   const [error, setError] = useState(initialError)
   const [notice, setNotice] = useState(initialNotice)
   const activeMode = recovering ? 'reset' : mode
+  const [requestOnly, setRequestOnly] = useState(false)
+  const [review, setReview] = useState(false)
   const [checked, setChecked] = useState({})
   const canRegister =
     registrationEnabled &&
@@ -105,13 +107,18 @@ export function AuthForm({
     /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(privacy?.contact)
   const agreed = Object.keys(versions).every((k) => checked[k] === true)
   const isRegister = activeMode === 'register'
+  const requesting = isRegister && (!canRegister || requestOnly)
+  const draft = requesting && review && agreed ? betaRequest(form, checked, t, locale) : null
   const isForgot = activeMode === 'forgot'
   const isReset = activeMode === 'reset'
   function change(field, value) {
-    if (isRegister && field === 'email') setChecked({})
+    setReview(false)
+    if (isRegister && (requesting || field === 'email')) setChecked({})
     setForm((previous) => ({ ...previous, [field]: value }))
   }
-  function switchMode(next) {
+  function switchMode(next, request = false) {
+    setReview(false)
+    setRequestOnly(request)
     setChecked({})
     setMode(next)
     setError('')
@@ -129,11 +136,17 @@ export function AuthForm({
     setNotice('')
     try {
       if (isRegister) {
-        if (!canRegister) {
-          setError('Registration is closed for this preview.')
+        if (!agreed) return
+        // Invitation requests stop at a local preview. Only invited signup calls Auth.
+        if (requesting) {
+          try {
+            betaRequest(form, checked, t, locale)
+            setReview(true)
+          } catch (validation) {
+            setError(validation.message)
+          }
           return
         }
-        if (!agreed) return
         let fields
         try {
           fields = registrationFields(form)
@@ -217,7 +230,9 @@ export function AuthForm({
       )}
       <h2 className="mb-2 text-xl font-bold tracking-tight">
         {isRegister
-          ? t('Create your account')
+          ? requesting
+            ? t('Request beta access')
+            : t('Create your account')
           : isForgot
             ? t('Reset your password')
             : isReset
@@ -226,8 +241,10 @@ export function AuthForm({
       </h2>
       <p className="mb-5 text-sm text-neutral-400">
         {isRegister
-          ? !canRegister
-            ? t('Registration is closed for this preview.')
+          ? requesting
+            ? t(
+                'Enter your details and review all three documents. You can check the email before sending it. No account is created yet.',
+              )
             : betaMode === 'invited'
               ? t('Use the exact email address you were invited with. You must be 18 or older.')
               : t('Join the private beta. You must be 18 or older.')
@@ -242,12 +259,51 @@ export function AuthForm({
           <BetaPrivacy privacy={privacy} />
         </div>
       )}
-      {isRegister && !canRegister ? (
-        <div className="space-y-4">
-          <a className={actionClass} href={supportMailto(t('Request beta access'))}>
-            {t('Request beta access')}
+      {isRegister && canRegister && !draft && (
+        <button
+          type="button"
+          className="mb-5 text-sm text-brand-gold-soft underline"
+          disabled={busy}
+          onClick={() => switchMode('register', !requestOnly)}
+        >
+          {requesting
+            ? t('Already invited? Create account')
+            : t('Need an invitation? Request beta access')}
+        </button>
+      )}
+      {draft ? (
+        <div className="flex flex-col gap-4 text-sm">
+          <h3
+            tabIndex={-1}
+            ref={(node) => {
+              node?.focus()
+            }}
+            className="font-semibold"
+          >
+            {t('Review your email')}
+          </h3>
+          <p className="break-all">{SUPPORT_EMAIL}</p>
+          <pre className="whitespace-pre-wrap break-words rounded-xl border border-brand-line p-4 font-sans text-sm">
+            {draft}
+          </pre>
+          <p className="text-xs text-brand-muted">
+            {t(
+              'Press Send in your email app to finish. If it does not open, copy the text above and email it to the address shown.',
+            )}
+          </p>
+          <a
+            className={actionClass + ' flex items-center justify-center text-center'}
+            href={supportMailto(t('Request beta access'), draft)}
+          >
+            {t('Open email app')}
           </a>
-          <SignupAgreements privacy={privacy} checked={{}} readOnly />
+          <button
+            type="button"
+            className="glass-secondary min-h-11"
+            onClick={() => setReview(false)}
+          >
+            {t('Edit details')}
+          </button>
         </div>
       ) : (
         <form onSubmit={submit} className="space-y-4">
@@ -342,7 +398,7 @@ export function AuthForm({
               onChange={(e) => change('email', e.target.value)}
             />
           )}
-          {!isForgot && (
+          {!isForgot && !requesting && (
             <div>
               <Input
                 label={t('Password')}
@@ -413,13 +469,20 @@ export function AuthForm({
             </p>
           )}
           {isRegister && (
-            <SignupAgreements privacy={privacy} checked={checked} onChange={setChecked} />
+            <SignupAgreements
+              requesting={requesting}
+              privacy={privacy}
+              checked={checked}
+              onChange={setChecked}
+            />
           )}
           <button type="submit" className={actionClass} disabled={busy || (isRegister && !agreed)}>
             {busy
               ? t('Please wait…')
               : isRegister
-                ? t('Create account')
+                ? requesting
+                  ? t('Review request')
+                  : t('Create account')
                 : isForgot
                   ? t('Send reset link')
                   : isReset

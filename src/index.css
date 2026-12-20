@@ -305,10 +305,8 @@ body {
   box-shadow: 0 0 0 6px var(--mist);
 }
 @media (hover: hover) {
-  .brand-home:hover .brand-mark {
-    box-shadow:
-      0 0 0 2px var(--color-brand-gold),
-      0 0 24px var(--mist);
+  .brand-home:hover:not(:active) {
+    box-shadow: 0 0 0 4px var(--mist);
   }
 }
 .account-menu[open] summary {

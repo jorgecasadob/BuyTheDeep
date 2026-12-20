@@ -172,6 +172,7 @@ test('both languages and themes render registration, risk, account, company anal
     const { default: Performance } = await server.ssrLoadModule(
       '/src/components/TradingPerformance.jsx',
     )
+    const { default: Learn } = await server.ssrLoadModule('/src/components/Learn.jsx')
     const { default: Guide } = await server.ssrLoadModule('/src/components/Guide.jsx')
     const { default: Support } = await server.ssrLoadModule('/src/components/Support.jsx')
     const { default: App } = await server.ssrLoadModule('/src/App.jsx')
@@ -232,8 +233,8 @@ test('both languages and themes render registration, risk, account, company anal
             registrationEnabled: true,
             privacy: notice,
           })
-          assert.ok(!unavailable.includes('type="submit"'))
-          assert.ok(!unavailable.includes('type="checkbox"'))
+          assert.ok(!unavailable.includes('type="password"'))
+          assert.ok(unavailable.includes(translate(language, 'Review request')))
         }
         const closed = render(AuthForm, {
           client: {},
@@ -242,7 +243,8 @@ test('both languages and themes render registration, risk, account, company anal
         })
         assert.ok(closed.includes(translate(language, 'Register')))
         assert.ok(closed.includes(translate(language, 'Request beta access')))
-        assert.ok(!closed.includes('type="submit"'))
+        assert.ok(!closed.includes('type="password"'))
+        assert.ok(closed.includes(translate(language, 'Review request')))
         assert.ok(auth.includes(language === 'es' ? 'España' : 'Spain'))
         assert.ok(
           auth.includes(
@@ -324,18 +326,19 @@ test('both languages and themes render registration, risk, account, company anal
         assert.ok(auth.includes(translate(language, 'Need help? Contact support')))
         assert.ok(auth.includes('mailto:caroni.financials@gmail.com'))
         const guide = render(Guide, { demo: true })
+        const learn = render(Learn, {})
         const support = render(Support, {})
         for (const key of [
           'Buy low. Sell high.',
           'A swing-trading mindset',
           'Real shares. No leverage. No CFDs.',
-          'Open scanner',
-          'Open research',
-          'Open trading log',
-          'During the beta:',
-        ])
+        ]) {
+          assert.ok(learn.includes(translate(language, key)), key)
+          assert.ok(!guide.includes(translate(language, key)), key)
+        }
+        for (const key of ['Open scanner', 'Open research', 'Open trading log', 'During the beta:'])
           assert.ok(guide.includes(translate(language, key)), key)
-        assert.ok(guide.includes('+15%') && guide.includes('−15%'))
+        assert.ok(learn.includes('+15%') && learn.includes('−15%'))
         assert.ok(!render(Guide, { demo: false }).includes(translate(language, 'During the beta:')))
         for (const key of ['Email support', 'Report a bug', 'Send feedback', 'Read the guide'])
           assert.ok(support.includes(translate(language, key)), key)

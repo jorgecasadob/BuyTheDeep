@@ -116,6 +116,6 @@ test('dashboard logo returns to the scanner and scrolls to the top even when alr
   assert.doesNotMatch(home, /location|reload|fetch/)
   assert.match(
     read('src/components/Brand.jsx'),
-    /type: 'button', onClick: activateHome, 'aria-label': homeLabel/,
+    /type: 'button', onClick: onHome, 'aria-label': homeLabel/,
   )
 })

@@ -19,6 +19,8 @@ import QuoteTest from './components/QuoteTest.jsx'
 import Metric from './components/Metric.jsx'
 
 // Load secondary pages only when they are opened.
+const Learn = lazy(() => import('./components/Learn.jsx'))
+const Board = lazy(() => import('./components/Board.jsx'))
 const Crypto = lazy(() => import('./components/Crypto.jsx'))
 const AccountSettings = lazy(() => import('./components/AccountSettings.jsx'))
 const TradingLog = lazy(() => import('./components/TradingLog.jsx'))
@@ -30,6 +32,8 @@ const sectionIcons = {
   scanner: 'M3 8V4h4m10 0h4v4M3 16v4h4m10 0h4v-4M3 13h5l3-5 3 8 2-3h5',
   research: 'M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0Zm-2 5 6 6M7 12l3-4 2 2 2-2',
   log: 'M6 3h13v18H6zM4 7h4M4 12h4M4 17h4M11 8h5m-5 4h4',
+  learn: 'M2 9l10-6 10 6-10 5-10-5M6 12v5l6 4 6-4v-5M22 9v8',
+  board: 'M3 7h18v13H3zM8 7V4h8v3M3 12h18M10 12v2h4v-2',
   crypto: 'M4 12a8 8 0 1 1 16 0 8 8 0 1 1-16 0M12 8l3 4-3 4-3-4z',
   guide: 'M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14',
   support: 'M3 14v-2a9 9 0 0 1 18 0v5q0 4-6 4h-3M3 12h4v6H5q-2 0-2-2zM21 12h-4v6h3',
@@ -46,7 +50,8 @@ const criteria = [
 ]
 
 export default function App({ account, privacy, onSignOut, logoutError, onProfileSaved }) {
-  const { t, locale, errorText } = useLanguage()
+  const { t, locale, errorText, language } = useLanguage()
+  const es = language === 'es'
   const demo = account?.dataMode === 'demo'
   const accountMenu = useRef(null)
 
@@ -215,34 +220,52 @@ export default function App({ account, privacy, onSignOut, logoutError, onProfil
         )}
         <section aria-labelledby="scanner-title">
           <h1 id="scanner-title" className="text-3xl font-semibold tracking-tight sm:text-4xl">
-            {activeTab === 'crypto'
-              ? t('Crypto overview')
-              : activeTab === 'scanner'
-                ? t('Opportunity scanner')
-                : activeTab === 'research'
-                  ? t('Company research')
-                  : activeTab === 'log'
-                    ? t('Trading log')
-                    : activeTab === 'guide'
-                      ? t('How to use Buy the Deep')
-                      : activeTab === 'support'
-                        ? t('Support')
-                        : t('Account settings')}
+            {activeTab === 'learn'
+              ? es
+                ? 'Aprende a invertir'
+                : 'Investing basics'
+              : activeTab === 'board'
+                ? es
+                  ? 'Cartera de Caroni Trading'
+                  : 'Caroni Trading holdings'
+                : activeTab === 'crypto'
+                  ? t('Crypto overview')
+                  : activeTab === 'scanner'
+                    ? t('Opportunity scanner')
+                    : activeTab === 'research'
+                      ? t('Company research')
+                      : activeTab === 'log'
+                        ? t('Trading log')
+                        : activeTab === 'guide'
+                          ? t('How to use Buy the Deep')
+                          : activeTab === 'support'
+                            ? t('Support')
+                            : t('Account settings')}
           </h1>
           <p className="mt-2 text-sm text-neutral-400">
-            {activeTab === 'crypto'
-              ? t('Simulated prices · USD · For practice only')
-              : activeTab === 'account'
-                ? t('Manage your personal information and email')
-                : activeTab === 'log'
-                  ? t('Your investment decisions and reported outcomes')
-                  : activeTab === 'guide'
-                    ? t('Our approach to finding, researching and recording opportunities.')
-                    : activeTab === 'support'
-                      ? t('Questions, issues and ideas.')
-                      : demo
-                        ? t('Fictional equities · Demonstration')
-                        : t('US equities · Provisional research')}
+            {activeTab === 'learn'
+              ? es
+                ? 'De tu primera acción a una cartera a largo plazo.'
+                : 'From a first share to a long-term portfolio.'
+              : activeTab === 'board'
+                ? es
+                  ? 'Posiciones abiertas declaradas · Sin verificación del bróker'
+                  : 'Self-reported open positions · No broker verification'
+                : activeTab === 'crypto'
+                  ? t('Simulated prices · USD · For practice only')
+                  : activeTab === 'account'
+                    ? t('Manage your personal information and email')
+                    : activeTab === 'log'
+                      ? t('Your investment decisions and reported outcomes')
+                      : activeTab === 'guide'
+                        ? es
+                          ? 'Pasos y accesos directos para usar cada pantalla.'
+                          : 'Step-by-step instructions and shortcuts for each screen.'
+                        : activeTab === 'support'
+                          ? t('Questions, issues and ideas.')
+                          : demo
+                            ? t('Fictional equities · Demonstration')
+                            : t('US equities · Provisional research')}
           </p>
           {/* The strategy introduction belongs on the scanner home page only. */}
           {activeTab === 'scanner' && (
@@ -272,6 +295,8 @@ export default function App({ account, privacy, onSignOut, logoutError, onProfil
               ['research', t('Research')],
               ['log', t('Trading log')],
               ['crypto', t('Crypto')],
+              ['board', 'Caroni Trading'],
+              ['learn', es ? 'Aprende' : 'Learn'],
               ['guide', t('Guide')],
               ['support', t('Support')],
             ].map(([tab, label]) => (
@@ -299,6 +324,16 @@ export default function App({ account, privacy, onSignOut, logoutError, onProfil
               </button>
             ))}
           </nav>
+          {activeTab === 'learn' && (
+            <Suspense fallback="…">
+              <Learn />
+            </Suspense>
+          )}
+          {activeTab === 'board' && (
+            <Suspense fallback="…">
+              <Board key={account.id} />
+            </Suspense>
+          )}
           {['scanner', 'research', 'crypto'].includes(activeTab) && <NewsRibbon />}
           {activeTab === 'crypto' && (
             <Suspense fallback={<p role="status">…</p>}>

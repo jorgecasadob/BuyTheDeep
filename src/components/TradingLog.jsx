@@ -17,6 +17,8 @@ import {
   validateClosing,
   validateOpening,
 } from '../lib/trading-log.js'
+import { parseTarget, targetSummary } from '../lib/scenarios.js'
+import { downloadTradingCsv } from '../lib/trading-csv.js'
 import TradingPerformance from './TradingPerformance.jsx'
 import { tradingLogStore } from '../lib/trading-log-store.js'
 
@@ -73,8 +75,120 @@ function ShareChoice({ checked, onChange, disabled = false }) {
   )
 }
 // Opening entry form: validate the ticker and date, save the record and reset the draft.
+function TargetField({ value, onChange, disabled }) {
+  const { language } = useLanguage()
+  return (
+    <label className="block min-w-0 text-xs font-medium text-neutral-300">
+      {language === 'es' ? 'Objetivo opcional (%)' : 'Optional target (%)'}
+      <input
+        className={field}
+        inputMode="decimal"
+        placeholder="10"
+        value={value}
+        disabled={disabled}
+        onChange={(e) => onChange(e.target.value)}
+      />
+    </label>
+  )
+}
+
+function TargetEditor({ row, account, store, onUpdated }) {
+  const { language, locale } = useLanguage()
+  const es = language === 'es'
+  const [value, setValue] = useState(String(row.target_pct ?? ''))
+  const [editing, setEditing] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  async function save(e) {
+    e.preventDefault()
+    setBusy(true)
+    try {
+      const result = await store.update(
+        account.id,
+        row.id,
+        { target_pct: parseTarget(value) },
+        { onlyOpen: true },
+      )
+      if (!result?.id) throw new Error()
+      onUpdated(result)
+      setEditing(false)
+    } catch (err) {
+      setError(
+        err instanceof RangeError
+          ? invalidTarget(es)
+          : es
+            ? 'No se pudo guardar. Actualiza el registro.'
+            : 'Could not save. Refresh the log.',
+      )
+    } finally {
+      setBusy(false)
+    }
+  }
+  return editing ? (
+    <form className="space-y-2" onSubmit={save}>
+      <TargetField value={value} onChange={setValue} disabled={busy} />
+      {error && <p role="alert">{error}</p>}
+      <button disabled={busy} className={secondary}>
+        {es ? 'Guardar objetivo' : 'Save target'}
+      </button>
+      <button disabled={busy} className={secondary} type="button" onClick={() => setEditing(false)}>
+        {es ? 'Cancelar' : 'Cancel'}
+      </button>
+    </form>
+  ) : (
+    <div className="flex flex-wrap gap-2 items-center justify-between text-sm">
+      <span>
+        {es ? 'ROI objetivo' : 'Target ROI'}{' '}
+        <strong className="text-brand-emerald-soft">{formatReturn(row.target_pct, locale)}</strong>
+      </span>
+      <button
+        className={secondary}
+        onClick={() => {
+          setValue(String(row.target_pct ?? ''))
+          setError('')
+          setEditing(true)
+        }}
+      >
+        {es ? 'Editar objetivo' : 'Edit target'}
+      </button>
+    </div>
+  )
+}
+
+const invalidTarget = (es) =>
+  es
+    ? 'Introduce un porcentaje positivo de hasta 100 000 con un máximo de cuatro decimales.'
+    : 'Enter a positive percentage up to 100,000 with up to four decimal places.'
+
+function Targets({ rows, limited }) {
+  const { language, locale } = useLanguage()
+  const es = language === 'es'
+  const { count, open, mean } = targetSummary(rows)
+  if (!open) return null
+  return (
+    <aside className="rounded-2xl border border-brand-line bg-brand-panel p-5 space-y-2">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="font-semibold">
+          {es ? 'ROI si se alcanzan los objetivos' : 'ROI if targets are reached'}
+        </h2>
+        <strong className="text-2xl text-brand-emerald-soft">{formatReturn(mean, locale)}</strong>
+      </div>
+      <p className="text-sm">
+        {count} / {open} {es ? 'posiciones abiertas con objetivo' : 'open positions with targets'}
+      </p>
+      <p className="text-xs text-brand-muted">
+        {limited && (es ? 'Solo registros cargados. ' : 'Loaded records only. ')}
+        {es
+          ? 'Media con el mismo peso por posición. Excluye posiciones sin objetivo. No es una previsión.'
+          : 'Assumes equal investments. Excludes positions without targets. This is a scenario, not a forecast.'}
+      </p>
+    </aside>
+  )
+}
+
 function OpenPosition({ demo, draft, account, store, onSaved, onClearDraft, disabled }) {
-  const { t, errorText } = useLanguage()
+  const { t, errorText, language } = useLanguage()
+  const [target, setTarget] = useState('')
   const [symbol, setSymbol] = useState(draft?.symbol || '')
   const [openedOn, setOpenedOn] = useState(localDate)
   const [practice, setPractice] = useState(draft?.practice ?? demo)
@@ -86,6 +200,7 @@ function OpenPosition({ demo, draft, account, store, onSaved, onClearDraft, disa
   const fictional = isDemoSymbol(symbol)
   const actualPractice = practice || fictional
   function reset() {
+    setTarget('')
     setSymbol('')
     setOpenedOn(localDate())
     setPractice(demo)
@@ -107,6 +222,8 @@ function OpenPosition({ demo, draft, account, store, onSaved, onClearDraft, disa
         shareOutcome: share,
         origin,
       })
+      const pct = parseTarget(target)
+      if (pct != null) data.target_pct = pct
       const saved = await store.open(account.id, data)
       if (!saved?.id) throw new Error('Unable to verify that the position was saved.')
       onSaved(saved)
@@ -135,7 +252,7 @@ function OpenPosition({ demo, draft, account, store, onSaved, onClearDraft, disa
           </button>
         )}
       </div>
-      <div className="grid gap-3 sm:grid-cols-3">
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <label className="min-w-0 text-xs font-medium text-neutral-300" htmlFor="log-symbol">
           {t('Stock symbol') + ' '}
           <input
@@ -173,6 +290,7 @@ function OpenPosition({ demo, draft, account, store, onSaved, onClearDraft, disa
             className={field}
           />
         </label>
+        <TargetField value={target} onChange={setTarget} disabled={busy || disabled} />
         <label className="min-w-0 text-xs font-medium text-neutral-300" htmlFor="log-type">
           {t('Position type') + ' '}
           <select
@@ -220,7 +338,11 @@ function OpenPosition({ demo, draft, account, store, onSaved, onClearDraft, disa
           )}
         </p>
       </details>
-      {error && <Notice error>{errorText(error)}</Notice>}
+      {error && (
+        <Notice error>
+          {error === 'Invalid target' ? invalidTarget(language === 'es') : errorText(error)}
+        </Notice>
+      )}
       <button
         className={action + ' w-full sm:w-auto'}
         disabled={busy || disabled || !symbol.trim()}
@@ -335,6 +457,7 @@ function TradeCard({ row, account, store, onUpdated, onRemoved }) {
           )}
         </div>
       </div>
+      {!closed && !edit && <TargetEditor {...{ row, account, store, onUpdated }} />}
       <dl className="grid grid-cols-3 gap-2 rounded-lg bg-neutral-950/75 p-3 text-xs">
         <div className="min-w-0">
           <dt className="text-brand-muted">{t('Opened')}</dt>
@@ -488,7 +611,8 @@ export default function TradingLog({
   onClearDraft,
   store = tradingLogStore,
 }) {
-  const { t, errorText } = useLanguage()
+  const { t, errorText, language } = useLanguage()
+  const [loadedFor, setLoadedFor] = useState(null)
   const [rows, setRows] = useState([])
   const [mode, setMode] = useState((draft?.practice ?? demo) ? 'practice' : 'actual')
   const [status, setStatus] = useState('all')
@@ -503,6 +627,7 @@ export default function TradingLog({
       .list(account.id)
       .then((result) => {
         if (!active) return
+        setLoadedFor(account.id)
         setRows(result.rows)
         setLimited(result.limited)
         setError('')
@@ -570,6 +695,7 @@ export default function TradingLog({
         </Notice>
       )}
       {!draft && performancePanel}
+      {!loading && !error && <Targets rows={selected} limited={limited} />}
       <OpenPosition
         key={draft?.id || 'manual'}
         account={account}
@@ -598,9 +724,26 @@ export default function TradingLog({
                   })}
             </p>
           </div>
-          <button type="button" className={secondary} onClick={refresh} disabled={loading}>
-            {t('Refresh')}
-          </button>
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              className={secondary}
+              disabled={loading || !!error || loadedFor !== account.id || !visible.length}
+              onClick={() => downloadTradingCsv(visible, language, mode, status)}
+            >
+              {limited
+                ? language === 'es'
+                  ? 'Descargar CSV parcial'
+                  : 'Download partial CSV'
+                : language === 'es'
+                  ? 'Descargar CSV'
+                  : 'Download CSV'}
+              {!loading && !error && loadedFor === account.id && ` (${visible.length})`}
+            </button>
+            <button type="button" className={secondary} onClick={refresh} disabled={loading}>
+              {t('Refresh')}
+            </button>
+          </div>
         </div>
         <div className="flex gap-1" role="group" aria-label={t('Position status')}>
           {[

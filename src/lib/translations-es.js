@@ -10,6 +10,22 @@ export const spanish = Object.freeze({
   'Crypto overview': 'Resumen de criptomonedas',
   'Simulated prices · USD · For practice only': 'Precios simulados · USD · Solo para practicar',
   Crypto: 'Cripto',
+  'Enter your details and review all three documents. You can check the email before sending it. No account is created yet.':
+    'Introduce tus datos y revisa los tres documentos. Podrás comprobar el correo antes de enviarlo. Todavía no se creará una cuenta.',
+  'Review request': 'Revisar solicitud',
+  'Already invited? Create account': '¿Ya tienes invitación? Crea tu cuenta',
+  'Need an invitation? Request beta access': '¿Necesitas una invitación? Solicita acceso a la beta',
+  'Review your email': 'Revisa tu correo',
+  'Press Send in your email app to finish. If it does not open, copy the text above and email it to the address shown.':
+    'Pulsa Enviar en tu aplicación de correo para terminar. Si no se abre, copia el texto anterior y envíalo a la dirección indicada.',
+  'Open email app': 'Abrir correo',
+  'Edit details': 'Editar datos',
+  'Jorge Casado reviews beta requests at caroni.financials@gmail.com. Your email includes the details you enter and your three acknowledgements. Sex is optional. Contact this address to correct or withdraw your request. Never include a password.':
+    'Jorge Casado revisa las solicitudes en caroni.financials@gmail.com. Tu correo incluye los datos que introduces y tus tres confirmaciones. Indicar el sexo es opcional. Escribe a esta dirección para corregir o retirar la solicitud. Nunca incluyas contraseñas.',
+  'I would like to join the Buy the Deep private beta.':
+    'Quiero participar en la beta privada de Buy the Deep.',
+  'I acknowledge the investment risk disclaimer.':
+    'Confirmo que he leído el aviso de riesgos de inversión.',
   'Request beta access': 'Solicitar acceso a la beta',
   'Company policies and privacy': 'Políticas de la empresa y privacidad',
   'Keep your login private. Use fictional trades during the beta and never enter broker credentials. Contact support to report misuse or request account deletion.':

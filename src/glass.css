@@ -207,3 +207,56 @@
     animation: none;
   }
 }
+
+/* Two even rows on phones. Stack icons on narrower tablets. */
+@media (max-width: 639px) {
+  .dashboard .section-tabs {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .dashboard .section-tabs button {
+    font-size: clamp(10px, 2.9vw, 12px);
+    white-space: normal;
+    overflow-wrap: anywhere;
+    line-height: 1.2;
+  }
+}
+@media (min-width: 640px) and (max-width: 1070px) {
+  .dashboard .section-tabs button {
+    flex-direction: column;
+    font-size: 12px;
+    padding-inline: 1px;
+  }
+}
+
+/* Match the broker picker's 16px chevron and 12px inset. Keep custom
+   pickers, multi-select lists and system high-contrast arrows intact. */
+@media not (forced-colors: active) {
+  select:not(.appearance-none, [multiple], [size]:not([size='1'])) {
+    -webkit-appearance: none;
+    appearance: none;
+    padding-right: 2.75rem;
+    text-overflow: ellipsis;
+    background-repeat: no-repeat;
+    background-position: right 0.75rem center;
+    background-size: 1rem 1rem;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='m3 5.5 5 5 5-5' fill='none' stroke='%23d4d4d4' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  }
+  :root[data-theme='light'] select:not(.appearance-none, [multiple], [size]:not([size='1'])) {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='m3 5.5 5 5 5-5' fill='none' stroke='%23404750' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  }
+}
+
+/* Long usernames can truncate without clipping the account menu arrow. */
+.account-menu > summary {
+  position: relative;
+  padding-right: 2.5rem;
+}
+.account-menu > summary > span[aria-hidden='true'] {
+  position: absolute;
+  right: 0.75rem;
+  top: 50%;
+  translate: 0 -50%;
+  width: 1rem;
+  text-align: center;
+  pointer-events: none;
+}

@@ -156,6 +156,8 @@ class Fixture:
         if path == "/auth/v1/logout":
             self.tokens.pop(token, None)
             return 204, None
+        if path == "/rest/v1/rpc/caroni_board":
+            return 200, {"manager": False, "positions": []}
         if path == "/rest/v1/rpc/buy_beta_has_access":
             return 200, user_id in self.members
 

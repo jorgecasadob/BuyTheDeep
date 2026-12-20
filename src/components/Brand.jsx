@@ -12,23 +12,9 @@ export default function Brand({ auth = false, onHome, homeLabel }) {
   const Root = interactive ? 'button' : 'div'
   const Heading = auth ? 'h1' : 'span'
   const Wordmark = interactive ? 'span' : 'div'
-  // A short release pulse keeps fast taps and keyboard activation visible.
-  function activateHome(event) {
-    const mark = event.currentTarget.querySelector('img')
-    if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      mark.animate?.(
-        [
-          { transform: 'scale(.88)' },
-          { transform: 'scale(1.04)', offset: 0.65 },
-          { transform: 'scale(1)' },
-        ],
-        { duration: 260, easing: 'ease-out' },
-      )
-    }
-    onHome()
-  }
+  // The entire home button shares a single CSS press transition.
   const navigationProps = interactive
-    ? { type: 'button', onClick: activateHome, 'aria-label': homeLabel }
+    ? { type: 'button', onClick: onHome, 'aria-label': homeLabel }
     : {}
   return (
     <Root
