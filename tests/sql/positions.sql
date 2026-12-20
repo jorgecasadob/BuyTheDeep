@@ -1,11 +1,12 @@
 -- Disposable fixture only. Run after tests/sql/signup.sql and 006_positions.sql.
+\ir ../../supabase/007_beta_privacy.sql
 alter table auth.users enable trigger on_buy_beta_invitation_claim;
 grant usage on schema auth to authenticated;
 create or replace function auth.uid() returns uuid language sql as
 $$ select current_setting('test.uid')::uuid $$;
 insert into buy_admin.beta_invitations(email) values ('reader@example.test');
 insert into auth.users(email,email_confirmed_at,raw_user_meta_data)
-values ('reader@example.test',now(),'{"first_name":"Demo","last_name":"Reader","age":32,"username":"readertest","country_code":"ES","acknowledgements":{"policies":"2026-12-18.1","agreement":"2026-12-18.1","risk":"2026-12-16.1"}}');
+values ('reader@example.test',now(),'{"first_name":"Demo","last_name":"Reader","age":32,"username":"readertest","country_code":"ES","acknowledgements":{"policies":"2026-12-20.1","agreement":"2026-12-18.1","risk":"2026-12-16.1"}}');
 update auth.users set email_confirmed_at=now() where email='old@example.test';
 insert into buy_admin.publisher(user_id) select id from auth.users where email='old@example.test';
 insert into public.risk_disclaimer_acceptances(user_id,version) select user_id,'2026-12-16.1' from buy_admin.publisher;

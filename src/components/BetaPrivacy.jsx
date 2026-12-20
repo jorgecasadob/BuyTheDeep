@@ -40,7 +40,7 @@ export default function BetaPrivacy({ privacy, expanded = false }) {
           <strong className="text-neutral-100">{t('Optional information.')}</strong>
           {' ' +
             t(
-              'Sex is optional. We use it for internal audience statistics and you can remove or change it in Account settings. Your Trading Log stores the ticker, dates, source, position type and self-reported outcome you enter, not money amounts or broker credentials. Use fictional practice positions during the beta. You can delete entries and change optional actual-outcome sharing. No practice positions are included in those outcome statistics. We do not sell personal data or use advertising trackers during this beta.',
+              'Sex is optional. We use it for internal audience statistics and you can remove or change it in Account settings. Your Trading Log stores the ticker, dates, source, position type, any target return percentage you set and the outcome you report. We do not collect investment amounts or broker credentials. Use fictional practice positions during the beta. You can delete entries and change optional actual-outcome sharing. No practice positions are included in those outcome statistics. We do not sell personal data or use advertising trackers during this beta.',
             )}
         </p>
         <p>
@@ -59,6 +59,10 @@ export default function BetaPrivacy({ privacy, expanded = false }) {
         </p>
         <p>
           <strong className="text-neutral-100">{t('Retention.')}</strong>
+          {' ' +
+            t(
+              'If we decline your beta request or you withdraw it, we delete the application email and our related correspondence within 30 days of the decision or withdrawal.',
+            )}
           {' ' +
             t(
               'The controller will review and delete or irreversibly anonymise beta personal data within 90 days after the beta ends, except where continued retention is required by law or you agree to continue using a later service. Account deletion requests can be made earlier.',

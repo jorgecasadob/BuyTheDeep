@@ -125,7 +125,7 @@ class Fixture:
             if email not in self.invites or self.find(email):
                 return self.error("signup_disabled", "Invitation required")
             if body["data"].get("acknowledgements") != {
-                "policies": "2026-12-18.1",
+                "policies": "2026-12-20.1",
                 "agreement": "2026-12-18.1",
                 "risk": "2026-12-16.1",
             }:

@@ -28,6 +28,10 @@ export default function SignupAgreements({
             {t(
               'Jorge Casado reviews beta requests at caroni.financials@gmail.com. Your email includes the details you enter and your three acknowledgements. Sex is optional. Contact this address to correct or withdraw your request. Never include a password.',
             )}
+            {' ' +
+              t(
+                'If we decline your beta request or you withdraw it, we delete the application email and our related correspondence within 30 days of the decision or withdrawal.',
+              )}
           </p>
         ) : (
           <>
