@@ -12,6 +12,9 @@ import { sexLabel } from './sex.js'
 // Public company inbox for support. Never use SMTP credentials here.
 export const SUPPORT_EMAIL = 'caroni.financials@gmail.com'
 
+export const INSTAGRAM_HANDLE = '@caroni_trading'
+export const INSTAGRAM_URL = 'https://www.instagram.com/caroni_trading/'
+
 export function supportMailto(subject, body = '') {
   return `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent('Buy the Deep — ' + subject)}${body ? '&body=' + encodeURIComponent(body) : ''}`
 }

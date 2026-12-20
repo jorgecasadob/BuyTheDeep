@@ -5,6 +5,7 @@
  * ticket data is sent or stored by the application.
  */
 
+import { InstagramLink } from './SupportLink.jsx'
 import { useLanguage } from '../lib/language-context.js'
 import { SUPPORT_EMAIL, supportMailto } from '../lib/support.js'
 
@@ -25,7 +26,7 @@ function SupportOption({ title, description, label, href }) {
 }
 
 export default function Support({ onNavigate }) {
-  const { t } = useLanguage()
+  const { t, language } = useLanguage()
   const help = supportMailto(t('Account help'), t('Tell us how we can help:'))
   const issue = supportMailto(
     t('Bug report'),
@@ -67,6 +68,17 @@ export default function Support({ onNavigate }) {
             'Choose a topic below to open a draft in your email app. Send the message from there, or copy our address to your preferred email service.',
           )}
         </p>
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-brand-line pt-4">
+          <div className="min-w-0">
+            <h3 className="font-semibold">Instagram</h3>
+            <p className="text-sm text-brand-muted">
+              {language === 'es'
+                ? 'Sigue a Caroni Trading. Para consultas sobre tu cuenta, escríbenos por correo.'
+                : 'Follow Caroni Trading. For help with your account, email us.'}
+            </p>
+          </div>
+          <InstagramLink />
+        </div>
       </section>
       <section aria-labelledby="support-topics">
         <h2 id="support-topics" className="text-xl font-semibold">

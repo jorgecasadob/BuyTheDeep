@@ -1,17 +1,12 @@
 import GrowthChart from './GrowthChart.jsx'
 import Playbook from './Playbook.jsx'
-import { useState } from 'react'
+import { useState, useEffect, useRef } from 'react'
+import Markets from './Markets.jsx'
 import { useLanguage } from '../lib/language-context.js'
 import { project } from '../lib/scenarios.js'
 import Brokers from './Brokers.jsx'
 
 const lessons = [
-  [
-    'Who owns a share?',
-    '¿Qué es una acción?',
-    'An exchange matches buyers and sellers. A share is a small ownership stake in a company. Common shares often carry votes, depending on the share class and broker arrangements. A dividend distributes cash or shares to eligible holders. Companies can cut or cancel it.',
-    'La bolsa reúne a compradores y vendedores. Una acción representa una parte de una empresa. Las acciones ordinarias suelen dar derecho a voto según su clase y las condiciones del bróker. Un dividendo reparte dinero o acciones entre los titulares con derecho a cobrarlo. Puede reducirse o eliminarse.',
-  ],
   [
     'From a first order to a swing trade',
     'De la primera orden al swing trading',
@@ -38,7 +33,7 @@ const number = (v) => (v.trim() === '' ? NaN : Number(v.replace(',', '.')))
 
 // Avoid changing the URL fragment used by account recovery.
 const topics = [
-  ['getting-started', 'Getting started', 'Primeros pasos'],
+  ['getting-started', 'Getting started with the strategy', 'Primeros pasos con la estrategia'],
   ['broker-finder', 'Brokers', 'Brókeres'],
   ['portfolio-simulator', 'Investment calculator', 'Calculadora de inversión'],
   ['learn-swing', 'Swing trading', 'Swing trading'],
@@ -320,45 +315,86 @@ function SwingBasics() {
 export default function Learn() {
   const { language } = useLanguage(),
     es = language === 'es'
+  // Keep the simulator and broker selection mounted while reading.
+  const [reading, setReading] = useState(false)
+  const returning = useRef(false)
+  useEffect(() => {
+    if (reading) jump('markets-title')
+    else if (returning.current) jump('markets-open')
+    returning.current = reading
+  }, [reading])
   return (
-    <section className="grid lg:grid-cols-2 items-start gap-4 mt-5">
-      <Contents />
-      <div className="lg:col-span-2 min-w-0">
-        <SwingBasics />
-      </div>
-      <Playbook />
-      <div className="space-y-4 min-w-0">
-        <article className={panel}>
-          <h2 tabIndex={-1} id="getting-started" className="text-xl font-bold">
-            {es ? 'Primeros pasos' : 'Getting started'}
-          </h2>
-          {lessons.map(([en, title, body, copy], i) => (
-            <details key={en} className="border-t border-brand-line pt-3">
-              <summary className="cursor-pointer font-semibold py-1">
-                <span className="text-brand-emerald-soft mr-2">0{i + 1}</span>
-                {es ? title : en}
-              </summary>
-              <p className="text-sm leading-relaxed text-neutral-300 mt-2">{es ? copy : body}</p>
-            </details>
-          ))}
-          <a
-            className="block text-sm text-brand-emerald-soft"
-            target="_blank"
-            rel="noopener noreferrer"
-            href="https://www.investor.gov/introduction-investing/investing-basics/how-stock-markets-work/types-orders"
+    <>
+      {reading && <Markets onBack={() => setReading(false)} />}
+      <div hidden={reading}>
+        <section className="grid lg:grid-cols-2 items-start gap-4 mt-5">
+          <button
+            id="markets-open"
+            type="button"
+            onClick={() => setReading(true)}
+            className="lg:col-span-2 flex items-center justify-between gap-4 rounded-2xl border border-brand-line bg-brand-panel p-5 text-left hover:border-brand-emerald-soft"
           >
-            Investor.gov · {es ? 'Tipos de órdenes (inglés)' : 'Order types'} ↗
-          </a>
-        </article>
-        <Brokers />
+            <span>
+              <span className="block text-xs font-bold uppercase tracking-widest text-brand-emerald-soft">
+                {es ? 'Para principiantes' : 'New to investing?'}
+              </span>
+              <span className="block text-xl font-bold mt-1">
+                {es ? 'Cómo funcionan los mercados' : 'How markets work'}
+              </span>
+              <span className="block text-sm text-neutral-300 mt-1">
+                {es
+                  ? 'Bolsas, acciones, índices, horarios, divisas y materias primas.'
+                  : 'Exchanges, shares, indices, trading hours, currencies and commodities.'}
+              </span>
+            </span>
+            <span
+              aria-hidden="true"
+              className="glass-secondary grid size-11 shrink-0 place-items-center text-xl text-brand-emerald-soft"
+            >
+              →
+            </span>
+          </button>
+          <Contents />
+          <div className="lg:col-span-2 min-w-0">
+            <SwingBasics />
+          </div>
+          <Playbook />
+          <div className="space-y-4 min-w-0">
+            <article className={panel}>
+              <h2 tabIndex={-1} id="getting-started" className="text-xl font-bold">
+                {es ? 'Primeros pasos con la estrategia' : 'Getting started with the strategy'}
+              </h2>
+              {lessons.map(([en, title, body, copy], i) => (
+                <details key={en} className="border-t border-brand-line pt-3">
+                  <summary className="cursor-pointer font-semibold py-1">
+                    <span className="text-brand-emerald-soft mr-2">0{i + 1}</span>
+                    {es ? title : en}
+                  </summary>
+                  <p className="text-sm leading-relaxed text-neutral-300 mt-2">
+                    {es ? copy : body}
+                  </p>
+                </details>
+              ))}
+              <a
+                className="block text-sm text-brand-emerald-soft"
+                target="_blank"
+                rel="noopener noreferrer"
+                href="https://www.investor.gov/introduction-investing/investing-basics/how-stock-markets-work/types-orders"
+              >
+                Investor.gov · {es ? 'Tipos de órdenes (inglés)' : 'Order types'} ↗
+              </a>
+            </article>
+            <Brokers />
+          </div>
+          <Calculator />
+          <button
+            className="lg:col-span-2 glass-secondary min-h-11 justify-self-center px-5 text-sm"
+            onClick={() => jump('learn-index')}
+          >
+            {es ? 'Volver al índice' : 'Back to topics'} ↑
+          </button>
+        </section>
       </div>
-      <Calculator />
-      <button
-        className="lg:col-span-2 glass-secondary min-h-11 justify-self-center px-5 text-sm"
-        onClick={() => jump('learn-index')}
-      >
-        {es ? 'Volver al índice' : 'Back to topics'} ↑
-      </button>
-    </section>
+    </>
   )
 }
