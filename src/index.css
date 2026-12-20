@@ -36,6 +36,20 @@
   color: var(--color-neutral-100);
 }
 
+/* Let short screens share the viewport with the footer. Long pages scroll normally. */
+#root {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+}
+#root > :is(.auth-shell, .dashboard) {
+  flex: 1 0 auto;
+  min-height: auto;
+}
+#root > footer {
+  margin-top: auto;
+}
+
 body {
   margin: 0;
   min-width: 280px;

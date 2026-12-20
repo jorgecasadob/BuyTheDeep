@@ -10,6 +10,7 @@ import { createRoot } from 'react-dom/client'
 import './index.css'
 import './glass.css'
 
+import CompanyFooter from './components/CompanyFooter.jsx'
 import Dashboard from './components/Dashboard.jsx'
 import AuthGate from './components/AuthGate.jsx'
 import { LanguageProvider } from './components/Language.jsx'
@@ -20,6 +21,7 @@ createRoot(document.getElementById('root')).render(
     <ThemeProvider>
       <LanguageProvider>
         <AuthGate>{(props) => <Dashboard {...props} />}</AuthGate>
+        <CompanyFooter />
       </LanguageProvider>
     </ThemeProvider>
   </StrictMode>,

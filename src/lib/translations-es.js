@@ -7,6 +7,8 @@
 
 // English source strings are stable keys; Spanish is a faithful UI translation.
 export const spanish = Object.freeze({
+  'All rights reserved.': 'Todos los derechos reservados.',
+  'Miami, Florida, USA': 'Miami, Florida, EE. UU.',
   'Crypto overview': 'Resumen de criptomonedas',
   'Simulated prices · USD · For practice only': 'Precios simulados · USD · Solo para practicar',
   Crypto: 'Cripto',
