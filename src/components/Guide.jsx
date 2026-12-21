@@ -75,15 +75,29 @@ export default function Guide({ demo = false, onNavigate }) {
               action={t('Open research')}
               onOpen={() => onNavigate('research')}
             >
+              <p>{t('Enter a ticker, such as NVDA, and choose one option.')}</p>
+              <dl className="space-y-3">
+                <div>
+                  <dt className="font-semibold text-brand-emerald-soft">{t('Get quote')}</dt>
+                  <dd>
+                    {t(
+                      'For a quick check, see the price, daily change, trading volume, market cap and how far the price is from its 52-week high and low.',
+                    )}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="font-semibold text-brand-emerald-soft">{t('Analyse stock')}</dt>
+                  <dd>
+                    {t(
+                      'Includes the quote, so you can go straight here. Explore the price chart, trend (EMA 21), volatility (ATR 14) and strategy score. When available, you can also compare financial results across up to five fiscal years.',
+                    )}
+                  </dd>
+                </div>
+              </dl>
               <p>
                 {t(
-                  'Open a result using Research, or enter a ticker and select Analyse stock. Look at the long-term price chart and the reported financial history (up to five fiscal years, where available).',
+                  'Opening a scanner result takes you straight to the analysis. Either option lets you copy the ticker to your trading log.',
                 )}
-              </p>
-              <p>
-                {es
-                  ? 'Cambia el periodo del gráfico y consulta la comparación anual. Si quieres registrar una posición, abre el registro desde la ficha para copiar el símbolo.'
-                  : 'Change the chart period and review the annual comparison. To log a position, open the log from the company view to carry over its ticker.'}
               </p>
             </GuideStep>
           </li>

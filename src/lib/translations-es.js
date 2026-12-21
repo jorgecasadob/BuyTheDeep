@@ -155,8 +155,14 @@ export const spanish = Object.freeze({
     'Provisional significa que faltan datos o comprobaciones, incluida actualmente la participación institucional. La puntuación no es una señal de compra, una probabilidad de éxito ni una previsión.',
   'Research the company': 'Analiza la empresa',
   'Open research': 'Abrir análisis',
-  'Open a result using Research, or enter a ticker and select Analyse stock. Look at the long-term price chart and the reported financial history (up to five fiscal years, where available).':
-    'Abre un resultado desde Análisis o introduce un símbolo bursátil y selecciona Analizar acción. Consulta el gráfico de precios a largo plazo y el historial financiero publicado (hasta cinco ejercicios fiscales, según disponibilidad).',
+  'Enter a ticker, such as NVDA, and choose one option.':
+    'Introduce un símbolo bursátil, como NVDA, y elige una opción.',
+  'For a quick check, see the price, daily change, trading volume, market cap and how far the price is from its 52-week high and low.':
+    'Consulta el precio, la variación diaria, el volumen, la capitalización bursátil y la distancia al máximo y al mínimo de las últimas 52 semanas.',
+  'Includes the quote, so you can go straight here. Explore the price chart, trend (EMA 21), volatility (ATR 14) and strategy score. When available, you can also compare financial results across up to five fiscal years.':
+    'Ya incluye la cotización, así que puedes ir directamente a esta opción. Consulta el gráfico de precios, la tendencia (MME de 21 días), la volatilidad (ATR de 14 días) y la puntuación de la estrategia. Si hay datos disponibles, también puedes comparar los resultados de hasta cinco ejercicios fiscales.',
+  'Opening a scanner result takes you straight to the analysis. Either option lets you copy the ticker to your trading log.':
+    'Al abrir un resultado del buscador, accedes directamente al análisis. Ambas opciones te permiten copiar el símbolo al diario de operaciones.',
   "Compare the current P/E (price relative to earnings) with the company's own history. EMA21 shows price relative to the recent trend; ATR14 measures price volatility. Check profit, cash flow and debt to assess financial health.":
     'Compara el PER actual (precio respecto al beneficio) con el historial de la empresa. La MME de 21 días muestra el precio respecto a la tendencia reciente; el ATR de 14 días mide la volatilidad. Revisa los beneficios, el flujo de caja y la deuda para evaluar la salud financiera.',
   'Find out why the price fell. A discount to a past high does not establish fair value or guarantee a recovery. Consider whether the business and your original assumptions remain sound.':

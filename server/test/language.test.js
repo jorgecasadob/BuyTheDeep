@@ -336,7 +336,14 @@ test('both languages and themes render registration, risk, account, company anal
           assert.ok(learn.includes(translate(language, key)), key)
           assert.ok(!guide.includes(translate(language, key)), key)
         }
-        for (const key of ['Open scanner', 'Open research', 'Open trading log', 'During the beta:'])
+        for (const key of [
+          'Open scanner',
+          'Open research',
+          'Get quote',
+          'Analyse stock',
+          'Open trading log',
+          'During the beta:',
+        ])
           assert.ok(guide.includes(translate(language, key)), key)
         assert.ok(learn.includes('+15%') && learn.includes('−15%'))
         assert.ok(!render(Guide, { demo: false }).includes(translate(language, 'During the beta:')))
