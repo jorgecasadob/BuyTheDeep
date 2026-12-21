@@ -8,7 +8,7 @@ import { versions } from '../../src/lib/signup.js'
 import { translate } from '../../src/lib/i18n.js'
 
 test('New registration receipts require the same document versions as the client', () => {
-  const sql = readFileSync(new URL('../../supabase/007_beta_privacy.sql', import.meta.url), 'utf8')
+  const sql = readFileSync(new URL('../../supabase/008_applications.sql', import.meta.url), 'utf8')
   assert.deepEqual(JSON.parse(sql.match(/docs is distinct from '([^']+)'/)[1]), versions)
   assert.doesNotMatch(sql, /(?:update|delete from) buy_admin\.signup_receipts/i)
 })

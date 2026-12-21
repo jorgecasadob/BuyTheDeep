@@ -7,6 +7,28 @@
 
 // English source strings are stable keys; Spanish is a faithful UI translation.
 export const spanish = Object.freeze({
+  'Pending approval': 'Pendiente de aprobación',
+  'Your email is verified. We will email you when your beta access is approved.':
+    'Tu correo está verificado. Te avisaremos por correo cuando se apruebe tu acceso a la beta.',
+  'Check your email to confirm your address. Once approved, simply sign in.':
+    'Revisa tu correo para confirmar tu dirección. Cuando recibas la aprobación, solo tendrás que iniciar sesión.',
+  'Register once and confirm your email. We will email you when approved. You must be 18 or older.':
+    'Regístrate una sola vez y confirma tu correo. Te avisaremos cuando se apruebe tu acceso. Debes tener al menos 18 años.',
+  'For in-app applications, Supabase stores your pending account. The reviewer sees your name and verified email. Brevo sends your welcome email in your chosen language after approval. We delete declined or withdrawn applications and pending accounts within 30 days of that decision.':
+    'Cuando solicitas acceso desde la aplicación, Supabase guarda tu cuenta pendiente. El responsable ve tu nombre y correo verificado. Tras la aprobación, Brevo envía la bienvenida en tu idioma. Eliminamos las solicitudes rechazadas o retiradas y las cuentas pendientes correspondientes en un plazo de 30 días desde esa decisión.',
+  'Beta applications': 'Solicitudes de acceso a la beta',
+  'Refresh applications': 'Actualizar solicitudes',
+  'No verified applications waiting.': 'No hay solicitudes verificadas pendientes.',
+  'Approve & welcome': 'Aprobar y enviar bienvenida',
+  'Retry welcome email': 'Reenviar bienvenida',
+  'Approved. Brevo accepted the welcome email.':
+    'Acceso aprobado. Brevo ha aceptado el correo de bienvenida.',
+  'Brevo accepted the email, but its status could not be saved. Check Brevo before retrying.':
+    'Brevo ha aceptado el correo, pero no se pudo guardar su estado. Revisa Brevo antes de reenviarlo.',
+  'Approved. Check Brevo before retrying in two minutes.':
+    'Acceso aprobado. Revisa Brevo antes de volver a intentarlo en dos minutos.',
+  'Refresh to check the application status before trying again.':
+    'Actualiza la lista para comprobar el estado antes de volver a intentarlo.',
   'All rights reserved.': 'Todos los derechos reservados.',
   'Miami, Florida, USA': 'Miami, Florida, EE. UU.',
   'Crypto overview': 'Resumen de criptomonedas',

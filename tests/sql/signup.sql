@@ -5,7 +5,7 @@ create schema auth;
 create function auth.uid() returns uuid language sql as $$ select null::uuid $$;
 create table auth.users (
   id uuid primary key default gen_random_uuid(), email text unique,
-  email_confirmed_at timestamptz, raw_user_meta_data jsonb
+  email_confirmed_at timestamptz, raw_app_meta_data jsonb default '{"provider":"email"}', raw_user_meta_data jsonb
 );
 \ir ../../supabase/schema.sql
 \ir ../../supabase/001_country.sql

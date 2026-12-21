@@ -86,6 +86,7 @@ export function AuthForm({
   initialNotice = '',
   initialError = '',
   onLoginComplete,
+  applications = false,
   betaMode,
   privacy,
 }) {
@@ -159,7 +160,13 @@ export function AuthForm({
           email: fields.email,
           password: fields.password,
           options: {
-            data: { ...fields.metadata, acknowledgements: versions },
+            data: {
+              ...fields.metadata,
+              acknowledgements: versions,
+              ...(applications
+                ? { application: 'v1', language: locale.startsWith('es') ? 'es' : 'en' }
+                : {}),
+            },
             emailRedirectTo: window.location.origin,
           },
         })
@@ -168,7 +175,11 @@ export function AuthForm({
         setForm((previous) => ({ ...previous, password: '', passwordConfirm: '' }))
         if (!data.session) {
           setMode('login')
-          setNotice('Check your email for a confirmation link, then return to sign in.')
+          setNotice(
+            applications
+              ? 'Check your email to confirm your address. Once approved, simply sign in.'
+              : 'Check your email for a confirmation link, then return to sign in.',
+          )
         }
       } else if (isForgot) {
         const { error: authError } = await client.auth.resetPasswordForEmail(form.email.trim(), {
@@ -202,7 +213,7 @@ export function AuthForm({
         onLoginComplete?.()
       }
     } catch (err) {
-      setError(authMessage(err, activeMode, betaMode === 'invited'))
+      setError(authMessage(err, activeMode, !applications && betaMode === 'invited'))
     } finally {
       setBusy(false)
     }
@@ -246,9 +257,13 @@ export function AuthForm({
             ? t(
                 'Enter your details and review all three documents. You can check the email before sending it. No account is created yet.',
               )
-            : betaMode === 'invited'
-              ? t('Use the exact email address you were invited with. You must be 18 or older.')
-              : t('Join the private beta. You must be 18 or older.')
+            : applications
+              ? t(
+                  'Register once and confirm your email. We will email you when approved. You must be 18 or older.',
+                )
+              : betaMode === 'invited'
+                ? t('Use the exact email address you were invited with. You must be 18 or older.')
+                : t('Join the private beta. You must be 18 or older.')
           : isForgot
             ? t('Enter the email address associated with your account.')
             : isReset
@@ -260,7 +275,7 @@ export function AuthForm({
           <BetaPrivacy privacy={privacy} />
         </div>
       )}
-      {isRegister && canRegister && !draft && (
+      {isRegister && canRegister && !applications && !draft && (
         <button
           type="button"
           className="mb-5 text-sm text-brand-gold-soft underline"
@@ -537,7 +552,11 @@ export default function AuthGate({ children }) {
         if (!active) return
         setClient(supabase)
         setRegistrationEnabled(config.registrationEnabled === true)
-        setBetaConfig({ betaMode: config.betaMode, privacy: config.privacy })
+        setBetaConfig({
+          applications: config.applications === true,
+          betaMode: config.betaMode,
+          privacy: config.privacy,
+        })
         subscription = supabase.auth.onAuthStateChange((event, nextSession) => {
           if (!active) return
           const token = redirectRef.current.token
@@ -726,6 +745,7 @@ export default function AuthGate({ children }) {
       <AuthForm
         key="recover"
         client={client}
+        applications={betaConfig?.applications}
         betaMode={betaConfig?.betaMode}
         privacy={betaConfig?.privacy}
         recovering
@@ -741,6 +761,7 @@ export default function AuthGate({ children }) {
       <AuthForm
         key="signin"
         client={client}
+        applications={betaConfig?.applications}
         betaMode={betaConfig?.betaMode}
         privacy={betaConfig?.privacy}
         registrationEnabled={registrationEnabled}
@@ -756,7 +777,12 @@ export default function AuthGate({ children }) {
     return (
       <Shell>
         <h2 className="text-xl font-bold">
-          {accountError ? t('Unable to load your account') : t('Loading your account')}
+          {accountError ===
+          'Your email is verified. We will email you when your beta access is approved.'
+            ? t('Pending approval')
+            : accountError
+              ? t('Unable to load your account')
+              : t('Loading your account')}
         </h2>
         <p role="status" className="mt-3 text-sm text-neutral-400">
           {accountError ? errorText(accountError) : t('Verifying your session and profile…')}

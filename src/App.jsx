@@ -8,6 +8,7 @@
 import { useLanguage } from './lib/language-context.js'
 import { LanguageSwitch } from './components/Language.jsx'
 import { ThemeSwitch } from './components/Theme.jsx'
+import Reviews from './components/Reviews.jsx'
 import NewsRibbon from './components/NewsRibbon.jsx'
 import Brand from './components/Brand.jsx'
 import BetaPrivacy from './components/BetaPrivacy.jsx'
@@ -188,6 +189,7 @@ export default function App({ account, privacy, onSignOut, logoutError, onProfil
         )}
       </header>
       <main className="mx-auto max-w-6xl px-4 py-5 sm:px-8 sm:py-8">
+        {account?.reviewer && <Reviews key={account.id} />}
         {demo && (
           <div role="note" className="demo-note mb-5 rounded-xl border px-4 py-3 text-sm">
             <svg

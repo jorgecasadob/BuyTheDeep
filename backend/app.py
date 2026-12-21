@@ -17,6 +17,7 @@ from .demo import DEMO_SOURCE, DEMO_UNIVERSE, DemoClient
 from .fmp import FmpClient
 from .news import Bulletin
 from .research import ResearchService
+from .reviews import register_reviews, rpc
 from .scanner import MarketScanner
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -103,6 +104,17 @@ def create_app(
                 if not g.beta_owner and (
                     not beta.invited or auth.is_beta_member(header) is not True
                 ):
+                    if (
+                        beta.invited
+                        and request.path == "/api/account"
+                        and os.getenv("BREVO_API_KEY")
+                    ):
+                        if rpc(auth, "buy_review_pending", {}, header[7:]) is True:
+                            return error_response(
+                                403,
+                                "PENDING",
+                                "Your email is verified. We will email you when your beta access is approved.",
+                            )
                     raise AuthError(
                         403,
                         "BETA_PRIVATE",
@@ -159,6 +171,8 @@ def create_app(
         return "Unexpected server error.", 500
 
     # Account bootstrap and disclosure endpoints are available before risk acceptance.
+    register_reviews(app, auth, beta)
+
     @app.get("/api/auth/config")
     def auth_config():
         if not demo:
@@ -176,6 +190,11 @@ def create_app(
         }
         if beta.invited:
             result["privacy"] = beta.privacy
+            if ready and os.getenv("BREVO_API_KEY"):
+                try:
+                    result["applications"] = rpc(auth, "buy_review_open", {}) is True
+                except Exception:
+                    result["registrationEnabled"] = False
         return jsonify(result)
 
     def account_response(account):
@@ -187,6 +206,11 @@ def create_app(
             **account,
             "dataMode": "demo",
             "betaMode": "invited" if beta.invited else "owner",
+            **(
+                {"reviewer": True}
+                if g.beta_owner and beta.invited and os.getenv("BREVO_API_KEY")
+                else {}
+            ),
             "emailChangeEnabled": bool(beta.owner_id) or not g.beta_owner,
         }
 

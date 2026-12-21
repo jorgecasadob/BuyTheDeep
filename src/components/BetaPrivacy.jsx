@@ -61,6 +61,10 @@ export default function BetaPrivacy({ privacy, expanded = false }) {
           <strong className="text-neutral-100">{t('Retention.')}</strong>
           {' ' +
             t(
+              'For in-app applications, Supabase stores your pending account. The reviewer sees your name and verified email. Brevo sends your welcome email in your chosen language after approval. We delete declined or withdrawn applications and pending accounts within 30 days of that decision.',
+            )}
+          {' ' +
+            t(
               'If we decline your beta request or you withdraw it, we delete the application email and our related correspondence within 30 days of the decision or withdrawal.',
             )}
           {' ' +

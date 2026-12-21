@@ -581,6 +581,59 @@ try {
   await login(owner, newPassword)
   await heading('Opportunity scanner')
   check('Password-reset request, simulated recovery link, new password and re-login')
+  // Review mode uses the real signup form directly, without opening a mail client.
+  const queue = await context({ viewport: { width: 360, height: 800 } })
+  await queue.route('**/api/auth/config', async (route) => {
+    const response = await route.fetch()
+    await route.fulfill({ response, json: { ...(await response.json()), applications: true } })
+  })
+  await open(queue)
+  await button('Register').click()
+  assert.equal(await button('Need an invitation? Request beta access').count(), 0)
+  await input('password').waitFor()
+  await waitText(
+    'Register once and confirm your email. We will email you when approved. You must be 18 or older.',
+  )
+  await queue.route('**/api/account', (route) =>
+    route.fulfill({
+      status: 403,
+      json: {
+        code: 'PENDING',
+        message: 'Your email is verified. We will email you when your beta access is approved.',
+      },
+    }),
+  )
+  await button('Sign in').first().click()
+  await login(owner, newPassword)
+  await heading('Pending approval')
+  assert.equal(await button('Trading Log').count(), 0)
+  await queue.close()
+  check('Single registration and restricted pending screen')
+
+  const reviewer = await context()
+  await reviewer.route('**/api/account', async (route) => {
+    const response = await route.fetch()
+    await route.fulfill({ response, json: { ...(await response.json()), reviewer: true } })
+  })
+  const actions = []
+  await reviewer.route('**/api/beta/review', (route) => {
+    const data = route.request().postDataJSON()
+    actions.push(data)
+    return route.fulfill({
+      json:
+        data.action === 'list'
+          ? [{ id: 'sample', name: 'Test Guest', email: guest, approved: false }]
+          : { status: 'sent' },
+    })
+  })
+  await open(reviewer)
+  await login(owner, newPassword)
+  await page.getByText('Beta applications', { exact: true }).click()
+  await button('Approve & welcome').click()
+  await waitText('Approved. Brevo accepted the welcome email.')
+  assert.deepEqual(actions, [{ action: 'list' }, { action: 'approve', id: 'sample' }])
+  await reviewer.close()
+  check('Owner queue approves by ID and shows delivery status')
 
   // New independent mobile user exercises invitations and account isolation.
   const mobile = await context({
