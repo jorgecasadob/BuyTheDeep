@@ -271,7 +271,7 @@ function OpenPosition({ demo, draft, account, store, onSaved, onClearDraft, disa
             autoCapitalize="characters"
             autoComplete="off"
             spellCheck={false}
-            placeholder={demo ? t('DEMO01 or NVDA') : 'NVDA'}
+            placeholder="NVDA"
             disabled={busy || disabled}
             className={field}
           />
@@ -614,7 +614,7 @@ export default function TradingLog({
   const { t, errorText, language } = useLanguage()
   const [loadedFor, setLoadedFor] = useState(null)
   const [rows, setRows] = useState([])
-  const [mode, setMode] = useState((draft?.practice ?? demo) ? 'practice' : 'actual')
+  const [mode, setMode] = useState('actual')
   const [status, setStatus] = useState('all')
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')

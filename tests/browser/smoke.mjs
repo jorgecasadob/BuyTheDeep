@@ -267,11 +267,48 @@ try {
   await page.getByText(/Upcoming FOMC/).waitFor()
   check('Expired scheduled release disappears without a network refresh')
   check('Existing user can decline, sign out and accept on next login')
-  await waitText('Private beta — fictional data.')
+  await waitText('Historical beta · 20 Dec 2024')
   assert.equal((await control()).acknowledgements, 1)
   check('Incorrect password rejected, login, account-bound risk acknowledgement and demo warning')
 
   await scanComplete()
+  assert.equal(await page.locator('#quote-panel > iframe').count(), 0)
+  const embed = 'https://www.tradingview-widget.com/embed-widget/market-quotes/**'
+  await page.route(embed, (route) =>
+    route.fulfill({ contentType: 'text/html', body: '<p>Fixture quotes</p>' }),
+  )
+  await page.route(
+    'https://www.tradingview-widget.com/embed-widget/mini-symbol-overview/**',
+    (route) => route.fulfill({ contentType: 'text/html', body: '<p>Chart fixture</p>' }),
+  )
+  await button('Show real quotes').click()
+  await page.frameLocator('#quote-panel > iframe').getByText('Fixture quotes').waitFor()
+  assert.match(
+    decodeURIComponent(await page.locator('#quote-panel > iframe').getAttribute('src')),
+    /NASDAQ:NVDA/,
+  )
+  const cards = page.getByRole('region', { name: 'Market cards' })
+  for (const n of [10, 20]) {
+    await button(n + ' stocks').click()
+    const symbols = await cards
+      .locator('iframe')
+      .evaluateAll((nodes) =>
+        nodes.map((node) => JSON.parse(decodeURIComponent(new URL(node.src).hash.slice(1))).symbol),
+      )
+    const snapshot = await page.locator('#quote-panel > iframe').getAttribute('src')
+    assert.equal(new Set(symbols).size, n)
+    assert.deepEqual(
+      symbols,
+      JSON.parse(decodeURIComponent(new URL(snapshot).hash.slice(1))).symbolsGroups[0].symbols.map(
+        (row) => row.name,
+      ),
+    )
+    assert.equal(await page.locator('[aria-label^="Rank "]:visible').count(), 0)
+  }
+  await button('Hide quotes').click()
+  assert.equal(await page.locator('#quote-panel iframe').count(), 0)
+  assert.equal(await page.locator('#quote-panel > iframe').count(), 0)
+  check('Isolated quote panel loads only on request')
   // Check that the floating navigation is usable over a populated scanner.
   const dock = page.locator('.section-tabs')
   await page.evaluate(() => window.scrollTo(0, 900))
@@ -290,12 +327,15 @@ try {
   await button('Research →').first().click()
   await heading('Company research')
   await heading('Five-year financial comparison')
-  await page.getByText('Fictional price series for demonstration only.').waitFor()
-  assert(await page.getByText(/5 fiscal years/).count())
+  await page
+    .getByText(/Historical daily closes/)
+    .first()
+    .waitFor()
+  await page.getByText('No annual financial statements returned.').waitFor()
   const selected = await input('ticker').inputValue()
-  await input('ticker').fill(selected === 'DEMO01' ? 'DEMO02' : 'DEMO01')
+  await input('ticker').fill(selected === 'AAPL' ? 'MSFT' : 'AAPL')
   await button('Get quote').click()
-  await page.getByText('Synthetic prices and company metrics; not actual market data.').waitFor()
+  await page.getByText('Historical close only. No current price is shown.').waitFor()
   await nav('Scanner')
   await button('Research →').first().click()
   await heading('Five-year financial comparison')
@@ -305,18 +345,21 @@ try {
   assert.equal(await input('log-symbol').inputValue(), selected)
   await nav('Research')
   check('Reopening the same scanner result resets the quote and trading draft')
-  await input('ticker').fill('DEMO01')
+  await input('ticker').fill('AAPL')
   await button('Get quote').click()
-  await page.getByText('Synthetic prices and company metrics; not actual market data.').waitFor()
+  await page.getByText('Historical close only. No current price is shown.').waitFor()
   await button('Analyse stock').click()
   await heading('Five-year financial comparison')
-  await page.getByText('Fictional price series for demonstration only.').waitFor()
-  check('Scanner-to-research, standalone quotes, 20-year history and five-year financial report')
+  await page
+    .getByText(/Historical daily closes/)
+    .first()
+    .waitFor()
+  check('Scanner-to-research, standalone quotes, historical chart and missing annual reports')
 
   await button('Log position').first().click()
   await heading('Record an open position')
   const demoSymbol = await input('log-symbol').inputValue()
-  assert(/^DEMO\d+$/.test(demoSymbol))
+  assert.equal(demoSymbol, 'AAPL')
   assert.equal(await input('log-type').inputValue(), 'practice')
   await button('Record position').click()
   await closeTrade(demoSymbol, 12.5)
@@ -383,7 +426,9 @@ try {
   await page.reload()
   await heading('Opportunity scanner')
   await nav('Trading log')
-  await button('Actual').click()
+  await heading('Trading performance')
+  assert.equal(await button('Actual').getAttribute('aria-pressed'), 'true')
+  assert.equal(await button('Practice').getAttribute('aria-pressed'), 'false')
   await page.getByLabel('NVDA closed position', { exact: true }).waitFor()
   const state = await control()
   assert(
@@ -406,11 +451,24 @@ try {
     'Practice/actual log, close, edit returns, performance and date filters, reload, cancel/remove',
   )
 
-  await nav('Guide')
-  await heading('How to use Buy the Deep')
+  await nav('User guide')
+  await heading('User guide')
   await heading('How to use the app')
   assert.equal(await page.getByText('The Caroni Trading playbook').count(), 0)
   await nav('Learn')
+  await page.locator('#crypto-basics-open').click()
+  await heading('Crypto essentials')
+  const lesson = page.getByRole('region', { name: 'Crypto essentials' })
+  assert.equal(await lesson.locator('dt').count(), 4)
+  for (const item of await lesson.locator('summary').all()) await item.click()
+  await lesson.getByText(/17.6%/).waitFor()
+  await button('Back to Learn').click()
+  await page.locator('#crypto-basics-open:focus').waitFor()
+  await page.locator('#markets-open').click()
+  await page.locator('#markets-title').waitFor()
+  await page.locator('section[aria-labelledby="markets-title"] button').first().click()
+  await page.locator('#markets-open:focus').waitFor()
+  check('Independent Learn pages and focus return')
   await heading('A swing-trading mindset')
   const topics = page.getByRole('navigation', { name: 'Jump to a topic' })
   const jumps = topics.getByRole('button')
@@ -474,7 +532,7 @@ try {
   await button('+50', averaging).click()
   await waitText('$96.67', averaging)
   check('Weighted average cost, unchanged immediate loss and downside exposure')
-  await nav('Guide')
+  await nav('User guide')
   await button('Open research').click()
   await heading('Company research')
   await nav('Support')
@@ -501,8 +559,8 @@ try {
   assert(!(await menuOpen()))
   assert(await trigger.evaluate((el) => document.activeElement === el))
   await trigger.click()
-  await nav('Guide')
-  await heading('How to use Buy the Deep')
+  await nav('User guide')
+  await heading('User guide')
   assert(!(await menuOpen()))
   const home = button('Buy the Deep — Back to home')
   // Press the icon itself. Only the enclosing home button should scale.
@@ -703,7 +761,10 @@ try {
   await assertMobileFits()
   await button('Research →').first().click()
   await heading('Five-year financial comparison')
-  await page.getByText('Fictional price series for demonstration only.').waitFor()
+  await page
+    .getByText(/Historical daily closes/)
+    .first()
+    .waitFor()
   await assertMobileFits()
   await nav('Trading log')
   await heading('Record an open position')
@@ -711,7 +772,7 @@ try {
   await assertMobileFits()
   for (const [section, title] of [
     ['Research', 'Company research'],
-    ['Guide', 'How to use Buy the Deep'],
+    ['User guide', 'User guide'],
     ['Support', 'Support'],
     ['Scanner', 'Opportunity scanner'],
   ]) {
@@ -722,6 +783,12 @@ try {
   await button('Español').click()
   await heading('Buscador de oportunidades')
   await nav('Aprende')
+  await page.locator('#crypto-basics-open').click()
+  await heading('Guía de criptomonedas')
+  await page.getByText(/Cómo funciona el staking/).click()
+  await page.getByText(/17,6 %/).waitFor()
+  await assertMobileFits()
+  await button('Volver a Aprende').click()
   await heading('La estrategia de Caroni Trading')
   await heading('La paciencia es parte de la estrategia')
   await waitText('+3,43%')

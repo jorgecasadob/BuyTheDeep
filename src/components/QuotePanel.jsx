@@ -136,9 +136,11 @@ export default function QuotePanel({ quote }) {
         <p className="text-brand-muted">
           {quote.simulated
             ? t('Synthetic prices and company metrics; not actual market data.')
-            : t(
-                'Data may be delayed or incomplete depending on your plan. Currency is omitted when not established.',
-              )}
+            : quote.dataType === 'archive'
+              ? t('Historical close only. No current price is shown.')
+              : t(
+                  'Data may be delayed or incomplete depending on your plan. Currency is omitted when not established.',
+                )}
         </p>
       </div>
     </div>

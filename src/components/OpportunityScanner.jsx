@@ -46,6 +46,9 @@ function Opportunity({ row, index, onViewReport, onLogPosition }) {
             <p className="text-xs text-neutral-400 truncate">
               {company(analysis.profile.name || quote.name)}
             </p>
+            <p className="text-xs text-brand-muted">
+              {quote.dataType === 'archive' && quote.marketDate}
+            </p>
           </div>
         </div>
         <div className="shrink-0 text-right">
@@ -62,8 +65,12 @@ function Opportunity({ row, index, onViewReport, onLogPosition }) {
           <dd className="mt-1 font-semibold tabular-nums">{cash(metrics.marketCap, true)}</dd>
         </div>
         <div>
-          <dt className="text-brand-muted">{t('Trailing P/E')}</dt>
-          <dd className="mt-1 font-semibold tabular-nums">{n(metrics.pe, '×')}</dd>
+          <dt className="text-brand-muted">
+            {quote.dataType === 'archive' ? t('52W high') : t('Trailing P/E')}
+          </dt>
+          <dd className="mt-1 font-semibold tabular-nums">
+            {quote.dataType === 'archive' ? cash(quote.yearHigh) : n(metrics.pe, '×')}
+          </dd>
         </div>
         <div>
           <dt className="text-brand-muted">{t('EMA21 deviation')}</dt>
@@ -167,7 +174,7 @@ export default function OpportunityScanner({
             <p className="mt-1 text-sm text-neutral-400">
               {universeSize}{' '}
               {demo
-                ? t('fictional companies · Synthetic test scan')
+                ? t('US stocks · 20 Dec 2024 close')
                 : t('curated US-listed companies · Automatic daily scan')}
             </p>
           </div>
@@ -252,7 +259,7 @@ export default function OpportunityScanner({
             'Initial screen: $10B+ market cap, at least 15% below the 52-week high. Up to 20 of the largest drawdowns undergo detailed analysis.',
           ) + ' '}
           {demo
-            ? t('All values are generated examples. No market data or API quota is used.')
+            ? t('Historical sample. Earnings and ownership are unavailable.')
             : t(
                 'This is a curated universe, not the complete S&P 500 or Nasdaq-100. Results are shared for 24 hours within this local server.',
               )}
@@ -321,8 +328,18 @@ export default function OpportunityScanner({
         </div>
       )}
       <p className="text-xs text-brand-muted">
+        {demo && (
+          <a
+            className="underline text-brand-emerald-soft mr-2"
+            href="https://www.kaggle.com/datasets/andrewmvd/sp-500-stocks/versions/1022"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Larxel · 2024-12-20 ↗
+          </a>
+        )}
         {demo
-          ? t('Illustrative ranking only, based on invented financials.')
+          ? t('Ranked on available historical indicators only.')
           : t('Ranked by earned alignment points among companies without a known failed gate.')}
         {' ' + t('Institutional ownership remains unverified.') + ' '}
         {extra.length > 0 &&

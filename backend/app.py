@@ -10,10 +10,10 @@ from pathlib import Path
 from flask import Flask, abort, g, jsonify, request, send_from_directory
 from werkzeug.exceptions import HTTPException, RequestEntityTooLarge
 
+from .archive import SOURCE, STOCKS, ArchiveClient
 from .auth import SupabaseAuth, accepted, valid_acceptance
 from .beta import hosted_beta_config, privacy_from_env
 from .common import ApiError, AuthError
-from .demo import DEMO_SOURCE, DEMO_UNIVERSE, DemoClient
 from .fmp import FmpClient
 from .news import Bulletin
 from .research import ResearchService
@@ -45,7 +45,7 @@ def create_app(
         # Hosted mode always overrides any supplied live client and persistence.
         beta = hosted_beta_config(auth, owner_email, owner_id, beta_mode, privacy)
     if demo or local_demo:
-        client, scan_store, budget = DemoClient(), None, None
+        client, scan_store, budget = ArchiveClient(), None, None
     elif client is None:
         client = FmpClient(
             os.getenv("FMP_API_KEY", ""), take_request=budget.take if budget else lambda: None
@@ -56,7 +56,7 @@ def create_app(
         research,
         store=scan_store,
         budget=budget,
-        **({"universe": DEMO_UNIVERSE} if demo or local_demo else {}),
+        **({"universe": STOCKS} if demo or local_demo else {}),
     )
 
     app = Flask(__name__, static_folder=None)
@@ -80,7 +80,7 @@ def create_app(
                 {
                     "Content-Security-Policy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self' "
                     + auth.public_config["url"]
-                    + "; img-src 'self' data:; font-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'",
+                    + "; img-src 'self' data:; font-src 'self'; frame-src https://www.tradingview-widget.com/embed-widget/market-quotes/ https://www.tradingview-widget.com/embed-widget/mini-symbol-overview/; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'",
                     "Referrer-Policy": "no-referrer",
                     "X-Content-Type-Options": "nosniff",
                     "X-Frame-Options": "DENY",
@@ -256,7 +256,7 @@ def create_app(
     @app.get("/api/status")
     def status():
         return jsonify(
-            provider=DEMO_SOURCE if demo or local_demo else "Financial Modeling Prep",
+            provider=SOURCE if demo or local_demo else "Financial Modeling Prep",
             configured=client.configured,
         )
 
@@ -287,7 +287,7 @@ def create_app(
 
     if dist is not None:
         if not demo:
-            raise ValueError("Hosted frontend must use the fictional data provider.")
+            raise ValueError("Hosted frontend must use the historical data provider.")
         directory = Path(dist).resolve()
         if not (directory / "index.html").is_file():
             raise ValueError("Missing production build. Run npm run build first.")
@@ -327,7 +327,7 @@ def create_app(
 
 
 def create_hosted_app(**options):
-    """Build the hosted fictional-data application from its environment configuration."""
+    """Build the hosted historical application from its environment configuration."""
     configuration = {
         "owner_email": os.getenv("BETA_OWNER_EMAIL", ""),
         "owner_id": os.getenv("BETA_OWNER_ID", ""),

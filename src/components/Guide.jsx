@@ -159,7 +159,7 @@ export default function Guide({ demo = false, onNavigate }) {
         >
           <strong>{t('During the beta:')}</strong>{' '}
           {t(
-            'Use the fictional companies to practise this workflow. Their prices and financials are generated examples, not market information or trading ideas. Log these examples as practice positions.',
+            'The scanner uses historical stock prices from 20 December 2024. Unavailable financial checks stay incomplete. Trades opened from these cards are for practice.',
           )}
         </aside>
       )}

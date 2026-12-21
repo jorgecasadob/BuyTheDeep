@@ -6,13 +6,50 @@ Mobile-first stock research application in JavaScript, React, Vite, Tailwind CSS
 and a Python/Flask API. The current development build retrieves market data and computes auditable
 single-company analysis plus an automatic curated large-cap opportunity scanner. It does not yet produce confirmed strategy matches.
 
+## v0.9.17 — Frozen equity research
+
+The hosted Flask service and local practice mode now scan 70 real stocks at the
+20 December 2024 close. The ordinary local FMP configuration is unchanged.
+The optional TradingView view runs separately. Crypto practice remains simulated.
+
+Source: [Larxel, S&P 500 Stocks, version 1022](https://www.kaggle.com/datasets/andrewmvd/sp-500-stocks/versions/1022)
+on Kaggle, listed by the publisher as CC0. The archive uses sp500_companies.csv
+for company details and market cap and sp500_stocks.csv for the 250 trading
+sessions after 22 December 2023 through 20 December 2024. The curated universe
+excludes SHOP and SPOT and includes JPM and V. Daily rows are date, close,
+high, low and volume. Prices are rounded to four decimal places. Closing prices
+match the company file to the cent. No missing prices were interpolated.
+
+The scanner calculates the 52-week range, drawdown, EMA21 and ATR14 from these
+bars. No annual statements, ownership data or earnings multiples are supplied.
+Scores include only available checks. This is a fixed educational snapshot,
+not a current investment signal or a historical backtest.
+
+## v0.9.16 — Market cards and User guide
+
+Show real quotes switches the scanner to a fixed watchlist of 10 or 20 US stocks.
+The snapshot and price cards share one list of tickers. TradingView renders each
+quote independently, so refresh times can differ. The list has no strategy ranking.
+Hide quotes restores the practice scanner. No changes to the crypto lesson.
+
+## v0.9.15 — Market snapshot and crypto essentials
+
+In demo mode, Scanner and Crypto offer an optional TradingView market snapshot.
+Opening it contacts TradingView directly in a separate frame. Quotes may be delayed.
+The widget is display-only and does not supply rankings, charts or journal entries.
+The selected tickers are examples. No FMP key or database change is needed.
+
+Learn includes a bilingual crypto guide. Its market cap ranking is a dated example.
+Before inviting testers, check that both panels show quotes in the deployed site,
+including on mobile. If the embed is blocked, use the direct link below it.
+
 ## v0.9.4 — Individual returns and local practice
 
 The Trading Log opens with one bar per closed position, ordered by closing date.
 Choose Averages for the previous grouped chart. Both views use the same filters.
 
 On macOS or Linux, stop the development server and run `npm run dev:demo`
-to practise with DEMO01 through DEMO24 without FMP requests. Login and
+to practise with the archived stock sample without FMP requests. Login and
 Trading Log writes still use your configured Supabase project. Use Practice
 for test trades. Stop the server and run `npm run dev` for normal research.
 Each local request leaves the rolling 230-call window individually after 24 hours.
@@ -113,7 +150,7 @@ npm run build
 `npm start` serves the built Vite frontend and Flask API with Gunicorn on the same origin.
 It requires the existing Supabase public configuration and
 `BETA_OWNER_EMAIL`. The hosted preview is restricted to that verified account,
-uses only clearly labeled fictional data, and never invokes the FMP API.
+uses historical stock inputs and simulated crypto practice charts, and never invokes the FMP API.
 See [docs/python-migration.md](docs/python-migration.md) before deploying this branch; [docs/deployment.md](docs/deployment.md) describes the existing Node deployment.
 
 ## Trading Log (v0.7.1)

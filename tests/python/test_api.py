@@ -78,7 +78,7 @@ def test_local_and_owner_only_api_contracts(auth):
     config = hosted.get("/api/auth/config").json
     assert config["registrationEnabled"] is False
     assert config["betaMode"] == "owner"
-    assert hosted.get("/api/quote?symbol=AAPL", headers=OWNER).json["code"] == "DEMO_SYMBOL_ONLY"
+    assert hosted.get("/api/quote?symbol=DEMO01", headers=OWNER).json["code"] == "OUTSIDE_ARCHIVE"
     assert hosted.get("/api/account", headers=OTHER).status_code == 403
     auth.accounts["Bearer owner"]["email"] = "changed@example.test"
     assert hosted.get("/api/account", headers=OWNER).json["emailChangeEnabled"] is True
@@ -94,12 +94,12 @@ def test_invited_beta_checks_membership_each_time(auth):
     assert client.get("/api/auth/config").json["privacy"] == {
         k: v for k, v in PRIVACY.items() if k != "reviewed"
     }
-    assert client.get("/api/quote?symbol=DEMO02", headers=OTHER).status_code == 200
+    assert client.get("/api/quote?symbol=MSFT", headers=OTHER).status_code == 200
     auth.member = False
-    assert client.get("/api/quote?symbol=DEMO02", headers=OTHER).json["code"] == "BETA_PRIVATE"
+    assert client.get("/api/quote?symbol=MSFT", headers=OTHER).json["code"] == "BETA_PRIVATE"
     assert client.post("/api/scan", headers=OTHER).status_code == 403
     assert auth.membership_calls == 3
-    assert client.get("/api/quote?symbol=DEMO02", headers=OWNER).status_code == 200
+    assert client.get("/api/quote?symbol=MSFT", headers=OWNER).status_code == 200
     auth.ready = False
     assert client.get("/api/auth/config").json["registrationEnabled"] is False
 
@@ -163,6 +163,12 @@ def test_hosted_static_security_and_demo_override(auth, tmp_path):
     assert "https://fixture.supabase.co" in result.headers["Content-Security-Policy"]
     assert result.headers["X-Frame-Options"] == "DENY"
     assert result.headers["Referrer-Policy"] == "no-referrer"
+    policy = result.headers["Content-Security-Policy"]
+    assert (
+        "frame-src https://www.tradingview-widget.com/embed-widget/market-quotes/ https://www.tradingview-widget.com/embed-widget/mini-symbol-overview/;"
+        in policy
+    )
+    assert "script-src 'self';" in policy
     assert client.get("/healthz").text == "ok"
     assert "immutable" in client.get("/assets/app-foo.js").headers["Cache-Control"]
     for path in ("/.hidden", "/server/.env", "/../.env", "/%2e%2e/.env", "/escape"):
@@ -171,8 +177,8 @@ def test_hosted_static_security_and_demo_override(auth, tmp_path):
     for method, path in MARKET_ROUTES:
         assert client.open(path, method=method).status_code == 401
     assert (
-        client.get("/api/quote?symbol=DEMO01", headers=OWNER).json["source"]
-        == "Synthetic demonstration data"
+        client.get("/api/quote?symbol=NVDA", headers=OWNER).json["source"]
+        == "Larxel · S&P 500 Stocks · 2024-12-20"
     )
     assert client.get("/api/scan", headers=OWNER).json["budget"] is None
     with pytest.raises(ValueError, match="Missing production build"):
@@ -200,9 +206,9 @@ def test_local_practice_keeps_auth_and_ignores_live_provider(auth):
     ).test_client()
     assert client.get("/api/scan").status_code == 401
     assert client.get("/api/account", headers=OWNER).json["betaMode"] == "local"
-    assert client.get("/api/quote?symbol=DEMO01", headers=OWNER).json["symbol"] == "DEMO01"
+    assert client.get("/api/quote?symbol=NVDA", headers=OWNER).json["symbol"] == "NVDA"
     scan = client.get("/api/scan", headers=OWNER).json
-    assert scan["universeSize"] == 24 and scan["budget"] is None
+    assert scan["universeSize"] == 70 and scan["budget"] is None
 
 
 def test_local_budget_reports_next_call(auth):
@@ -216,6 +222,6 @@ def test_local_budget_reports_next_call(auth):
             budget.take()
 
     client = create_app(auth=auth, client=Limited(), budget=budget).test_client()
-    response = client.get("/api/quote?symbol=AAPL", headers=OWNER)
+    response = client.get("/api/quote?symbol=DEMO01", headers=OWNER)
     assert response.status_code == 429
     assert response.json["budget"]["nextAvailableAt"].startswith("1970-01-02T00:00:00")

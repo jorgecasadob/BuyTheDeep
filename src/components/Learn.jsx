@@ -1,6 +1,7 @@
 import GrowthChart from './GrowthChart.jsx'
 import Playbook from './Playbook.jsx'
 import { useState, useEffect, useRef } from 'react'
+import CryptoBasics from './CryptoBasics.jsx'
 import Markets from './Markets.jsx'
 import { useLanguage } from '../lib/language-context.js'
 import { project } from '../lib/scenarios.js'
@@ -316,44 +317,61 @@ export default function Learn() {
   const { language } = useLanguage(),
     es = language === 'es'
   // Keep the simulator and broker selection mounted while reading.
-  const [reading, setReading] = useState(false)
-  const returning = useRef(false)
+  const [reading, setReading] = useState(null)
+  const returning = useRef(null)
   useEffect(() => {
-    if (reading) jump('markets-title')
-    else if (returning.current) jump('markets-open')
+    if (reading) jump(reading + '-title')
+    else if (returning.current) jump(returning.current + '-open')
     returning.current = reading
   }, [reading])
+  const close = () => setReading(null)
+  const guides = [
+    [
+      'markets',
+      es ? 'Para principiantes' : 'New to investing?',
+      es ? 'Cómo funcionan los mercados' : 'How markets work',
+      es
+        ? 'Bolsas, acciones, índices, horarios, divisas y materias primas.'
+        : 'Exchanges, shares, indices, trading hours, currencies and commodities.',
+    ],
+    [
+      'crypto-basics',
+      es ? 'Riesgo extremadamente alto' : 'Ultra-high risk',
+      es ? 'Guía de criptomonedas' : 'Crypto essentials',
+      es
+        ? 'De Bitcoin al staking de ETH, las memecoins y los productos cotizados.'
+        : 'From Bitcoin to ETH staking, memecoins and exchange-traded products.',
+    ],
+  ]
   return (
     <>
-      {reading && <Markets onBack={() => setReading(false)} />}
-      <div hidden={reading}>
+      {reading === 'markets' && <Markets onBack={close} />}
+      {reading === 'crypto-basics' && <CryptoBasics onBack={close} />}
+      <div hidden={!!reading}>
         <section className="grid lg:grid-cols-2 items-start gap-4 mt-5">
-          <button
-            id="markets-open"
-            type="button"
-            onClick={() => setReading(true)}
-            className="lg:col-span-2 flex items-center justify-between gap-4 rounded-2xl border border-brand-line bg-brand-panel p-5 text-left hover:border-brand-emerald-soft"
-          >
-            <span>
-              <span className="block text-xs font-bold uppercase tracking-widest text-brand-emerald-soft">
-                {es ? 'Para principiantes' : 'New to investing?'}
-              </span>
-              <span className="block text-xl font-bold mt-1">
-                {es ? 'Cómo funcionan los mercados' : 'How markets work'}
-              </span>
-              <span className="block text-sm text-neutral-300 mt-1">
-                {es
-                  ? 'Bolsas, acciones, índices, horarios, divisas y materias primas.'
-                  : 'Exchanges, shares, indices, trading hours, currencies and commodities.'}
-              </span>
-            </span>
-            <span
-              aria-hidden="true"
-              className="glass-secondary grid size-11 shrink-0 place-items-center text-xl text-brand-emerald-soft"
+          {guides.map(([id, label, title, description]) => (
+            <button
+              key={id}
+              id={id + '-open'}
+              type="button"
+              onClick={() => setReading(id)}
+              className="self-stretch flex items-center justify-between gap-4 rounded-2xl border border-brand-line bg-brand-panel p-5 text-left hover:border-brand-emerald-soft"
             >
-              →
-            </span>
-          </button>
+              <span>
+                <span className="block text-xs font-bold uppercase tracking-widest text-brand-emerald-soft">
+                  {label}
+                </span>
+                <span className="block text-xl font-bold mt-1">{title}</span>
+                <span className="block text-sm text-neutral-300 mt-1">{description}</span>
+              </span>
+              <span
+                aria-hidden="true"
+                className="glass-secondary grid size-11 shrink-0 place-items-center text-xl text-brand-emerald-soft"
+              >
+                →
+              </span>
+            </button>
+          ))}
           <Contents />
           <div className="lg:col-span-2 min-w-0">
             <SwingBasics />

@@ -26,7 +26,7 @@ test('guide and support are independent sections, with shortcuts to the existing
     guide = read('src/components/Guide.jsx'),
     support = read('src/components/Support.jsx'),
     auth = read('src/components/AuthGate.jsx')
-  assert.match(app, /\['guide',\s*t\(['"]Guide['"]\)\]/)
+  assert.match(app, /\['guide',\s*t\(['"]User guide['"]\)\]/)
   assert.match(app, /\['support',\s*t\(['"]Support['"]\)\]/)
   assert.match(
     app,

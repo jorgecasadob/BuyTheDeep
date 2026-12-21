@@ -9,6 +9,7 @@ import { useLanguage } from './lib/language-context.js'
 import { LanguageSwitch } from './components/Language.jsx'
 import { ThemeSwitch } from './components/Theme.jsx'
 import Reviews from './components/Reviews.jsx'
+import MarketSnapshot from './components/MarketSnapshot.jsx'
 import NewsRibbon from './components/NewsRibbon.jsx'
 import Brand from './components/Brand.jsx'
 import BetaPrivacy from './components/BetaPrivacy.jsx'
@@ -84,16 +85,19 @@ export default function App({ account, privacy, onSignOut, logoutError, onProfil
   const [status, setStatus] = useState('Unverified')
   const [lastUpdated, setLastUpdated] = useState(null)
   const [activeTab, setActiveTab] = useState('scanner')
+  const [quotesOpen, setQuotesOpen] = useState(false)
   const [researchVisit, setResearchVisit] = useState(0)
-  const [selectedTicker, setSelectedTicker] = useState(demo ? 'DEMO01' : 'AAPL')
+  const [selectedTicker, setSelectedTicker] = useState(demo ? 'NVDA' : 'AAPL')
   const [report, setReport] = useState(null)
   const [logDraft, setLogDraft] = useState(null)
   // Navigation and cross-view actions. Preserve the current app session when switching views.
   function switchTab(tab) {
+    if (tab !== activeTab) setQuotesOpen(false)
     setActiveTab(tab)
     if (tab !== activeTab) window.scrollTo({ top: 0, behavior: 'auto' })
   }
   function goHome() {
+    setQuotesOpen(false)
     setActiveTab('scanner')
     window.scrollTo({ top: 0, behavior: 'auto' })
   }
@@ -135,7 +139,7 @@ export default function App({ account, privacy, onSignOut, logoutError, onProfil
             >
               <span className="size-2 rounded-full bg-current" aria-hidden="true" />
               {demo
-                ? t('Demo preview')
+                ? t('Historical preview')
                 : status === 'Connected'
                   ? t('Provider connected')
                   : status === 'Error'
@@ -207,16 +211,22 @@ export default function App({ account, privacy, onSignOut, logoutError, onProfil
             </svg>
             <div>
               <strong>
-                {account.betaMode === 'local'
-                  ? t('Local practice — fictional data.')
-                  : account.betaMode === 'invited'
-                    ? t('Private beta — fictional data.')
-                    : t('Owner-only demonstration.')}
+                {quotesOpen
+                  ? t('TradingView quotes may be delayed.')
+                  : account.betaMode === 'local'
+                    ? t('Historical practice · 20 Dec 2024')
+                    : account.betaMode === 'invited'
+                      ? t('Historical beta · 20 Dec 2024')
+                      : t('Historical preview · 20 Dec 2024')}
               </strong>
               {' ' +
-                t(
-                  'Stock examples and crypto prices are simulated. The news ribbon links to real public sources. Do not trade on demo data.',
-                )}
+                (quotesOpen
+                  ? t(
+                      'These quotes are separate from the historical scanner and crypto simulations.',
+                    )
+                  : t(
+                      'Stock figures are frozen at the historical close. Crypto practice prices are simulated.',
+                    ))}
             </div>
           </div>
         )}
@@ -239,7 +249,7 @@ export default function App({ account, privacy, onSignOut, logoutError, onProfil
                       : activeTab === 'log'
                         ? t('Trading log')
                         : activeTab === 'guide'
-                          ? t('How to use Buy the Deep')
+                          ? t('User guide')
                           : activeTab === 'support'
                             ? t('Support')
                             : t('Account settings')}
@@ -266,7 +276,9 @@ export default function App({ account, privacy, onSignOut, logoutError, onProfil
                         : activeTab === 'support'
                           ? t('Questions, issues and ideas.')
                           : demo
-                            ? t('Fictional equities · Demonstration')
+                            ? quotesOpen && activeTab === 'scanner'
+                              ? t('US stocks · Market snapshot')
+                              : t('US equities · Historical close')
                             : t('US equities · Provisional research')}
           </p>
           {/* The strategy introduction belongs on the scanner home page only. */}
@@ -299,7 +311,7 @@ export default function App({ account, privacy, onSignOut, logoutError, onProfil
               ['crypto', t('Crypto')],
               ['board', 'Caroni Trading'],
               ['learn', es ? 'Aprende' : 'Learn'],
-              ['guide', t('Guide')],
+              ['guide', t('User guide')],
               ['support', t('Support')],
             ].map(([tab, label]) => (
               <button
@@ -337,13 +349,21 @@ export default function App({ account, privacy, onSignOut, logoutError, onProfil
             </Suspense>
           )}
           {['scanner', 'research', 'crypto'].includes(activeTab) && <NewsRibbon />}
+          {demo && ['scanner', 'crypto'].includes(activeTab) && (
+            <MarketSnapshot
+              open={quotesOpen}
+              setOpen={setQuotesOpen}
+              key={activeTab}
+              crypto={activeTab === 'crypto'}
+            />
+          )}
           {activeTab === 'crypto' && (
             <Suspense fallback={<p role="status">…</p>}>
               <Crypto />
             </Suspense>
           )}
           {/* Keep scanner and research mounted to preserve their session state. */}
-          <div hidden={activeTab !== 'scanner'}>
+          <div hidden={activeTab !== 'scanner' || (demo && quotesOpen)}>
             <OpportunityScanner
               demo={demo}
               onViewReport={viewReport}
@@ -425,7 +445,7 @@ export default function App({ account, privacy, onSignOut, logoutError, onProfil
             <Suspense
               fallback={
                 <p role="status" className="mt-6 text-sm text-neutral-400">
-                  {t('Loading guide…')}
+                  {t('Loading user guide…')}
                 </p>
               }
             >

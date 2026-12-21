@@ -321,7 +321,7 @@ test('both languages and themes render registration, risk, account, company anal
             language === 'es' ? 'comprar barato y vender caro' : 'buying low and selling high',
           ),
         )
-        assert.ok(dashboard.includes(translate(language, 'Guide')))
+        assert.ok(dashboard.includes(translate(language, 'User guide')))
         assert.ok(dashboard.includes(translate(language, 'Support')))
         assert.ok(auth.includes(translate(language, 'Need help? Contact support')))
         assert.ok(auth.includes('mailto:caroni.financials@gmail.com'))
@@ -340,15 +340,13 @@ test('both languages and themes render registration, risk, account, company anal
           assert.ok(guide.includes(translate(language, key)), key)
         assert.ok(learn.includes('+15%') && learn.includes('−15%'))
         assert.ok(!render(Guide, { demo: false }).includes(translate(language, 'During the beta:')))
-        for (const key of ['Email support', 'Report a bug', 'Send feedback', 'Read the guide'])
+        for (const key of ['Email support', 'Report a bug', 'Send feedback', 'Read the user guide'])
           assert.ok(support.includes(translate(language, key)), key)
         assert.ok(support.includes('mailto:caroni.financials@gmail.com'))
         assert.ok(dashboard.includes('rounded-2xl border border-brand-gold/30'))
         assert.ok(
-          dashboard.includes('Stock examples and crypto prices are simulated.') ||
-            dashboard.includes(
-              'Los ejemplos bursátiles y los precios de criptomonedas son simulados.',
-            ),
+          dashboard.includes('Stock figures are frozen at the historical close.') ||
+            dashboard.includes('Las cifras bursátiles corresponden al cierre histórico.'),
         )
         assert.ok(!auth.includes(homeLabel))
       }

@@ -223,9 +223,11 @@ function HistoryLine({ data, currency }) {
         {dateLabel(data.from)} – {dateLabel(data.to)} · {points.length.toLocaleString(locale)}
         {' ' + t('closing prices ·') + ' '}
         {t(data.source)}.{' '}
-        {data.simulated
-          ? t('Fictional price series for demonstration only.')
-          : t('No prices are extrapolated; history may be limited by listing date or plan.')}
+        {data.dataType === 'archive'
+          ? t('Historical daily closes · 52 weeks')
+          : data.simulated
+            ? t('Fictional price series for demonstration only.')
+            : t('No prices are extrapolated; history may be limited by listing date or plan.')}
       </p>
     </div>
   )

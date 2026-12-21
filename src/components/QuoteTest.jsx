@@ -161,7 +161,7 @@ export default function QuoteTest({
         {!quote && !error && !busy && (
           <p className="py-8 text-center text-sm text-neutral-400">
             {demo
-              ? t('Enter a fictional symbol from DEMO01 through DEMO24 to test the research tools.')
+              ? t('Enter a historical ticker such as NVDA, AAPL or MSFT.')
               : t(
                   'Enter a US stock ticker to retrieve market data or examine company fundamentals.',
                 )}

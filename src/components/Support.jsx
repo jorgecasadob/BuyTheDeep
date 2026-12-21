@@ -120,7 +120,7 @@ export default function Support({ onNavigate }) {
         <div className="min-w-0">
           <h2 className="font-semibold">{t('Not sure where to start?')}</h2>
           <p className="mt-1 text-sm text-neutral-400">
-            {t('Our guide explains the strategy and how to use each view.')}
+            {t('Our user guide explains the strategy and how to use each view.')}
           </p>
         </div>
         <button
@@ -128,7 +128,7 @@ export default function Support({ onNavigate }) {
           className="glass-secondary min-h-11 px-4 py-2 text-sm font-semibold text-brand-emerald-soft"
           onClick={() => onNavigate('guide')}
         >
-          {t('Read the guide')}
+          {t('Read the user guide')}
         </button>
       </section>
       <p className="text-xs leading-relaxed text-brand-muted">

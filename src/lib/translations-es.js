@@ -7,6 +7,29 @@
 
 // English source strings are stable keys; Spanish is a faithful UI translation.
 export const spanish = Object.freeze({
+  'Historical practice · 20 Dec 2024': 'Práctica histórica · 20 dic 2024',
+  'Historical beta · 20 Dec 2024': 'Beta histórica · 20 dic 2024',
+  'Historical preview · 20 Dec 2024': 'Vista histórica · 20 dic 2024',
+  'Stock figures are frozen at the historical close. Crypto practice prices are simulated.':
+    'Las cifras bursátiles corresponden al cierre histórico. Los precios de práctica de criptomonedas son simulados.',
+  'US equities · Historical close': 'Acciones de EE. UU. · Cierre histórico',
+  'Historical preview': 'Vista histórica',
+  'These quotes are separate from the historical scanner and crypto simulations.':
+    'Estas cotizaciones son independientes del buscador histórico y las simulaciones de criptomonedas.',
+  'US stocks · 20 Dec 2024 close': 'acciones de EE. UU. · Cierre del 20 dic 2024',
+  'Historical sample. Earnings and ownership are unavailable.':
+    'Muestra histórica. Sin datos de beneficios ni de propiedad institucional.',
+  'Ranked on available historical indicators only.':
+    'Clasificación basada solo en los indicadores históricos disponibles.',
+  'The scanner uses historical stock prices from 20 December 2024. Unavailable financial checks stay incomplete. Trades opened from these cards are for practice.':
+    'El buscador usa precios históricos del 20 de diciembre de 2024. Las comprobaciones sin datos quedan pendientes. Las operaciones iniciadas desde estas fichas son de práctica.',
+  'Enter a historical ticker such as NVDA, AAPL or MSFT.':
+    'Introduce un símbolo de la muestra histórica como NVDA, AAPL o MSFT.',
+  'Historical daily closes · 52 weeks': 'Cierres diarios históricos · 52 semanas',
+  'Historical close only. No current price is shown.':
+    'Solo se muestra el cierre histórico, sin cotización actual.',
+  'Outside the historical sample. Try NVDA, AAPL or MSFT.':
+    'Fuera de la muestra histórica. Prueba NVDA, AAPL o MSFT.',
   'Pending approval': 'Pendiente de aprobación',
   'Your email is verified. We will email you when your beta access is approved.':
     'Tu correo está verificado. Te avisaremos por correo cuando se apruebe tu acceso a la beta.',
@@ -95,11 +118,14 @@ export const spanish = Object.freeze({
   'vs simulated high': 'vs. máximo simulado',
   'We help you spot quality companies trading at a discount, explore their financials and track your investments. All while staying true to the timeless philosophy of buying low and selling high.':
     'Te ayudamos a encontrar empresas de calidad que cotizan con descuento, analizar sus finanzas y llevar un registro de tus inversiones. Todo siguiendo la filosofía de siempre: comprar barato y vender caro.',
-  Guide: 'Guía',
-  'How to use Buy the Deep': 'Cómo usar Buy the Deep',
+  'TradingView quotes may be delayed.': 'Las cotizaciones de TradingView pueden tener retraso.',
+  'Practice scores and simulations are separate from these quotes.':
+    'Las puntuaciones de práctica y las simulaciones son independientes de estas cotizaciones.',
+  'US stocks · Market snapshot': 'Acciones de EE. UU. · Panorama del mercado',
+  'User guide': 'Guía del usuario',
   'Our approach to finding, researching and recording opportunities.':
     'Nuestro enfoque para encontrar, analizar y registrar oportunidades.',
-  'Loading guide…': 'Cargando la guía…',
+  'Loading user guide…': 'Cargando la guía del usuario…',
   'Buy low. Sell high.': 'Compra barato. Vende caro.',
   'Buy the Deep looks for potential rebounds in large, established companies. The idea is to find a price drop without confusing it with a failing business.':
     'Buy the Deep busca posibles recuperaciones en grandes empresas consolidadas. La idea es detectar una caída de precio sin confundirla con un negocio en deterioro.',
@@ -180,9 +206,9 @@ export const spanish = Object.freeze({
     'Comparte qué te gusta, qué podría ser más claro o qué funciones te gustaría que desarrolláramos.',
   'Send feedback': 'Enviar comentarios',
   'Not sure where to start?': '¿No sabes por dónde empezar?',
-  'Our guide explains the strategy and how to use each view.':
-    'Nuestra guía explica la estrategia y cómo utilizar cada sección.',
-  'Read the guide': 'Leer la guía',
+  'Our user guide explains the strategy and how to use each view.':
+    'Nuestra guía del usuario explica la estrategia y cómo utilizar cada sección.',
+  'Read the user guide': 'Leer la guía del usuario',
   'Please never send passwords, verification codes, API keys or sensitive financial information. Support is for the app, not individual investment recommendations.':
     'Nunca envíes contraseñas, códigos de verificación, claves de API ni información financiera sensible. El soporte es para la aplicación, no para recomendaciones de inversión individuales.',
   'Switch to light mode': 'Cambiar a modo claro',
