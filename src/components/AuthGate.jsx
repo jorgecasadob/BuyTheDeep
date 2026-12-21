@@ -5,6 +5,7 @@
  * acknowledgement before rendering the dashboard.
  */
 
+import EmailOptions from './EmailOptions.jsx'
 import { useLanguage } from '../lib/language-context.js'
 import { LanguageSwitch } from './Language.jsx'
 import { ThemeSwitch } from './Theme.jsx'
@@ -288,15 +289,10 @@ export function AuthForm({
           </pre>
           <p className="text-xs text-brand-muted">
             {t(
-              'Press Send in your email app to finish. If it does not open, copy the text above and email it to the address shown.',
+              'Gmail opens the details above in a new tab. Review and send the email yourself, or copy the message to another service.',
             )}
           </p>
-          <a
-            className={actionClass + ' flex items-center justify-center text-center'}
-            href={supportMailto(t('Request beta access'), draft)}
-          >
-            {t('Open email app')}
-          </a>
+          <EmailOptions key={draft} href={supportMailto(t('Request beta access'), draft)} />
           <button
             type="button"
             className="glass-secondary min-h-11"

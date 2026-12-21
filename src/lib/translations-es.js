@@ -20,6 +20,15 @@ export const spanish = Object.freeze({
   'Review your email': 'Revisa tu correo',
   'Press Send in your email app to finish. If it does not open, copy the text above and email it to the address shown.':
     'Pulsa Enviar en tu aplicación de correo para terminar. Si no se abre, copia el texto anterior y envíalo a la dirección indicada.',
+  'Open Gmail': 'Abrir Gmail',
+  'Open default email app': 'Abrir la aplicación de correo predeterminada',
+  'Copy message': 'Copiar mensaje',
+  'Message copied': 'Mensaje copiado',
+  'Select and copy the message below.': 'Selecciona y copia el mensaje de abajo.',
+  'Gmail opens the details above in a new tab. Review and send the email yourself, or copy the message to another service.':
+    'Gmail abrirá los datos anteriores en una pestaña nueva. Revisa y envía el correo o copia el mensaje para usar otro servicio.',
+  'Choose the address or a topic below to open a draft or copy the message. You decide when to send it.':
+    'Selecciona la dirección o un tema para abrir un borrador o copiar el mensaje. Tú decides cuándo enviarlo.',
   'Open email app': 'Abrir correo',
   'Edit details': 'Editar datos',
   'Jorge Casado reviews beta requests at caroni.financials@gmail.com. Your email includes the details you enter and your three acknowledgements. Sex is optional. Contact this address to correct or withdraw your request. Never include a password.':

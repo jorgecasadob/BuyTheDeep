@@ -5,6 +5,7 @@
  * in.
  */
 
+import EmailOptions from './EmailOptions.jsx'
 import { useLanguage } from '../lib/language-context.js'
 import {
   INSTAGRAM_HANDLE,
@@ -66,13 +67,16 @@ export default function SupportLink() {
   const { t } = useLanguage()
   return (
     <div className="flex flex-col items-center">
-      <a
-        href={supportMailto(t('Account help'))}
-        className="inline-flex min-h-11 max-w-full flex-col items-center justify-center gap-1 py-2 text-xs font-semibold text-brand-emerald-soft underline underline-offset-4"
-      >
-        <span>{t('Need help? Contact support')}</span>
-        <span className="break-all font-normal">{SUPPORT_EMAIL}</span>
-      </a>
+      <details className="w-full max-w-sm text-center">
+        <summary className="cursor-pointer py-3 text-xs font-semibold text-brand-emerald-soft underline underline-offset-4">
+          {t('Need help? Contact support')}
+          <span className="block break-all font-normal">{SUPPORT_EMAIL}</span>
+        </summary>
+        <EmailOptions
+          key={t('Account help')}
+          href={supportMailto(t('Account help'), t('Tell us how we can help:'))}
+        />
+      </details>
       <InstagramLink />
     </div>
   )

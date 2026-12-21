@@ -6,6 +6,7 @@
  */
 
 import { InstagramLink, XLink } from './SupportLink.jsx'
+import EmailOptions from './EmailOptions.jsx'
 import { useLanguage } from '../lib/language-context.js'
 import { SUPPORT_EMAIL, supportMailto } from '../lib/support.js'
 
@@ -15,12 +16,12 @@ function SupportOption({ title, description, label, href }) {
     <article className="flex min-w-0 flex-col rounded-2xl border border-brand-line bg-brand-panel p-5 sm:p-6">
       <h3 className="text-lg font-semibold">{title}</h3>
       <p className="mt-3 flex-1 text-sm leading-relaxed text-neutral-300">{description}</p>
-      <a
-        href={href}
-        className="glass-secondary mt-5 inline-flex min-h-11 items-center justify-center self-start px-4 py-2 text-sm font-semibold text-brand-emerald-soft"
-      >
-        {label}
-      </a>
+      <details className="mt-5">
+        <summary className="cursor-pointer py-3 text-sm font-semibold text-brand-emerald-soft">
+          {label}
+        </summary>
+        <EmailOptions key={href} href={href} />
+      </details>
     </article>
   )
 }
@@ -57,15 +58,15 @@ export default function Support({ onNavigate }) {
             "Questions about your account, trouble using a feature, or an idea to make Buy the Deep better? We'd love to hear from you.",
           )}
         </p>
-        <a
-          href={`mailto:${SUPPORT_EMAIL}`}
-          className="mt-3 inline-flex min-h-11 max-w-full items-center break-all text-sm font-semibold text-brand-gold-soft underline underline-offset-4"
-        >
-          {SUPPORT_EMAIL}
-        </a>
+        <details className="mt-3 max-w-sm">
+          <summary className="cursor-pointer break-all py-3 text-sm font-semibold text-brand-gold-soft underline underline-offset-4">
+            {SUPPORT_EMAIL}
+          </summary>
+          <EmailOptions key={help} href={help} />
+        </details>
         <p className="mt-1 text-xs leading-relaxed text-brand-muted">
           {t(
-            'Choose a topic below to open a draft in your email app. Send the message from there, or copy our address to your preferred email service.',
+            'Choose the address or a topic below to open a draft or copy the message. You decide when to send it.',
           )}
         </p>
         <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-brand-line pt-4">

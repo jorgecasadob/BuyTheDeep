@@ -168,7 +168,7 @@ try {
   const review = button('Review request')
   assert(await review.isDisabled())
   assert.equal(await input('password').count(), 0)
-  assert.equal(await page.locator('a[href*="body="]').count(), 0)
+  assert.equal(await page.locator('section a[href*="body="]').count(), 0)
   await input('firstName').fill('María')
   await input('lastName').fill('Peña')
   await input('email').fill('maria+test@example.test')
@@ -188,7 +188,10 @@ try {
     for (const language of ['English', 'Español']) {
       await button(language).click()
       const link = page.getByRole('link', {
-        name: language === 'English' ? 'Open email app' : 'Abrir correo',
+        name:
+          language === 'English'
+            ? 'Open default email app'
+            : 'Abrir la aplicación de correo predeterminada',
       })
       await link.waitFor()
       const mail = new URL(await link.getAttribute('href'))
@@ -214,7 +217,7 @@ try {
   await button('Edit details').click()
   await input('age').fill('17')
   assert(await review.isDisabled())
-  assert.equal(await page.getByRole('link', { name: 'Open email app' }).count(), 0)
+  assert.equal(await page.getByRole('link', { name: 'Open default email app' }).count(), 0)
   await preview.close()
   check('Beta request validates agreements and previews a bilingual email without account creation')
 
@@ -476,18 +479,14 @@ try {
   await heading('Company research')
   await nav('Support')
   await heading('Support')
-  assert.match(
-    await page.getByRole('link', { name: 'Email support', exact: true }).getAttribute('href'),
-    /^mailto:/,
-  )
-  assert.match(
-    await page.getByRole('link', { name: 'Report a bug', exact: true }).getAttribute('href'),
-    /^mailto:/,
-  )
-  assert.match(
-    await page.getByRole('link', { name: 'Send feedback', exact: true }).getAttribute('href'),
-    /^mailto:/,
-  )
+  for (const label of ['Email support', 'Report a bug', 'Send feedback']) {
+    await page.getByText(label, { exact: true }).click()
+    const options = page.locator('article details[open]').filter({ hasText: label })
+    const link = options.getByRole('link', { name: 'Open default email app' })
+    assert.match(await link.getAttribute('href'), /^mailto:caroni\.financials@gmail\.com\?/)
+    await options.getByRole('button', { name: 'Open Gmail' }).waitFor()
+    await options.getByRole('button', { name: 'Copy message' }).waitFor()
+  }
   await button('Buy the Deep — Back to home').click()
   await heading('Opportunity scanner')
   check('Guide navigation, support links and logo home navigation')
