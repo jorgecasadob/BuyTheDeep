@@ -13,6 +13,11 @@ export default function CompanyFooter() {
         <span className="inline-block">© {new Date().getFullYear()} Caroni Trading LLC.</span>{' '}
         <span className="inline-block">{t('All rights reserved.')}</span>
       </p>
+      <p className="mx-auto mt-2 max-w-2xl text-balance">
+        {t(
+          'When paid plans launch, we’ll donate 30% of each subscription payment to animal welfare groups in Madrid, Spain.',
+        )}
+      </p>
     </footer>
   )
 }

@@ -1,5 +1,5 @@
 /** Local test-only hosted billing; payment status always comes from the authenticated API. */
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useLanguage } from '../lib/language-context.js'
 import { apiFetch } from '../lib/auth-client.js'
 
@@ -7,8 +7,11 @@ const button =
   'min-h-11 rounded-lg border border-brand-line px-4 py-2.5 text-sm font-bold disabled:opacity-50'
 const primary = 'min-h-11 glass-primary px-4 py-2.5 text-sm font-bold disabled:opacity-50'
 
-async function call(path, method = 'GET') {
-  const response = await apiFetch('/api/billing/' + path, { method })
+async function call(path, method = 'GET', language) {
+  const response = await apiFetch('/api/billing/' + path, {
+    method,
+    headers: language ? { 'Accept-Language': language } : {},
+  })
   const result = await response.json()
   if (!response.ok) throw new Error(result.message || 'Test billing is temporarily unavailable.')
   return result
@@ -24,36 +27,60 @@ function redirect(url, hosts) {
   ) {
     throw new Error('Test billing is temporarily unavailable.')
   }
+  // Browser Back restores this history entry instead of using Stripe's return_url.
+  const source = new URL(window.location.href)
+  source.searchParams.set('billing', 'return')
+  window.history.replaceState(window.history.state, '', source.href)
   window.location.assign(destination.href)
 }
 
 export default function BillingSandbox() {
-  const { t, locale, errorText } = useLanguage()
+  const { t, locale, language, errorText } = useLanguage()
   const [data, setData] = useState(null)
+  const [refreshing, setRefreshing] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  const panel = useRef(null)
   useEffect(() => {
     let mounted = true
-    call('status')
-      .then((result) => {
-        if (mounted) setData(result)
-      })
-      .catch((err) => {
-        if (mounted) setError(err.message)
-      })
+    function loadBilling() {
+      const url = new URL(window.location.href)
+      if (url.searchParams.get('billing') === 'return') {
+        url.searchParams.delete('billing')
+        window.history.replaceState(window.history.state, '', url.href)
+        panel.current?.scrollIntoView({ block: 'center', behavior: 'instant' })
+      }
+      call('status')
+        .then((result) => {
+          if (mounted) setData(result)
+        })
+        .catch((err) => {
+          if (mounted) setError(err.message)
+        })
+    }
+    function onPageShow(event) {
+      // A cached page resumes without another React mount.
+      if (event.persisted) loadBilling()
+    }
+    loadBilling()
+    window.addEventListener('pageshow', onPageShow)
     return () => {
       mounted = false
+      window.removeEventListener('pageshow', onPageShow)
     }
   }, [])
 
   async function run(action) {
-    if (busy) return
-    setBusy(true)
+    // Status reads are independent. Keep checkout and payment actions mutually exclusive.
+    const isRefresh = action === 'status'
+    if (isRefresh ? refreshing : busy) return
+    const setPending = isRefresh ? setRefreshing : setBusy
+    setPending(true)
     setError('')
     try {
       if (action === 'status') setData(await call('status'))
       else {
-        const result = await call(action, 'POST')
+        const result = await call(action, 'POST', language)
         if (action === 'checkout') redirect(result.url, ['checkout.stripe.com'])
         else if (action === 'portal') redirect(result.url, ['billing.stripe.com'])
         else setData(await call('status'))
@@ -61,7 +88,7 @@ export default function BillingSandbox() {
     } catch (err) {
       setError(err.message)
     } finally {
-      setBusy(false)
+      setPending(false)
     }
   }
   const statusLabels = {
@@ -73,6 +100,7 @@ export default function BillingSandbox() {
   const price = data?.price
   return (
     <section
+      ref={panel}
       className="rounded-xl border border-brand-gold/30 bg-brand-panel p-5 sm:p-6"
       aria-label={t('Subscription sandbox')}
     >
@@ -98,6 +126,28 @@ export default function BillingSandbox() {
               {t(statusLabels[data.state] || 'Awaiting confirmed payment')}
             </span>
           </div>
+          <aside className="mt-4 flex items-start gap-3 rounded-2xl border border-brand-emerald-soft/25 bg-brand-emerald-soft/5 p-4">
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 24 24"
+              fill="currentColor"
+              className="mt-0.5 size-6 shrink-0 text-brand-emerald-soft"
+            >
+              <ellipse cx="4" cy="10" rx="2" ry="2.7" transform="rotate(-23 4 10)" />
+              <ellipse cx="9" cy="5.5" rx="2" ry="3" />
+              <ellipse cx="15" cy="5.5" rx="2" ry="3" />
+              <ellipse cx="20" cy="10" rx="2" ry="2.7" transform="rotate(23 20 10)" />
+              <path d="M5 18c0-3 4-8 7-8s7 5 7 8c0 4-4 3-7 2s-7 2-7-2Z" />
+            </svg>
+            <div>
+              <h3 className="font-semibold text-brand-emerald-soft">
+                {t('Helping Madrid’s stray dogs')}
+              </h3>
+              <p className="mt-1 text-sm leading-relaxed text-neutral-300">
+                {data.animalCarePledge?.[language] ?? data.animalCarePledge?.en}
+              </p>
+            </div>
+          </aside>
           <div className="mt-4 grid gap-2 sm:grid-cols-2">
             {['none', 'checkout_open'].includes(data.state) && (
               <button
@@ -175,7 +225,8 @@ export default function BillingSandbox() {
       )}
       <button
         type="button"
-        disabled={busy}
+        disabled={refreshing}
+        aria-busy={refreshing}
         onClick={() => run('status')}
         className={button + ' mt-4'}
       >

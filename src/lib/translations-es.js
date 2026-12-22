@@ -52,6 +52,8 @@ export const spanish = Object.freeze({
     'Acceso aprobado. Revisa Brevo antes de volver a intentarlo en dos minutos.',
   'Refresh to check the application status before trying again.':
     'Actualiza la lista para comprobar el estado antes de volver a intentarlo.',
+  'When paid plans launch, we’ll donate 30% of each subscription payment to animal welfare groups in Madrid, Spain.':
+    'Cuando lancemos los planes de pago, donaremos el 30 % de cada pago de suscripción a entidades de protección animal de Madrid, España.',
   'All rights reserved.': 'Todos los derechos reservados.',
   'Miami, Florida, USA': 'Miami, Florida, EE. UU.',
   'Crypto overview': 'Resumen de criptomonedas',
@@ -954,6 +956,7 @@ export const spanish = Object.freeze({
     'Introduce un porcentaje positivo, negativo o cero sin separadores de miles. Si vendiste por partes, introduce la rentabilidad realizada conjunta de toda la posición.',
   'Your language and appearance choices are stored on this device.':
     'Tus preferencias de idioma y apariencia se guardan en este dispositivo.',
+  'Helping Madrid’s stray dogs': 'Ayudamos a los perros callejeros de Madrid',
   'Subscription sandbox': 'Entorno de pruebas de suscripción',
   'Test mode only. No real money is charged and app access does not change.':
     'Solo modo de pruebas. No se cobra dinero real ni se modifica el acceso a la aplicación.',

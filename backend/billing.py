@@ -23,6 +23,19 @@ from .common import ApiError
 
 WEBHOOK_PATH = "/api/billing/webhook"
 API_VERSION = "2026-12-16.endive"
+# Keep the preview and Stripe's hosted payment page on the same approved wording.
+ANIMAL_CARE_PLEDGE = {
+    "en": (
+        "When paid subscriptions launch, Caroni Trading LLC will donate 30% of each "
+        "gross subscription payment to animal welfare foundations that care for stray "
+        "dogs in Madrid, Spain. This won’t change what you pay."
+    ),
+    "es": (
+        "Cuando lancemos las suscripciones de pago, Caroni Trading LLC donará el 30 % "
+        "del importe bruto de cada pago de suscripción a fundaciones de protección animal "
+        "que cuidan de perros callejeros en Madrid, España. No pagarás nada extra."
+    ),
+}
 RETURN_ORIGINS = {"http://localhost:5173", "http://127.0.0.1:5173"}
 EVENTS = {
     "checkout.session.completed",
@@ -256,6 +269,7 @@ class BillingSandbox:
         price = self.price()
         result = {
             "testMode": True,
+            "animalCarePledge": ANIMAL_CARE_PLEDGE,
             "price": price,
             "bankTransfer": self.bank_transfer and price["currency"] == "EUR",
             "state": "none",
@@ -275,7 +289,7 @@ class BillingSandbox:
                 result["state"] = "checkout_open"
         return result
 
-    def start(self, account, bank=False):
+    def start(self, account, bank=False, language="en"):
         price = self.price()
         if bank and (not self.bank_transfer or price["currency"] != "EUR"):
             raise ApiError(409, "BANK_DISABLED", "Test bank transfers are not enabled.")
@@ -327,6 +341,8 @@ class BillingSandbox:
                 fields={
                     "customer": customer,
                     "mode": "subscription",
+                    "locale": language,
+                    "custom_text[submit][message]": ANIMAL_CARE_PLEDGE[language],
                     "line_items[0][price]": self.price_id,
                     "line_items[0][quantity]": 1,
                     "client_reference_id": account["id"],
@@ -393,7 +409,8 @@ def register_billing(app, billing):
 
     @app.post("/api/billing/checkout")
     def billing_checkout():
-        return jsonify(billing.start(g.account))
+        language = request.accept_languages.best_match(["en", "es"], default="en")
+        return jsonify(billing.start(g.account, language=language))
 
     @app.post("/api/billing/bank-transfer")
     def billing_bank():

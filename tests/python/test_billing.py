@@ -10,7 +10,7 @@ import pytest
 from conftest import MISSING, OTHER_ID, OWNER_ID, PRIVACY
 
 from backend.app import create_app
-from backend.billing import API_VERSION, BillingSandbox, StripeTestAPI
+from backend.billing import ANIMAL_CARE_PLEDGE, API_VERSION, BillingSandbox, StripeTestAPI
 
 OWNER = {"Authorization": "Bearer owner"}
 OTHER = {"Authorization": "Bearer other"}
@@ -162,6 +162,7 @@ def test_checkout_price_is_server_owned_and_reused(auth, sandbox):
     client = client_for(auth, sandbox)
     assert status(client).json == {
         "testMode": True,
+        "animalCarePledge": ANIMAL_CARE_PLEDGE,
         "price": {"amountMinor": 1000, "currency": "EUR", "interval": "month"},
         "bankTransfer": True,
         "state": "none",
@@ -277,3 +278,30 @@ def test_stripe_http_transport_uses_test_key_version_and_no_live_keys():
             )["livemode"]
             is False
         )
+
+
+@pytest.mark.parametrize(
+    "language,expected,phrase",
+    [
+        ("en-US", "en", "30% of each gross subscription payment"),
+        ("es-ES", "es", "30 % del importe bruto"),
+        ("fr", "en", "stray dogs"),
+    ],
+)
+def test_checkout_uses_same_pledge_as_preview(auth, sandbox, language, expected, phrase):
+    client = client_for(auth, sandbox)
+    preview = status(client).json["animalCarePledge"][expected]
+    location = "Madrid, España" if expected == "es" else "Madrid, Spain"
+    assert phrase in preview and location in preview and "Caroni Trading LLC" in preview
+    response = post(
+        client,
+        "checkout",
+        headers={**OWNER, "Accept-Language": language},
+        json={"custom_text": "Override", "amount": 1},
+    )
+    assert response.status_code == 200
+    fields = sandbox[1].calls[-1][2]
+    assert fields["locale"] == expected
+    assert fields["custom_text[submit][message]"] == preview
+    assert fields["line_items[0][price]"] == PRICE["id"]
+    assert fields["line_items[0][quantity]"] == 1

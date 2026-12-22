@@ -90,14 +90,6 @@ export default function App({ account, privacy, onSignOut, logoutError, onProfil
       ? 'account'
       : 'scanner',
   )
-  useEffect(() => {
-    if (account?.billingSandbox !== true) return
-    const url = new URL(window.location.href)
-    if (url.searchParams.get('billing') === 'return') {
-      url.searchParams.delete('billing')
-      window.history.replaceState(window.history.state, '', url.pathname + url.search + url.hash)
-    }
-  }, [account?.billingSandbox])
   const [quotesOpen, setQuotesOpen] = useState(false)
   const [researchVisit, setResearchVisit] = useState(0)
   const [selectedTicker, setSelectedTicker] = useState(demo ? 'NVDA' : 'AAPL')
