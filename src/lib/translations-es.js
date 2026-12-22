@@ -954,4 +954,32 @@ export const spanish = Object.freeze({
     'Introduce un porcentaje positivo, negativo o cero sin separadores de miles. Si vendiste por partes, introduce la rentabilidad realizada conjunta de toda la posición.',
   'Your language and appearance choices are stored on this device.':
     'Tus preferencias de idioma y apariencia se guardan en este dispositivo.',
+  'Subscription sandbox': 'Entorno de pruebas de suscripción',
+  'Test mode only. No real money is charged and app access does not change.':
+    'Solo modo de pruebas. No se cobra dinero real ni se modifica el acceso a la aplicación.',
+  'No test subscription': 'Sin suscripción de prueba',
+  'Test checkout open': 'Pago de prueba abierto',
+  'Awaiting confirmed payment': 'Pendiente de confirmación de pago',
+  'Test payment confirmed': 'Pago de prueba confirmado',
+  'per month': 'al mes',
+  'per year': 'al año',
+  'Resume test checkout': 'Reanudar pago de prueba',
+  'Test card / Apple Pay / Google Pay': 'Probar tarjeta / Apple Pay / Google Pay',
+  'Request test bank transfer': 'Solicitar transferencia de prueba',
+  'View Stripe invoice and bank details': 'Ver factura y datos bancarios en Stripe',
+  'Manage test subscription': 'Gestionar suscripción de prueba',
+  'If you requested a bank transfer, refresh once Stripe has prepared the invoice.':
+    'Si solicitaste una transferencia, actualiza cuando Stripe haya preparado la factura.',
+  'Available payment methods depend on your device and Stripe test configuration.':
+    'Los métodos de pago disponibles dependen del dispositivo y la configuración de pruebas de Stripe.',
+  'Loading test billing…': 'Cargando facturación de prueba…',
+  'Refresh billing status': 'Actualizar estado de facturación',
+  'Test billing is temporarily unavailable.':
+    'La facturación de prueba no está disponible temporalmente.',
+  'Test bank transfers are not enabled.': 'Las transferencias de prueba no están habilitadas.',
+  'A test subscription already exists. Manage it instead.':
+    'Ya existe una suscripción de prueba. Gestiona esa suscripción.',
+  'Finish the open test checkout before starting a bank transfer.':
+    'Finaliza el pago de prueba abierto antes de iniciar una transferencia.',
+  'Start a test checkout first.': 'Inicia un pago de prueba primero.',
 })

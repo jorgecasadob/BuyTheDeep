@@ -34,3 +34,6 @@ __pycache__/
 *.py[cod]
 .pytest_cache/
 .ruff_cache/
+
+# Local Stripe test ledger and SQLite sidecars
+server/.billing-sandbox.local*

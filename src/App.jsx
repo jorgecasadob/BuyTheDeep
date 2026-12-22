@@ -84,7 +84,20 @@ export default function App({ account, privacy, onSignOut, logoutError, onProfil
   const [results, setResults] = useState({})
   const [status, setStatus] = useState('Unverified')
   const [lastUpdated, setLastUpdated] = useState(null)
-  const [activeTab, setActiveTab] = useState('scanner')
+  const [activeTab, setActiveTab] = useState(() =>
+    account?.billingSandbox === true &&
+    new URLSearchParams(window.location.search).get('billing') === 'return'
+      ? 'account'
+      : 'scanner',
+  )
+  useEffect(() => {
+    if (account?.billingSandbox !== true) return
+    const url = new URL(window.location.href)
+    if (url.searchParams.get('billing') === 'return') {
+      url.searchParams.delete('billing')
+      window.history.replaceState(window.history.state, '', url.pathname + url.search + url.hash)
+    }
+  }, [account?.billingSandbox])
   const [quotesOpen, setQuotesOpen] = useState(false)
   const [researchVisit, setResearchVisit] = useState(0)
   const [selectedTicker, setSelectedTicker] = useState(demo ? 'NVDA' : 'AAPL')

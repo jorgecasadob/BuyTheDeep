@@ -13,6 +13,7 @@ from werkzeug.exceptions import HTTPException, RequestEntityTooLarge
 from .archive import SOURCE, STOCKS, ArchiveClient
 from .auth import SupabaseAuth, accepted, valid_acceptance
 from .beta import hosted_beta_config, privacy_from_env
+from .billing import WEBHOOK_PATH, BillingSandbox, register_billing
 from .common import ApiError, AuthError
 from .fmp import FmpClient
 from .news import Bulletin
@@ -37,6 +38,7 @@ def create_app(
     beta_mode="owner",
     privacy=None,
     dist=None,
+    billing=None,
 ):
     # Wire providers and services once per application, sharing their in-memory caches.
     auth = auth if auth is not None else SupabaseAuth()
@@ -63,6 +65,14 @@ def create_app(
     app.json.sort_keys = False
     app.config["MAX_CONTENT_LENGTH"] = 2048
     app.extensions["scanner"] = scanner
+    # Billing is deliberately local-demo-only, including when a hosted env is misconfigured.
+    billing = (
+        (billing or BillingSandbox.from_env(ROOT / "server" / ".billing-sandbox.local"))
+        if local_demo and not demo
+        else None
+    )
+    if billing:
+        register_billing(app, billing)
 
     def api_request():
         return request.path == "/api" or request.path.startswith("/api/")
@@ -92,6 +102,10 @@ def create_app(
     # Every protected route passes identity, beta membership and risk checks first.
     @app.before_request
     def authorise():
+        if billing and request.path == WEBHOOK_PATH and request.method == "POST":
+            # Only the signed Stripe webhook bypasses Supabase; allow its larger payload.
+            request.max_content_length = 256 * 1024
+            return None
         if not api_request() or (
             request.path == "/api/auth/config" and request.method in ("GET", "HEAD")
         ):
@@ -199,7 +213,12 @@ def create_app(
 
     def account_response(account):
         if local_demo and not demo:
-            return {**account, "dataMode": "demo", "betaMode": "local"}
+            return {
+                **account,
+                "dataMode": "demo",
+                "betaMode": "local",
+                **({"billingSandbox": True} if billing else {}),
+            }
         if not demo:
             return account
         return {

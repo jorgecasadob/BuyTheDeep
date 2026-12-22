@@ -11,6 +11,7 @@ import { getAuthClient } from '../lib/auth-client.js'
 import { profileFields, validatedEmail } from '../lib/account.js'
 import CountrySelect from './CountrySelect.jsx'
 import SexSelect from './SexSelect.jsx'
+import BillingSandbox from './BillingSandbox.jsx'
 
 const inputClass =
   'mt-1.5 w-full rounded-lg border border-neutral-700 bg-neutral-950 px-3 py-3 text-sm text-neutral-100 outline-none focus:border-brand-emerald-soft disabled:opacity-50'
@@ -140,6 +141,7 @@ export default function AccountSettings({ account, onProfileSaved }) {
   }
   return (
     <div className="mt-6 grid max-w-3xl gap-5">
+      {account.billingSandbox === true && <BillingSandbox />}
       <section className="rounded-xl border border-brand-line bg-brand-panel p-5 sm:p-6">
         <h2 className="text-lg font-semibold">{t('Personal information')}</h2>
         <p className="mt-1 text-sm text-neutral-400">
