@@ -35,7 +35,7 @@ const sectionIcons = {
   research: 'M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0Zm-2 5 6 6M7 12l3-4 2 2 2-2',
   log: 'M6 3h13v18H6zM4 7h4M4 12h4M4 17h4M11 8h5m-5 4h4',
   learn: 'M2 9l10-6 10 6-10 5-10-5M6 12v5l6 4 6-4v-5M22 9v8',
-  board: 'M3 7h18v13H3zM8 7V4h8v3M3 12h18M10 12v2h4v-2',
+  board: 'M10.5 3.5a9 9 0 1 0 10 10h-10zM14 2v8h8a9 9 0 0 0-8-8z',
   crypto: 'M4 12a8 8 0 1 1 16 0 8 8 0 1 1-16 0M12 8l3 4-3 4-3-4z',
   guide: 'M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14',
   support: 'M3 14v-2a9 9 0 0 1 18 0v5q0 4-6 4h-3M3 12h4v6H5q-2 0-2-2zM21 12h-4v6h3',
@@ -319,6 +319,7 @@ export default function App({ account, privacy, onSignOut, logoutError, onProfil
                 type="button"
                 aria-current={activeTab === tab ? 'page' : undefined}
                 onClick={() => switchTab(tab)}
+                style={tab === 'board' ? { gap: 5 } : undefined}
                 className="glass-segment min-h-11 px-1 py-2.5 text-xs font-semibold text-neutral-300 sm:px-6 sm:text-sm"
               >
                 <svg
@@ -334,7 +335,7 @@ export default function App({ account, privacy, onSignOut, logoutError, onProfil
                 >
                   <path d={sectionIcons[tab]} />
                 </svg>
-                {label}
+                {tab === 'board' ? <span className="min-[1071px]:w-min">{label}</span> : label}
               </button>
             ))}
           </nav>

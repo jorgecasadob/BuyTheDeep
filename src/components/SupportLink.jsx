@@ -70,14 +70,17 @@ export default function SupportLink() {
       <details className="w-full max-w-sm text-center">
         <summary className="cursor-pointer py-3 text-xs font-semibold text-brand-emerald-soft underline underline-offset-4">
           {t('Need help? Contact support')}
-          <span className="block break-all font-normal">{SUPPORT_EMAIL}</span>
+          <span className="mt-1.5 block break-all font-normal">{SUPPORT_EMAIL}</span>
         </summary>
         <EmailOptions
           key={t('Account help')}
           href={supportMailto(t('Account help'), t('Tell us how we can help:'))}
         />
       </details>
-      <InstagramLink />
+      <div className="flex flex-wrap items-center justify-center gap-x-6">
+        <InstagramLink />
+        <XLink />
+      </div>
     </div>
   )
 }

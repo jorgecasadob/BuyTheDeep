@@ -1,7 +1,7 @@
 {
   "name": "buy-app",
   "private": true,
-  "version": "0.9.17",
+  "version": "0.9.18",
   "type": "module",
   "scripts": {
     "dev:demo": "BUY_LOCAL_DEMO=1 npm run dev",

@@ -1,6 +1,53 @@
+import CaroniGrowth from './CaroniGrowth.jsx'
+import CaroniHistory, { HistoryProvider } from './CaroniHistory.jsx'
 import { useEffect, useState } from 'react'
 import { getAuthClient } from '../lib/auth-client.js'
 import { useLanguage } from '../lib/language-context.js'
+
+// Compare each limit independently with the unrounded average cost.
+function ExitPlan({ plan, es, locale }) {
+  const dollars = new Intl.NumberFormat(locale, {
+    style: 'currency',
+    currency: 'USD',
+    currencyDisplay: 'narrowSymbol',
+  })
+  const gain = new Intl.NumberFormat(locale, {
+    style: 'percent',
+    signDisplay: 'exceptZero',
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  })
+  return (
+    <div className="space-y-3">
+      <p className="font-semibold">{plan.name}</p>
+      <dl className="space-y-2 text-sm tabular-nums">
+        <div className="flex flex-wrap justify-between gap-2">
+          <dt>{es ? 'Coste medio' : 'Average cost'} (USD)</dt>
+          <dd>{dollars.format(plan.average)}</dd>
+        </div>
+        {plan.limits.map((price, index) => (
+          <div
+            key={index}
+            className="flex flex-wrap justify-between gap-2 border-t border-brand-line pt-2"
+          >
+            <dt>
+              {es ? 'Salida' : 'Exit'} {index + 1}
+            </dt>
+            <dd className="font-semibold">
+              {dollars.format(price)} · {gain.format(price / plan.average - 1)}
+            </dd>
+          </div>
+        ))}
+      </dl>
+      <p className="text-xs text-brand-muted">
+        {es
+          ? 'Límites previstos. Variación bruta antes de comisiones y cambio de divisa.'
+          : 'Planned sell limits. Gross price change before fees and FX.'}
+      </p>
+      {!plan.shared && <p className="text-xs">{es ? 'Plan privado' : 'Private exit plan'}</p>}
+    </div>
+  )
+}
 
 // PostgreSQL verifies the caller on each request. No owner key lives in the client.
 export default function Board() {
@@ -34,14 +81,26 @@ export default function Board() {
     setFailed(false)
     reload((n) => n + 1)
   }
-  async function change(row) {
+  const percent = (value) =>
+    '+' + Number(value).toLocaleString(locale, { maximumFractionDigits: 4 }) + '%'
+  async function change(row, shareTarget = false) {
     setBusy(true)
     try {
       const client = await getAuthClient()
-      const { error } = await client.rpc('caroni_publish', {
-        position_id: row.id,
-        visible: !row.published,
-      })
+      const { error } = await (row.plan
+        ? client.rpc('caroni_share_exits', {
+            position_id: row.id,
+            visible: shareTarget,
+          })
+        : shareTarget
+          ? client.rpc('caroni_publish_target', {
+              position_id: row.id,
+              expected_target: row.private_target,
+            })
+          : client.rpc('caroni_publish', {
+              position_id: row.id,
+              visible: !row.published,
+            }))
       if (error) throw new Error()
       refresh()
     } catch {
@@ -73,73 +132,160 @@ export default function Board() {
       ) : !board ? (
         <p>{es ? 'Cargando…' : 'Loading…'}</p>
       ) : (
-        <>
-          {board.manager && (
-            <p className="text-sm text-brand-emerald-soft">
-              {es
-                ? 'Vista privada · Elige posiciones reales abiertas de tu registro. Solo se comparten el símbolo y las fechas de apertura y publicación. Al cerrar se retiran.'
-                : 'Private editor · Choose actual open trades from your log. Only the ticker, opening date and publication date are shared. Closing removes the listing.'}
-            </p>
-          )}
-          {!board.positions.length && (
-            <p>{es ? 'No hay posiciones para mostrar.' : 'No positions to display.'}</p>
-          )}
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {board.positions.map((row, i) => (
-              <article
-                key={row.id ?? i}
-                className="rounded-2xl border border-brand-line bg-brand-panel p-5 space-y-3 break-words"
-              >
-                <h2 className="font-bold text-xl">{row.symbol}</h2>
-                <p className="text-sm">
-                  {es ? 'Apertura' : 'Opened'} ·{' '}
-                  {new Date(row.opened + 'T00:00:00').toLocaleDateString(locale)}
+        <HistoryProvider key={attempt}>
+          {(history) => (
+            <>
+              {board.manager && <CaroniGrowth history={history} />}
+              {board.manager && (
+                <p className="text-sm text-brand-emerald-soft">
+                  {es
+                    ? 'Vista privada · Elige posiciones reales abiertas de tu registro. Compartes el símbolo y las fechas de apertura y publicación. Puedes incluir el objetivo. Si lo editas, vuelve a ser privado. Al cerrar se retiran. Retira manualmente las posiciones sin fecha exacta.'
+                    : 'Private editor · Choose actual open trades from your log. Share the ticker and opening and publication dates. You can include the target. Editing it makes it private again. Closing removes the listing. Withdraw undated positions manually.'}
                 </p>
-                <p className="text-sm text-brand-muted">
-                  {row.published
-                    ? (es ? 'Publicada' : 'Published') +
-                      ' · ' +
-                      new Date(row.published).toLocaleDateString(locale)
+              )}
+              {!board.positions.length && (
+                <p>
+                  {board.manager
+                    ? es
+                      ? 'No hay operaciones reales abiertas en este registro. Actualizar solo vuelve a leer los datos guardados.'
+                      : 'No open Actual trades in this journal. Refresh only reloads saved holdings.'
                     : es
-                      ? 'Privada'
-                      : 'Private'}
+                      ? 'No hay posiciones abiertas publicadas para esta cuenta.'
+                      : 'No open holdings have been shared with this account.'}
                 </p>
-                {board.manager &&
-                  (pending === row.id ? (
-                    <div className="space-y-2">
-                      <p>
-                        {es
-                          ? '¿Compartir con los miembros de la beta?'
-                          : 'Share with beta members?'}
-                      </p>
-                      <button
-                        className="glass-primary p-3"
-                        disabled={busy}
-                        onClick={() => change(row)}
-                      >
-                        {es ? 'Confirmar' : 'Confirm'}
-                      </button>
-                      <button
-                        className="glass-secondary p-3"
-                        disabled={busy}
-                        onClick={() => setPending(null)}
-                      >
-                        {es ? 'Cancelar' : 'Cancel'}
-                      </button>
+              )}
+              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                {board.positions.map((row, i) => (
+                  <article
+                    key={row.id ?? i}
+                    className="rounded-2xl border border-brand-line bg-brand-panel p-5 space-y-3 break-words"
+                  >
+                    <div className="flex items-center justify-between flex-wrap gap-2">
+                      <h2 className="font-bold text-xl">{row.symbol}</h2>
+                      <span className="text-sm font-semibold text-brand-emerald-soft">
+                        {es ? 'Abierta' : 'Open'}
+                      </span>
                     </div>
-                  ) : (
-                    <button
-                      className="glass-secondary p-3"
-                      disabled={busy}
-                      onClick={() => (row.published ? change(row) : setPending(row.id))}
-                    >
-                      {row.published ? (es ? 'Retirar' : 'Withdraw') : es ? 'Publicar' : 'Publish'}
-                    </button>
-                  ))}
-              </article>
-            ))}
-          </div>
-        </>
+                    {row.plan && <ExitPlan plan={row.plan} es={es} locale={locale} />}
+                    {!row.plan && row.target_pct != null && (
+                      <p className="font-semibold">
+                        {es ? 'Objetivo' : 'Target'} · {percent(row.target_pct)}
+                      </p>
+                    )}
+                    <p className="text-sm">
+                      {row.before
+                        ? es
+                          ? 'Abierta antes del'
+                          : 'Open before'
+                        : es
+                          ? 'Apertura'
+                          : 'Opened'}{' '}
+                      ·{' '}
+                      {new Date((row.before || row.opened) + 'T00:00:00').toLocaleDateString(
+                        locale,
+                      )}
+                    </p>
+                    <p className="text-sm text-brand-muted">
+                      {row.published
+                        ? (es ? 'Publicada' : 'Published') +
+                          ' · ' +
+                          new Date(row.published).toLocaleDateString(locale)
+                        : es
+                          ? 'Privada'
+                          : 'Private'}
+                    </p>
+                    {board.manager &&
+                      (pending === row.id ? (
+                        <div className="space-y-2">
+                          <p>
+                            {es
+                              ? '¿Compartir con los miembros de la beta?'
+                              : 'Share with beta members?'}
+                          </p>
+                          {row.plan && (
+                            <button
+                              className="glass-primary p-3"
+                              disabled={busy}
+                              onClick={() => change(row, true)}
+                            >
+                              {es ? 'Publicar coste y salidas' : 'Publish cost and exits'}
+                            </button>
+                          )}
+                          {!row.plan && row.private_target != null && (
+                            <button
+                              className="glass-primary p-3"
+                              disabled={busy}
+                              onClick={() => change(row, true)}
+                            >
+                              {es ? 'Publicar con objetivo de ' : 'Publish with target '}
+                              {percent(row.private_target)}
+                            </button>
+                          )}
+                          {!row.plan && !row.published && (
+                            <button
+                              className="glass-secondary p-3"
+                              disabled={busy}
+                              onClick={() => change(row)}
+                            >
+                              {row.private_target != null
+                                ? es
+                                  ? 'Publicar sin objetivo'
+                                  : 'Publish without target'
+                                : es
+                                  ? 'Confirmar'
+                                  : 'Confirm'}
+                            </button>
+                          )}
+                          <button
+                            className="glass-secondary p-3"
+                            disabled={busy}
+                            onClick={() => setPending(null)}
+                          >
+                            {es ? 'Cancelar' : 'Cancel'}
+                          </button>
+                        </div>
+                      ) : (
+                        <div className="flex flex-wrap gap-2">
+                          {row.published &&
+                            (row.plan
+                              ? !row.plan.shared
+                              : row.target_pct == null && row.private_target != null) && (
+                              <button
+                                className="glass-secondary p-3"
+                                disabled={busy}
+                                onClick={() => setPending(row.id)}
+                              >
+                                {row.plan
+                                  ? es
+                                    ? 'Compartir salidas'
+                                    : 'Share exits'
+                                  : es
+                                    ? 'Compartir objetivo'
+                                    : 'Share target'}
+                              </button>
+                            )}
+                          <button
+                            className="glass-secondary p-3"
+                            disabled={busy}
+                            onClick={() => (row.published ? change(row) : setPending(row.id))}
+                          >
+                            {row.published
+                              ? es
+                                ? 'Retirar'
+                                : 'Withdraw'
+                              : es
+                                ? 'Publicar'
+                                : 'Publish'}
+                          </button>
+                        </div>
+                      ))}
+                  </article>
+                ))}
+              </div>
+              <CaroniHistory history={history} />
+            </>
+          )}
+        </HistoryProvider>
       )}
     </section>
   )
