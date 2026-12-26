@@ -54,6 +54,7 @@ const criteria = [
 export default function App({ account, privacy, onSignOut, logoutError, onProfileSaved }) {
   const { t, locale, errorText, language } = useLanguage()
   const es = language === 'es'
+  const compactTab = (tab) => tab === 'board' || (es && (tab === 'log' || tab === 'guide'))
   const demo = account?.dataMode === 'demo'
   const accountMenu = useRef(null)
 
@@ -319,7 +320,7 @@ export default function App({ account, privacy, onSignOut, logoutError, onProfil
                 type="button"
                 aria-current={activeTab === tab ? 'page' : undefined}
                 onClick={() => switchTab(tab)}
-                style={tab === 'board' ? { gap: 5 } : undefined}
+                style={compactTab(tab) ? { gap: 5 } : undefined}
                 className="glass-segment min-h-11 px-1 py-2.5 text-xs font-semibold text-neutral-300 sm:px-6 sm:text-sm"
               >
                 <svg
@@ -335,7 +336,7 @@ export default function App({ account, privacy, onSignOut, logoutError, onProfil
                 >
                   <path d={sectionIcons[tab]} />
                 </svg>
-                {tab === 'board' ? <span className="min-[1071px]:w-min">{label}</span> : label}
+                {compactTab(tab) ? <span className="min-[1071px]:w-min">{label}</span> : label}
               </button>
             ))}
           </nav>
