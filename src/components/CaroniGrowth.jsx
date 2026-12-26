@@ -8,6 +8,7 @@ export default function CaroniGrowth({ history, preview = false }) {
   const [data, set] = useState(null),
     [busy, saving] = useState(false),
     [message, notify] = useState('')
+  // Only the trade average uses the latest 21 exits. Account returns come from separate snapshots.
   const rows = (history?.rows || [])
     .filter((x) => Number.isFinite(x.pct))
     .sort((a, b) => b.closed.localeCompare(a.closed))

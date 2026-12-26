@@ -441,11 +441,15 @@ function Commodities({ es }) {
   )
 }
 
-export const marketLessons = [Exchanges, Shares, Indices, Hours, Currency, Commodities]
+const marketLessons = [Exchanges, Shares, Indices, Hours, Currency, Commodities]
+export function MarketLesson({ index, es }) {
+  const Lesson = marketLessons[index]
+  return <Lesson es={es} />
+}
+
 export default function Markets({ onBack }) {
   const es = useLanguage().language === 'es'
   const [selected, select] = useState(0)
-  const Lesson = marketLessons[selected]
   const title = topics[selected][Number(es)]
   return (
     <section className="mt-5 mx-auto max-w-4xl space-y-4" aria-labelledby="markets-title">
@@ -482,7 +486,7 @@ export default function Markets({ onBack }) {
         <h3 aria-live="polite" className="text-xl font-bold">
           {title}
         </h3>
-        <Lesson es={es} />
+        <MarketLesson index={selected} es={es} />
       </article>
       <button type="button" className={pill} onClick={onBack}>
         ← {es ? 'Volver a los temas de inversión' : 'Return to the Learn index'}

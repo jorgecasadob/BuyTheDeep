@@ -11,9 +11,19 @@ records. Start with the entry points, then follow the feature into its own compo
 | Backend | Python, Flask, Gunicorn | HTTP API, access checks, market-data retrieval, screening and analysis |
 | Database and identity | Supabase Auth and PostgreSQL | Accounts, profiles, invitations, risk acknowledgements and trading records |
 | Market data | Financial Modeling Prep (FMP) | Local research data, subject to provider access and request limits |
-| Hosted preview | Render, Gunicorn/Flask, synthetic provider | Serves the built app and fictional research data; access depends on beta configuration |
+| Hosted preview | Render, Gunicorn/Flask, ArchiveClient | Serves the built app and historical equities under the configured beta access policy |
 
-The experimental Python migration runs Flask exclusively. The previous JavaScript source in `server/` remains available for automated comparisons; it is not the running API.
+Flask serves the API. The JavaScript implementation in `server/` provides a reference for comparison tests.
+
+```mermaid
+flowchart TD
+    UI[React client] -->|Sign in| Auth[Supabase Auth]
+    UI -->|Session token| API[Flask API]
+    UI -->|Personal journal| DB[Supabase Postgres]
+    UI -->|Company portfolio RPCs| DB
+    API -->|Hosted and local demo| Archive[Historical equities]
+    API -->|Local research only| FMP[Financial Modeling Prep]
+```
 
 ## Frontend: `src/`
 
@@ -45,7 +55,10 @@ The experimental Python migration runs Flask exclusively. The previous JavaScrip
 | `app.py` | Flask routes, ordered access checks, error handling and built client hosting. |
 | `auth.py`, `beta.py` | Verified Supabase identity, risk acknowledgement and invitation policy. |
 | `fmp.py` | HTTP market-data adapter, normalisation, bounded cache and safe errors. |
-| `demo.py` | Deterministic fictional market-data provider. |
+| `archive.py`, `data/` | Fixed historical equity data for the hosted beta and local demo. |
+| `demo.py` | Synthetic fixtures for comparison tests. |
+| `reviews.py` | Application review and welcome emails. |
+| `news.py` | News feeds and article links. |
 | `scanner.py` | Shared background quote and detailed-research stages, ranking and progress. |
 | `research.py`, `analysis.py` | Cached research service, financial comparisons, technical indicators and scoring. |
 | `storage.py`, `cache.py` | Atomic local persistence, rolling request budget and thread-safe in-flight deduplication. |
@@ -60,8 +73,8 @@ The experimental Python migration runs Flask exclusively. The previous JavaScrip
    the session access token. The server verifies identity, beta access (where applicable)
    and the current risk acknowledgement before allowing market research.
 2. **Research:** scanner or lookup requests enter the Flask API, which calls the selected
-   provider and research services. Results are returned to React for presentation. Local
-   use can request FMP data; hosted mode overrides the provider with fictional data.
+   provider and research services. Results are returned to React for presentation. Hosted and
+   local demo requests use the same dated archive. Only regular local development uses FMP.
 3. **Trading log:** the signed-in Supabase client reads and writes journal records under
    database row-level security. The user's own reported returns are summarized locally;
    practice and actual records are kept separate in performance calculations.
@@ -76,7 +89,7 @@ From the repository root, install the locked dependencies:
 npm ci --include=dev --include=optional
 python3 -m venv .venv
 .venv/bin/python -m pip install -r requirements-dev.txt
-npm run dev
+npm run dev:demo
 ```
 
 Format the source files with the project's pinned Prettier version:
@@ -93,6 +106,7 @@ npm test
 npm run lint
 npm run lint:python
 npm run build
+npm run test:browser
 ```
 
 The formatting convention is two-space indentation, single-quoted JavaScript,
@@ -116,4 +130,4 @@ For operational details, see [Deployment](deployment.md), [Authentication](authe
 - `src/components/Board.jsx` manages visibility. `CompanyExit.jsx` records executed sales for standalone company positions. Personal trades stay in TradingLog.
 - `supabase/011_caroni_exits.sql` upgrades an existing company board with exit_plans and caroni_history. Apply before deploying the client. A fresh database also needs the earlier private company setup.
 - `caroni_record_exit` locks the plan and checks the prior fill count. Enter the original swing quantity excluding tracking shares, then record fills in date order. The first sale fixes the opening date and quantity. Final closure consumes the balance and writes one weighted gross USD return. No brokerage order is sent.
-- `CaroniHistory.jsx` shows six statement months. Owner statistics cover all calculated rows. Guest history shows only explicitly shared closures. `CaroniGrowth.jsx` uses the latest 21 calculated exits and separate owner-entered account snapshots.
+- `CaroniHistory.jsx` shows six statement months. Owner statistics cover all calculated rows. Guest history shows only explicitly shared closures. `CaroniGrowth.jsx` is visible only to the manager and uses the latest 21 calculated exits and separate owner-entered account snapshots.

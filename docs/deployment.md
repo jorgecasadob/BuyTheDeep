@@ -1,9 +1,21 @@
-> **v0.9.0 experimental branch:** Do not use the Node deployment instructions
-> below for the Python migration. The existing main-branch Render service is
-> unchanged. See [Python migration](python-migration.md) for isolated testing
-> and a Docker/Gunicorn staging configuration.
+# Hosted beta
 
-# v0.7.0 — owner-only hosted demonstration
+Render builds the [Dockerfile](../Dockerfile) in two stages. Node 24 builds the Vite client.
+Python 3.12 runs Flask through Gunicorn and serves both the client and API on the same origin.
+Keep a single threaded worker so requests share the scanner state and cache.
+
+1. Configure Supabase using [authentication](authentication.md) and review the [private beta](private-beta.md) settings. Supply secrets through the hosting environment.
+2. Follow [beta approvals](beta-approvals.md) for the application workflow. Verify the reviewer's identity and email delivery before inviting testers.
+3. Check [company portfolio prerequisites](code-map.md#company-portfolio) before enabling the board. The private setup is separate from the public migrations.
+4. Verify the deployed commit. In a separate browser profile, check sign-in, the historical snapshot date, and the holdings visible to an approved guest. Keep review controls and account growth private.
+
+Hosted equities use the bundled archive. The hosted scanner does not need an FMP key.
+
+---
+
+# Archived v0.7.0 Express deployment
+
+These older steps apply only to the retired Node service.
 
 This release adds a same-origin production build. Express serves the Vite output
 and authenticated API from the same HTTPS URL. Local `npm run dev` is unchanged:

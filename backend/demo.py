@@ -1,4 +1,4 @@
-"""Deterministic fictional companies for all hosted environments.
+"""Deterministic fictional companies for reference comparisons.
 
 Mirrors the reference demo's exact dates, prices and financial assumptions.
 This module has no network access and cannot return live data.

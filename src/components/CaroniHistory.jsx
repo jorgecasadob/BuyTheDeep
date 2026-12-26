@@ -60,6 +60,7 @@ export default function CaroniHistory({ history, manager }) {
   const pct = (n) => (Number.isFinite(n) ? fmt.format(n / 100) : '—')
   // Six calendar months, including the last (possibly partial) statement month.
   const [year, month] = history.through.split('-').map(Number)
+  // Include the statement month and five preceding months, even across New Year.
   const cutoff = new Date(Date.UTC(year, month - 6, 1)).toISOString().slice(0, 10)
   const start = history.from > cutoff ? history.from : cutoff
   const recent = history.rows.filter((row) => row.closed >= start && row.closed <= history.through)
@@ -69,6 +70,7 @@ export default function CaroniHistory({ history, manager }) {
   const monthEnd = filter && new Date(Date.UTC(yy, mm, 0)).toISOString().slice(0, 10)
   const from = filter && filter + '-01' > start ? filter + '-01' : start
   const through = monthEnd && monthEnd < history.through ? monthEnd : history.through
+  // The month selector limits the table only. Summaries use the full authorised history.
   const measured = history.rows.filter((r) => Number.isFinite(r.pct))
   const average = measured.length
     ? measured.reduce((sum, r) => sum + r.pct, 0) / measured.length

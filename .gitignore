@@ -34,3 +34,7 @@ __pycache__/
 *.py[cod]
 .pytest_cache/
 .ruff_cache/
+
+# Local release downloads and private portfolio imports
+/*.patch
+/Caroni*.sql

@@ -1,7 +1,7 @@
 """Process entry points for local Vite development and hosted WSGI.
 
-Reuse server/.env and the existing local budget files. Production is always
-fictional and uses exactly one worker process to share scanner/cache state.
+Reuse server/.env and the existing local budget files. Production uses the equity
+archive and a single worker to share scanner and cache state.
 """
 
 import os

@@ -1,4 +1,4 @@
-"""Gunicorn WSGI entry point for the hosted fictional-data preview."""
+"""Gunicorn WSGI entry point for the hosted research beta."""
 
 from .runtime import create_wsgi_app
 

@@ -61,7 +61,7 @@ test('Learn entry, six topics and both contact areas render in both languages', 
             : 'From a first order to a swing trade',
         ),
       )
-      const { marketLessons } = await server.ssrLoadModule('/src/components/Markets.jsx')
+      const { MarketLesson } = await server.ssrLoadModule('/src/components/Markets.jsx')
       const expected =
         language === 'es'
           ? [
@@ -80,10 +80,9 @@ test('Learn entry, six topics and both contact areas render in both languages', 
               'Fee per conversion',
               'Physical silver',
             ]
-      assert.equal(marketLessons.length, expected.length)
-      marketLessons.forEach((Lesson, i) => {
-        const lesson = renderToStaticMarkup(h(Lesson, { es: language === 'es' }))
-        assert.ok(lesson.includes(expected[i]), expected[i])
+      expected.forEach((text, i) => {
+        const lesson = renderToStaticMarkup(h(MarketLesson, { index: i, es: language === 'es' }))
+        assert.ok(lesson.includes(text), text)
         if (i === 1) assert.ok(lesson.includes(ownership))
         if (i === 2) {
           assert.ok(lesson.includes('href="https://fred.stlouisfed.org/series/SP500"'))
@@ -94,7 +93,7 @@ test('Learn entry, six topics and both contact areas render in both languages', 
         if (i === 3) assert.ok(lesson.includes('15:30') && lesson.includes('17:30'))
       })
       const html = render(Markets)
-      assert.equal(html.match(/aria-controls="market-lesson"/g).length, 6)
+      assert.equal(html.match(/aria-controls="market-lesson"/g).length, expected.length)
       assert.ok(html.includes(language === 'es' ? 'Materias primas' : 'Commodities'))
       for (const Component of [Support, Contact]) {
         const content = render(Component)

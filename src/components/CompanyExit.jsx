@@ -40,6 +40,7 @@ export default function CompanyExit({ row, es, busy, setBusy, refresh }) {
     opened <= day &&
     (!row.before || opened < row.before) &&
     (!fills.length || day >= fills.at(-1).date)
+  // Preview the whole swing including prior fills. The database recomputes the final return.
   const proceeds = fills.reduce(
     (v, f) => v + Number(f.qty) * Number(f.price),
     Number(sale) * Number(price),
@@ -63,6 +64,7 @@ export default function CompanyExit({ row, es, busy, setBusy, refresh }) {
       </label>
     )
   }
+  // The server compares the fill count under lock to reject stale submissions from another tab.
   async function save() {
     if (!valid || busy || failed) return
     setBusy(true)
