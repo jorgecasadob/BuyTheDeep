@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/assets/buy-the-deep-icon-circular.webp" width="128" height="128" alt="Buy The Deep logo">
+  <img src="docs/assets/buy-the-deep-mark.webp" width="128" height="128" alt="Buy The Deep logo">
 </p>
 
 <h1 align="center">Buy The Deep</h1>
