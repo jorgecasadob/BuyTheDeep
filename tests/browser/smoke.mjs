@@ -125,6 +125,18 @@ async function closeTrade(symbol, result) {
   await page.getByLabel(symbol + ' closed position', { exact: true }).waitFor()
 }
 async function assertMobileFits() {
+  const mismatches = await page
+    .locator('.glass-primary:visible, .glass-secondary:visible, .glass-segment:visible')
+    .evaluateAll((nodes) =>
+      nodes
+        .filter((el) => {
+          if (el.closest('.section-tabs') || el.classList.contains('size-11')) return false
+          const style = getComputedStyle(el)
+          return el.offsetHeight < 44 || style.fontSize !== '14px' || style.fontWeight !== '600'
+        })
+        .map((el) => el.textContent.trim().slice(0, 40)),
+    )
+  assert.deepEqual(mismatches, [], 'Inconsistent action button metrics')
   const dimensions = await page.evaluate(() => ({
     actual: document.documentElement.scrollWidth,
     viewport: document.documentElement.clientWidth,
@@ -813,7 +825,7 @@ try {
   await waitText('20 años')
   await assertMobileFits()
   await nav('Caroni Trading')
-  await waitText('No hay posiciones para mostrar.')
+  await waitText('No hay posiciones abiertas publicadas para esta cuenta.')
   await assertMobileFits()
   check('Spanish mobile calculator, country selector and board')
   await nav('Cripto')

@@ -1,3 +1,4 @@
+import CompanyExit from './CompanyExit.jsx'
 import CaroniGrowth from './CaroniGrowth.jsx'
 import CaroniHistory, { HistoryProvider } from './CaroniHistory.jsx'
 import { useEffect, useState } from 'react'
@@ -139,8 +140,8 @@ export default function Board() {
               {board.manager && (
                 <p className="text-sm text-brand-emerald-soft">
                   {es
-                    ? 'Vista privada · Elige posiciones reales abiertas de tu registro. Compartes el símbolo y las fechas de apertura y publicación. Puedes incluir el objetivo. Si lo editas, vuelve a ser privado. Al cerrar se retiran. Retira manualmente las posiciones sin fecha exacta.'
-                    : 'Private editor · Choose actual open trades from your log. Share the ticker and opening and publication dates. You can include the target. Editing it makes it private again. Closing removes the listing. Withdraw undated positions manually.'}
+                    ? 'Dejar de publicar solo oculta la posición. Registra aquí las ventas de la empresa y usa el diario para las personales.'
+                    : 'Unpublish hides a holding without recording a sale. Record company sales here and personal trades in your trading log.'}
                 </p>
               )}
               {!board.positions.length && (
@@ -158,7 +159,7 @@ export default function Board() {
                 {board.positions.map((row, i) => (
                   <article
                     key={row.id ?? i}
-                    className="rounded-2xl border border-brand-line bg-brand-panel p-5 space-y-3 break-words"
+                    className="rounded-2xl border border-brand-line bg-brand-panel p-5 flex flex-col gap-3 break-words"
                   >
                     <div className="flex items-center justify-between flex-wrap gap-2">
                       <h2 className="font-bold text-xl">{row.symbol}</h2>
@@ -194,95 +195,107 @@ export default function Board() {
                           ? 'Privada'
                           : 'Private'}
                     </p>
-                    {board.manager &&
-                      (pending === row.id ? (
-                        <div className="space-y-2">
-                          <p>
-                            {es
-                              ? '¿Compartir con los miembros de la beta?'
-                              : 'Share with beta members?'}
-                          </p>
-                          {row.plan && (
-                            <button
-                              className="glass-primary p-3"
-                              disabled={busy}
-                              onClick={() => change(row, true)}
-                            >
-                              {es ? 'Publicar coste y salidas' : 'Publish cost and exits'}
-                            </button>
-                          )}
-                          {!row.plan && row.private_target != null && (
-                            <button
-                              className="glass-primary p-3"
-                              disabled={busy}
-                              onClick={() => change(row, true)}
-                            >
-                              {es ? 'Publicar con objetivo de ' : 'Publish with target '}
-                              {percent(row.private_target)}
-                            </button>
-                          )}
-                          {!row.plan && !row.published && (
-                            <button
-                              className="glass-secondary p-3"
-                              disabled={busy}
-                              onClick={() => change(row)}
-                            >
-                              {row.private_target != null
-                                ? es
-                                  ? 'Publicar sin objetivo'
-                                  : 'Publish without target'
-                                : es
-                                  ? 'Confirmar'
-                                  : 'Confirm'}
-                            </button>
-                          )}
-                          <button
-                            className="glass-secondary p-3"
-                            disabled={busy}
-                            onClick={() => setPending(null)}
-                          >
-                            {es ? 'Cancelar' : 'Cancel'}
-                          </button>
-                        </div>
-                      ) : (
-                        <div className="flex flex-wrap gap-2">
-                          {row.published &&
-                            (row.plan
-                              ? !row.plan.shared
-                              : row.target_pct == null && row.private_target != null) && (
+                    {board.manager && (
+                      <div className="mt-auto grid gap-2 border-t border-brand-line pt-3">
+                        {pending === row.id ? (
+                          <div className="grid gap-2">
+                            <p>
+                              {es
+                                ? '¿Compartir con los miembros de la beta?'
+                                : 'Share with beta members?'}
+                            </p>
+                            {row.plan && (
                               <button
-                                className="glass-secondary p-3"
+                                className="glass-primary"
                                 disabled={busy}
-                                onClick={() => setPending(row.id)}
+                                onClick={() => change(row, true)}
                               >
-                                {row.plan
-                                  ? es
-                                    ? 'Compartir salidas'
-                                    : 'Share exits'
-                                  : es
-                                    ? 'Compartir objetivo'
-                                    : 'Share target'}
+                                {es ? 'Publicar coste y salidas' : 'Publish cost and exits'}
                               </button>
                             )}
-                          <button
-                            className="glass-secondary p-3"
-                            disabled={busy}
-                            onClick={() => (row.published ? change(row) : setPending(row.id))}
-                          >
-                            {row.published
-                              ? es
-                                ? 'Retirar'
-                                : 'Withdraw'
-                              : es
-                                ? 'Publicar'
-                                : 'Publish'}
-                          </button>
-                        </div>
-                      ))}
+                            {!row.plan && row.private_target != null && (
+                              <button
+                                className="glass-primary"
+                                disabled={busy}
+                                onClick={() => change(row, true)}
+                              >
+                                {es ? 'Publicar con objetivo de ' : 'Publish with target '}
+                                {percent(row.private_target)}
+                              </button>
+                            )}
+                            {!row.plan && !row.published && (
+                              <button
+                                className="glass-secondary"
+                                disabled={busy}
+                                onClick={() => change(row)}
+                              >
+                                {row.private_target != null
+                                  ? es
+                                    ? 'Publicar sin objetivo'
+                                    : 'Publish without target'
+                                  : es
+                                    ? 'Confirmar'
+                                    : 'Confirm'}
+                              </button>
+                            )}
+                            <button
+                              className="glass-secondary"
+                              disabled={busy}
+                              onClick={() => setPending(null)}
+                            >
+                              {es ? 'Cancelar' : 'Cancel'}
+                            </button>
+                          </div>
+                        ) : (
+                          <div className="grid gap-2">
+                            {row.published &&
+                              (row.plan
+                                ? !row.plan.shared
+                                : row.target_pct == null && row.private_target != null) && (
+                                <button
+                                  className="glass-secondary"
+                                  disabled={busy}
+                                  onClick={() => setPending(row.id)}
+                                >
+                                  {row.plan
+                                    ? es
+                                      ? 'Compartir salidas'
+                                      : 'Share exits'
+                                    : es
+                                      ? 'Compartir objetivo'
+                                      : 'Share target'}
+                                </button>
+                              )}
+                            <button
+                              className="glass-secondary"
+                              disabled={busy}
+                              onClick={() => (row.published ? change(row) : setPending(row.id))}
+                            >
+                              {row.published
+                                ? es
+                                  ? 'Dejar de publicar'
+                                  : 'Unpublish'
+                                : es
+                                  ? 'Publicar'
+                                  : 'Publish'}
+                            </button>
+                          </div>
+                        )}
+                        {row.company && pending !== row.id && (
+                          <CompanyExit
+                            row={row}
+                            es={es}
+                            busy={busy}
+                            setBusy={setBusy}
+                            refresh={refresh}
+                          />
+                        )}
+                      </div>
+                    )}
                   </article>
                 ))}
               </div>
-              <CaroniHistory history={history} />
+              <CaroniHistory history={history} manager={board.manager} />
             </>
           )}
         </HistoryProvider>

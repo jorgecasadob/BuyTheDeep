@@ -76,6 +76,17 @@ body {
 
 /* Matte charcoal, deep emerald and champagne glass. No blur is needed to read the controls:
    the translucent gradients and borders are also the fallback on older browsers. */
+/* Shared metrics for labelled actions, including links styled as buttons.
+   Navigation and square icon controls have their own responsive layouts. */
+:is(.glass-primary, .glass-secondary, .glass-segment):not(.size-11, .section-tabs > button) {
+  min-height: 2.75rem;
+  padding: 0.625rem 0.75rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.25rem;
+  overflow-wrap: anywhere;
+}
+
 .glass-primary,
 .glass-secondary,
 .glass-segment {

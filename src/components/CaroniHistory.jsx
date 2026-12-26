@@ -27,7 +27,7 @@ export function HistoryProvider({ children }) {
   }, [])
   return children(history)
 }
-export default function CaroniHistory({ history }) {
+export default function CaroniHistory({ history, manager }) {
   const { language, locale } = useLanguage()
   const es = language === 'es'
   const [filter, setFilter] = useState('')
@@ -105,7 +105,13 @@ export default function CaroniHistory({ history }) {
         </label>
       </div>
       <h3 className="mt-4 text-sm font-semibold">
-        {es ? 'Estadísticas históricas' : 'All-time statistics'}
+        {manager
+          ? es
+            ? 'Estadísticas históricas'
+            : 'All-time statistics'
+          : es
+            ? 'Cierres compartidos'
+            : 'Shared exits'}
       </h3>
       <dl className="my-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
         {[
@@ -125,8 +131,8 @@ export default function CaroniHistory({ history }) {
           {es ? 'Cómo calculamos la media' : 'How we calculate the average'}
         </summary>
         {es
-          ? 'Estimamos cada rendimiento dividiendo el precio medio de venta por el de compra en GBP y restando uno. Ponderamos los precios por cantidad de acciones. Usamos los importes netos del extracto, sin dividendos. En este período tratamos las compras inferiores a 25 £ como seguimiento. Algunas ventas incluyen esas fracciones. Cada operación pesa igual. Solo se muestran operaciones con fecha de entrada y rentabilidad calculada. La tarjeta superior usa los últimos 21 cierres calculados. Las estadísticas incluyen todos los cierres calculados. El filtro mensual solo cambia la lista. La media no mide la rentabilidad total de la cartera ni predice resultados futuros.'
-          : 'We divide the average exit price by the average entry price in GBP and subtract one. Prices are weighted by shares and use net statement amounts, excluding dividends. For this period we treated purchases below £25 as trackers. Some exits include those fractions. Each completed swing with a return counts equally. Only trades with a known entry date and a calculated return appear here. The top card uses the latest 21 calculated exits. The history statistics include all calculated exits. The month filter changes only the list. This average does not measure total portfolio performance or predict future returns.'}
+          ? 'Cada operación pesa igual. Usamos el precio medio de venta ponderado por cantidad frente al coste medio. Los cierres manuales en USD excluyen comisiones y cambio de divisa. Los importados usan importes netos en GBP. No incluimos dividendos. La media incluye los cierres seleccionados disponibles, independientemente del filtro mensual. No representa la rentabilidad de la cartera.'
+          : 'Each swing counts once. We compare the quantity-weighted sale price with average cost. Manual USD returns exclude fees and currency conversion. Imported trades use net GBP amounts. Both exclude dividends. The average covers selected exits available to you across all months. It does not represent the portfolio return.'}
       </details>
       <h3 className="mt-4 mb-2 text-sm font-semibold">
         {es ? 'Operaciones visibles' : 'Trades shown'} · {date(from)} – {date(through)}
@@ -148,6 +154,19 @@ export default function CaroniHistory({ history }) {
               <strong>{r.symbol}</strong>
               <p className="text-xs text-brand-muted">
                 {date(r.opened)} → {date(r.closed)}
+                {r.usd && (
+                  <span className="block">
+                    {es ? 'Bruto USD' : 'Gross USD'}
+                    {manager &&
+                      (r.shared
+                        ? es
+                          ? ' · Publicada'
+                          : ' · Published'
+                        : es
+                          ? ' · Privada'
+                          : ' · Private')}
+                  </span>
+                )}
               </p>
             </div>
             <span

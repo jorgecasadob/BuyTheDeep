@@ -110,3 +110,10 @@ already been applied should remain unchanged; use a new migration for schema cha
 
 For operational details, see [Deployment](deployment.md), [Authentication](authentication.md),
 [Private beta](private-beta.md), [Strategy](strategy.md) and [Trading log](trading-log.md).
+
+## Company portfolio
+
+- `src/components/Board.jsx` manages visibility. `CompanyExit.jsx` records executed sales for standalone company positions. Personal trades stay in TradingLog.
+- `supabase/011_caroni_exits.sql` upgrades an existing company board with exit_plans and caroni_history. Apply before deploying the client. A fresh database also needs the earlier private company setup.
+- `caroni_record_exit` locks the plan and checks the prior fill count. Enter the original swing quantity excluding tracking shares, then record fills in date order. The first sale fixes the opening date and quantity. Final closure consumes the balance and writes one weighted gross USD return. No brokerage order is sent.
+- `CaroniHistory.jsx` shows six statement months. Owner statistics cover all calculated rows. Guest history shows only explicitly shared closures. `CaroniGrowth.jsx` uses the latest 21 calculated exits and separate owner-entered account snapshots.

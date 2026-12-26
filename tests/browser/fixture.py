@@ -158,6 +158,8 @@ class Fixture:
             return 204, None
         if path == "/rest/v1/rpc/caroni_board":
             return 200, {"manager": False, "positions": []}
+        if path == "/rest/v1/rpc/caroni_history":
+            return 200, {"rows": []}
         if path == "/rest/v1/rpc/buy_beta_has_access":
             return 200, user_id in self.members
 
