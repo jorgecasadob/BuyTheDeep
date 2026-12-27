@@ -111,7 +111,7 @@ test('dashboard logo returns to the scanner and scrolls to the top even when alr
   const source = read('src/App.jsx')
   const home = source.match(/function goHome\(\) \{([^}]+\}[^}]+)\}/)?.[1]
   assert.ok(home)
-  assert.match(home, /setActiveTab\('scanner'\)/)
+  assert.match(home, /switchTab\('scanner'\)/)
   assert.match(home, /window\.scrollTo\(\{\s*top:\s*0,\s*behavior:\s*'auto'\s*\}\)/)
   assert.doesNotMatch(home, /location|reload|fetch/)
   assert.match(

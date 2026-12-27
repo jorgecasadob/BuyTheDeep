@@ -85,21 +85,47 @@ export default function App({ account, privacy, onSignOut, logoutError, onProfil
   const [results, setResults] = useState({})
   const [status, setStatus] = useState('Unverified')
   const [lastUpdated, setLastUpdated] = useState(null)
-  const [activeTab, setActiveTab] = useState('scanner')
+  const [route, setRoute] = useState({ tab: 'scanner', lesson: null })
+  const activeTab = route.tab
   const [quotesOpen, setQuotesOpen] = useState(false)
   const [researchVisit, setResearchVisit] = useState(0)
   const [selectedTicker, setSelectedTicker] = useState(demo ? 'NVDA' : 'AAPL')
   const [report, setReport] = useState(null)
   const [logDraft, setLogDraft] = useState(null)
-  // Navigation and cross-view actions. Preserve the current app session when switching views.
-  function switchTab(tab) {
-    if (tab !== activeTab) setQuotesOpen(false)
-    setActiveTab(tab)
-    if (tab !== activeTab) window.scrollTo({ top: 0, behavior: 'auto' })
+  // Leave Supabase's URL fragments alone. History holds section names only,
+  // never credentials, reports, trade drafts or account details.
+  useEffect(() => {
+    const { history } = window
+    const previousScrollMode = history.scrollRestoration
+    history.scrollRestoration = 'manual'
+    // A fresh dashboard still opens on Scanner, including after a new sign-in.
+    history.replaceState({ ...history.state, buyDeep: { tab: 'scanner', lesson: null } }, '')
+    function restore(event) {
+      const entry = event.state?.buyDeep
+      if (!entry || !(Object.hasOwn(sectionIcons, entry.tab) || entry.tab === 'account')) return
+      if (accountMenu.current) accountMenu.current.open = false
+      setQuotesOpen(false)
+      setRoute(entry)
+      window.scrollTo({ top: 0, behavior: 'instant' })
+    }
+    window.addEventListener('popstate', restore)
+    return () => {
+      window.removeEventListener('popstate', restore)
+      history.scrollRestoration = previousScrollMode
+    }
+  }, [])
+
+  function switchTab(tab, lesson = null) {
+    if (tab === activeTab && lesson === route.lesson) return
+    const next = { tab, lesson }
+    window.history.pushState({ buyDeep: next }, '')
+    setQuotesOpen(false)
+    setRoute(next)
+    window.scrollTo({ top: 0, behavior: 'auto' })
   }
   function goHome() {
+    if (activeTab !== 'scanner') return switchTab('scanner')
     setQuotesOpen(false)
-    setActiveTab('scanner')
     window.scrollTo({ top: 0, behavior: 'auto' })
   }
   function logPosition(quote, origin) {
@@ -342,7 +368,11 @@ export default function App({ account, privacy, onSignOut, logoutError, onProfil
           </nav>
           {activeTab === 'learn' && (
             <Suspense fallback="…">
-              <Learn />
+              <Learn
+                reading={route.lesson}
+                onOpen={(lesson) => switchTab('learn', lesson)}
+                onBack={() => window.history.back()}
+              />
             </Suspense>
           )}
           {activeTab === 'board' && (

@@ -313,18 +313,16 @@ function SwingBasics() {
     </section>
   )
 }
-export default function Learn() {
+export default function Learn({ reading = null, onOpen, onBack }) {
   const { language } = useLanguage(),
     es = language === 'es'
   // Keep the simulator and broker selection mounted while reading.
-  const [reading, setReading] = useState(null)
   const returning = useRef(null)
   useEffect(() => {
     if (reading) jump(reading + '-title')
     else if (returning.current) jump(returning.current + '-open')
     returning.current = reading
   }, [reading])
-  const close = () => setReading(null)
   const guides = [
     [
       'markets',
@@ -345,8 +343,8 @@ export default function Learn() {
   ]
   return (
     <>
-      {reading === 'markets' && <Markets onBack={close} />}
-      {reading === 'crypto-basics' && <CryptoBasics onBack={close} />}
+      {reading === 'markets' && <Markets onBack={onBack} />}
+      {reading === 'crypto-basics' && <CryptoBasics onBack={onBack} />}
       <div hidden={!!reading}>
         <section className="grid lg:grid-cols-2 items-start gap-4 mt-5">
           {guides.map(([id, label, title, description]) => (
@@ -354,7 +352,7 @@ export default function Learn() {
               key={id}
               id={id + '-open'}
               type="button"
-              onClick={() => setReading(id)}
+              onClick={() => onOpen(id)}
               className="self-stretch flex items-center justify-between gap-4 rounded-2xl border border-brand-line bg-brand-panel p-5 text-left hover:border-brand-emerald-soft"
             >
               <span>
