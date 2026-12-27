@@ -19,6 +19,7 @@ from flask import jsonify, request
 from backend.app import create_hosted_app
 from backend.auth import SupabaseAuth
 
+os.environ["BETA_WHATSAPP_NUMBER"] = "+1 202 555 0142"
 OWNER_ID = "10000000-0000-4000-8000-000000000001"
 OWNER_EMAIL = "owner@example.test"
 PASSWORD = "Test-only-password-123"

@@ -549,6 +549,15 @@ try {
   await heading('Company research')
   await nav('Support')
   await heading('Support')
+  const whatsapp = page.getByRole('link', { name: 'Share feedback on WhatsApp' })
+  const draftUrl = new URL(await whatsapp.getAttribute('href'))
+  assert.equal(draftUrl.origin + draftUrl.pathname, 'https://wa.me/12025550142')
+  assert.equal(await whatsapp.getAttribute('target'), '_blank')
+  assert.equal(
+    draftUrl.searchParams.get('text'),
+    "Hi George! 👋 I'm testing Buy The Deep.\n\n📱 Device and browser:\n\n💬 Feedback:\n\n💡 Suggested improvement:",
+  )
+  check('WhatsApp opens a private draft without profile details')
   for (const label of ['Email support', 'Report a bug', 'Send feedback']) {
     await page.getByText(label, { exact: true }).click()
     const options = page.locator('article details[open]').filter({ hasText: label })
@@ -858,6 +867,10 @@ try {
   await heading('Buscador de oportunidades')
   await nav('Soporte')
   await heading('Soporte')
+  const spanishLink = page.getByRole('link', { name: 'Enviar comentarios por WhatsApp' })
+  const spanishDraft = new URL(await spanishLink.getAttribute('href')).searchParams.get('text')
+  assert.match(spanishDraft, /Dispositivo y navegador:.*Comentarios:.*Mejora sugerida:/s)
+  await assertMobileFits()
   await nav('Soporte')
   await page.goBack()
   await heading('Buscador de oportunidades')

@@ -205,6 +205,13 @@ export const spanish = Object.freeze({
   'What can we help with?': '¿En qué podemos ayudarte?',
   'Get help with signing in, registration, password recovery or using your account.':
     'Recibe ayuda para iniciar sesión, registrarte, recuperar tu contraseña o utilizar tu cuenta.',
+  "Hi George! 👋 I'm testing Buy The Deep.": '¡Hola, George! 👋 Estoy probando Buy The Deep.',
+  '📱 Device and browser:': '📱 Dispositivo y navegador:',
+  '💬 Feedback:': '💬 Comentarios:',
+  '💡 Suggested improvement:': '💡 Mejora sugerida:',
+  'Edit the draft and send your feedback privately to George.':
+    'Edita el borrador y envíale tus comentarios a George por privado.',
+  'Share feedback on WhatsApp': 'Enviar comentarios por WhatsApp',
   'Follow us on X': 'Síguenos en X',
   'Email support': 'Enviar correo a soporte',
   'Report a problem': 'Informar de un problema',

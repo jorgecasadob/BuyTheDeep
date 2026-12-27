@@ -34,7 +34,7 @@ test('guide and support are independent sections, with shortcuts to the existing
   )
   assert.match(
     app,
-    /activeTab\s*===\s*'support'\s*&&[\s\S]*?<Support\s+onNavigate=\{switchTab\}\s*\/>/,
+    /activeTab\s*===\s*'support'\s*&&[\s\S]*?<Support\s+onNavigate=\{switchTab\}\s+whatsappNumber=\{account\.whatsappNumber\}\s*\/>/,
   )
   for (const target of ['scanner', 'research', 'log'])
     assert.ok(guide.includes(`onNavigate('${target}')`))

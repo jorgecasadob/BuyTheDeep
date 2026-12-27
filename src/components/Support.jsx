@@ -26,7 +26,55 @@ function SupportOption({ title, description, label, href }) {
   )
 }
 
-export default function Support({ onNavigate }) {
+// Use a plain link so WhatsApp only receives the template when the visitor opens it.
+function WhatsAppFeedback({ number }) {
+  const { t } = useLanguage()
+  if (!number || !/^[1-9][0-9]{7,14}$/.test(number)) return null
+  const draft = [
+    t("Hi George! 👋 I'm testing Buy The Deep."),
+    t('📱 Device and browser:'),
+    t('💬 Feedback:'),
+    t('💡 Suggested improvement:'),
+  ].join('\n\n')
+
+  return (
+    <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-brand-line pt-4">
+      <div className="min-w-0">
+        <h3 className="font-semibold">WhatsApp</h3>
+        <p className="text-sm text-brand-muted">
+          {t('Edit the draft and send your feedback privately to George.')}
+        </p>
+      </div>
+      <a
+        href={'https://wa.me/' + number + '?text=' + encodeURIComponent(draft)}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="inline-flex min-h-11 max-w-full items-center gap-2 text-sm font-semibold text-brand-emerald-soft underline underline-offset-4"
+      >
+        <svg
+          aria-hidden="true"
+          width="18"
+          height="18"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.8"
+          strokeLinejoin="round"
+        >
+          <path d="M3 21l1.4-5A9.4 9.4 0 1 1 8 19.6Z" />
+          <path
+            stroke="none"
+            fill="currentColor"
+            d="M8.2 7.1c.3-.3.6-.3 1-.3h.4c.3 0 .4.1.6.5l1 2.3c.1.3 0 .5-.2.8l-.8 1c-.2.2-.1.4 0 .6.9 1.5 2 2.3 3.4 2.9.3.1.5.1.7-.2l1-1.3c.2-.3.4-.3.7-.2l2.2 1.1c.3.2.3.4.3.6-.1 1.8-1.7 2.6-3.1 2.4-3.2-.5-6.1-3.2-7.5-5.7-1-1.8-.9-3.4.3-4.5Z"
+          />
+        </svg>
+        {t('Share feedback on WhatsApp')} <span aria-hidden="true">↗</span>
+      </a>
+    </div>
+  )
+}
+
+export default function Support({ onNavigate, whatsappNumber }) {
   const { t, language } = useLanguage()
   const help = supportMailto(t('Account help'), t('Tell us how we can help:'))
   const issue = supportMailto(
@@ -84,6 +132,7 @@ export default function Support({ onNavigate }) {
           <h3 className="font-semibold">{t('Follow us on X')}</h3>
           <XLink />
         </div>
+        <WhatsAppFeedback number={whatsappNumber} />
       </section>
       <section aria-labelledby="support-topics">
         <h2 id="support-topics" className="text-xl font-semibold">

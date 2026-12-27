@@ -103,3 +103,15 @@ select remaining, expires_at from buy_admin.group_invite;
 Check one new account in a private browser before distributing the link.
 Verify confirmation delivery, guest navigation and the absence of manager
 controls. Keep the link out of public docs, source control and screenshots.
+
+## Optional WhatsApp feedback
+
+In Render, set the server environment variable `BETA_WHATSAPP_NUMBER` to an
+international number including the country code. Save and redeploy. Remove
+the variable and redeploy to hide the link, or replace it to change recipients.
+Keep the number out of Git and client build variables.
+
+In invited mode, members who have acknowledged risk can see the number and
+can copy or forward it. The Support link opens an editable English or Spanish
+draft in WhatsApp. The visitor chooses whether to send it. The app adds no
+profile, device or trading data to the message.

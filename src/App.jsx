@@ -492,7 +492,7 @@ export default function App({ account, privacy, onSignOut, logoutError, onProfil
                 </p>
               }
             >
-              <Support onNavigate={switchTab} />
+              <Support onNavigate={switchTab} whatsappNumber={account.whatsappNumber} />
             </Suspense>
           )}
           {activeTab === 'account' && (

@@ -5,6 +5,7 @@ beta membership and risk acknowledgement before the provider is ever called.
 """
 
 import os
+import re
 from pathlib import Path
 
 from flask import Flask, abort, g, jsonify, request, send_from_directory
@@ -202,6 +203,16 @@ def create_app(
             return {**account, "dataMode": "demo", "betaMode": "local"}
         if not demo:
             return account
+        # Keep the optional beta contact out of public config and pre-consent responses.
+        number = re.sub(r"[ ()-]", "", os.getenv("BETA_WHATSAPP_NUMBER", "").strip()).removeprefix(
+            "+"
+        )
+        if (
+            beta.invited
+            and accepted(account.get("riskDisclosure"))
+            and re.fullmatch(r"[1-9][0-9]{7,14}", number)
+        ):
+            account = {**account, "whatsappNumber": number}
         return {
             **account,
             "dataMode": "demo",

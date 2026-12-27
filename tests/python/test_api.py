@@ -225,3 +225,28 @@ def test_local_budget_reports_next_call(auth):
     response = client.get("/api/quote?symbol=DEMO01", headers=OWNER)
     assert response.status_code == 429
     assert response.json["budget"]["nextAvailableAt"].startswith("1970-01-02T00:00:00")
+
+
+def test_whatsapp_only_for_verified_beta_members(auth, monkeypatch):
+    client = create_app(
+        demo=True, auth=auth, owner_id=OWNER_ID, beta_mode="invited", privacy=PRIVACY
+    ).test_client()
+    setting = "BETA_WHATSAPP_NUMBER"
+    monkeypatch.delenv(setting, raising=False)
+    assert "whatsappNumber" not in client.get("/api/account", headers=OTHER).json
+    monkeypatch.setenv(setting, "+1 (202) 555-0142")
+    assert "12025550142" not in client.get("/api/auth/config").get_data(as_text=True)
+    assert "whatsappNumber" not in client.get("/api/auth/config").json
+    assert client.get("/api/account").status_code == 401
+    result = client.get("/api/account", headers=OTHER)
+    assert result.json["whatsappNumber"] == "12025550142"
+    assert result.headers["Cache-Control"] == "no-store"
+    monkeypatch.setenv(setting, "12025550142?text=invalid")
+    assert "whatsappNumber" not in client.get("/api/account", headers=OTHER).json
+    monkeypatch.setenv(setting, "+12025550142")
+    auth.accounts["Bearer other"]["riskDisclosure"] = dict(MISSING)
+    assert "whatsappNumber" not in client.get("/api/account", headers=OTHER).json
+    auth.member = False
+    denied = client.get("/api/account", headers=OTHER)
+    assert denied.status_code == 403
+    assert "whatsappNumber" not in denied.json
