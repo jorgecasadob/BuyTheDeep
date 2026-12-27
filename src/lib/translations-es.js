@@ -7,6 +7,10 @@
 
 // English source strings are stable keys; Spanish is a faithful UI translation.
 export const spanish = Object.freeze({
+  'Group invitation · Register and confirm your email for instant access. You must be 18 or older.':
+    'Invitación de grupo · Regístrate y confirma tu correo para acceder de inmediato. Debes tener al menos 18 años.',
+  'Registration failed. Check your details or ask for a new group link if this one is full or expired.':
+    'No se pudo completar el registro. Revisa tus datos o pide otro enlace de grupo si este ha caducado o no quedan plazas.',
   'Historical practice · 20 Dec 2024': 'Práctica histórica · 20 dic 2024',
   'Historical beta · 20 Dec 2024': 'Beta histórica · 20 dic 2024',
   'Historical preview · 20 Dec 2024': 'Vista histórica · 20 dic 2024',

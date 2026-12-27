@@ -87,11 +87,12 @@ export function AuthForm({
   initialError = '',
   onLoginComplete,
   applications = false,
+  groupInvite = '',
   betaMode,
   privacy,
 }) {
   const { t, errorText, locale } = useLanguage()
-  const [mode, setMode] = useState(recovering ? 'reset' : initialMode)
+  const [mode, setMode] = useState(recovering ? 'reset' : groupInvite ? 'register' : initialMode)
   const [form, setForm] = useState(emptyForm)
   const [showPassword, setShowPassword] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -139,7 +140,7 @@ export function AuthForm({
     try {
       if (isRegister) {
         if (!agreed) return
-        // Invitation requests stop at a local preview. Only invited signup calls Auth.
+        // Email-only requests stop at a local preview. Group links use the regular signup checks.
         if (requesting) {
           try {
             betaRequest(form, checked, t, locale)
@@ -163,20 +164,33 @@ export function AuthForm({
             data: {
               ...fields.metadata,
               acknowledgements: versions,
-              ...(applications
-                ? { application: 'v1', language: locale.startsWith('es') ? 'es' : 'en' }
-                : {}),
+              // Never turn a failed group invite into a pending application.
+              ...(groupInvite
+                ? { group_invite: groupInvite }
+                : applications
+                  ? { application: 'v1', language: locale.startsWith('es') ? 'es' : 'en' }
+                  : {}),
             },
             emailRedirectTo: window.location.origin,
           },
         })
-        if (authError) throw authError
+        if (authError) {
+          if (groupInvite && authError.status >= 500) {
+            setError(
+              'Registration failed. Check your details or ask for a new group link if this one is full or expired.',
+            )
+            return
+          }
+          throw authError
+        }
+        if (groupInvite)
+          window.history.replaceState(null, '', window.location.pathname + window.location.search)
         setChecked({})
         setForm((previous) => ({ ...previous, password: '', passwordConfirm: '' }))
         if (!data.session) {
           setMode('login')
           setNotice(
-            applications
+            applications && !groupInvite
               ? 'Check your email to confirm your address. Once approved, simply sign in.'
               : 'Check your email for a confirmation link, then return to sign in.',
           )
@@ -257,13 +271,17 @@ export function AuthForm({
             ? t(
                 'Enter your details and review all three documents. You can check the email before sending it. No account is created yet.',
               )
-            : applications
+            : groupInvite
               ? t(
-                  'Register once and confirm your email. We will email you when approved. You must be 18 or older.',
+                  'Group invitation · Register and confirm your email for instant access. You must be 18 or older.',
                 )
-              : betaMode === 'invited'
-                ? t('Use the exact email address you were invited with. You must be 18 or older.')
-                : t('Join the private beta. You must be 18 or older.')
+              : applications
+                ? t(
+                    'Register once and confirm your email. We will email you when approved. You must be 18 or older.',
+                  )
+                : betaMode === 'invited'
+                  ? t('Use the exact email address you were invited with. You must be 18 or older.')
+                  : t('Join the private beta. You must be 18 or older.')
           : isForgot
             ? t('Enter the email address associated with your account.')
             : isReset
@@ -539,6 +557,12 @@ export default function AuthGate({ children }) {
   const [linkError, setLinkError] = useState(
     () => recoveryRedirect(typeof window === 'undefined' ? null : window.location).error,
   )
+  // The fragment stays out of HTTP request URLs. Recovery and confirmation hashes belong to Auth.
+  const [groupInvite] = useState(() =>
+    typeof window === 'undefined'
+      ? ''
+      : /^#join=([a-f0-9]{64})$/.exec(window.location.hash)?.[1] || '',
+  )
   const [loginNotice, setLoginNotice] = useState('')
   const [profileState, setProfileState] = useState(null)
   const [accountAttempt, setAccountAttempt] = useState(0)
@@ -760,6 +784,9 @@ export default function AuthGate({ children }) {
     return (
       <AuthForm
         key="signin"
+        groupInvite={
+          betaConfig?.applications && registrationEnabled && !loginNotice ? groupInvite : ''
+        }
         client={client}
         applications={betaConfig?.applications}
         betaMode={betaConfig?.betaMode}

@@ -122,7 +122,8 @@ class Fixture:
             return 200, self.session(candidate)
         if path == "/auth/v1/signup" and method == "POST":
             email = body.get("email")
-            if email not in self.invites or self.find(email):
+            group = body["data"].pop("group_invite", None) == "a" * 64
+            if (not group and email not in self.invites) or self.find(email):
                 return self.error("signup_disabled", "Invitation required")
             if body["data"].get("acknowledgements") != {
                 "policies": "2026-12-21.1",

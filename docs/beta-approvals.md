@@ -64,3 +64,42 @@ update buy_admin.review_config set accepting=false returning accepting;
 
 Do not revert the UI alone to a different policy version. Keep signups paused
 if reverting. Existing receipts and membership remain intact.
+
+## WhatsApp group access
+
+For a private testing group, keep invited mode, email confirmation, the existing
+application workflow and the three registration agreements enabled. Apply
+`supabase/012_group_invite.sql` once after 008. Deploy the matching client before
+sharing a link. In a private Supabase SQL editor run:
+
+```sql
+select buy_admin.new_group_link() as whatsapp_link;
+```
+
+Share the complete result only with the group. Anyone with the link can use it.
+A new visitor opens Register directly. After signup they confirm their email
+and can sign in without a manual review or a separate approval email. Existing
+members use Sign in. Pending applicants still need their original review.
+The ordinary homepage and existing individual invitations keep their usual rules.
+
+The link accepts up to 20 new registrations for seven days. Each successful
+account creation uses one place, including unconfirmed accounts. A failed
+transaction returns the place. The deadline limits signup only. This feature
+does not impose a subscription trial or expire existing memberships.
+
+Running the link query again invalidates the previous link and starts a fresh
+seven-day window with the remaining places. To close the link immediately:
+
+```sql
+update buy_admin.group_invite set expires_at = now() where singleton;
+```
+
+To check capacity without displaying the link:
+
+```sql
+select remaining, expires_at from buy_admin.group_invite;
+```
+
+Check one new account in a private browser before distributing the link.
+Verify confirmation delivery, guest navigation and the absence of manager
+controls. Keep the link out of public docs, source control and screenshots.

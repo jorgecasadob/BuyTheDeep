@@ -83,11 +83,11 @@ async function context(options = {}) {
   })
   return ctx
 }
-async function open(ctx) {
+async function open(ctx, fragment = '') {
   page = await ctx.newPage()
   page.on('pageerror', (err) => errors.push(err.message))
   page.setDefaultTimeout(10000)
-  await page.goto(origin)
+  await page.goto(origin + fragment)
 }
 async function login(email, pass = password) {
   await heading('Welcome back')
@@ -651,6 +651,45 @@ try {
   await login(owner, newPassword)
   await heading('Opportunity scanner')
   check('Password-reset request, simulated recovery link, new password and re-login')
+  const group = await context({ viewport: { width: 360, height: 800 } })
+  await group.route('**/api/auth/config', async (route) => {
+    const response = await route.fetch()
+    await route.fulfill({ response, json: { ...(await response.json()), applications: true } })
+  })
+  const token = 'a'.repeat(64)
+  await open(group, '#join=' + token)
+  await heading('Create your account')
+  await waitText(
+    'Group invitation · Register and confirm your email for instant access. You must be 18 or older.',
+  )
+  await input('email').fill('group@example.test')
+  await input('firstName').fill('Group')
+  await input('lastName').fill('Tester')
+  await input('username').fill('group_tester')
+  await input('age').fill('28')
+  await input('country').selectOption('ES')
+  await input('sex').selectOption('female')
+  await input('password').fill(password)
+  for (const doc of await page.locator('fieldset details').all()) {
+    await doc.locator('summary').first().click()
+    await doc.getByRole('checkbox').check()
+  }
+  const sent = page.waitForRequest(
+    (r) => r.method() === 'POST' && r.url().includes('/auth/v1/signup'),
+  )
+  await button('Create account').click()
+  const payload = (await sent).postDataJSON()
+  assert.equal(payload.data.group_invite, token)
+  assert.equal(payload.data.application, undefined)
+  await waitText('Check your email for a confirmation link, then return to sign in.')
+  assert.equal(new URL(page.url()).hash, '')
+  assert.equal((await control()).acknowledgements, 2)
+  await control({ action: 'confirm', email: 'group@example.test' })
+  await login('group@example.test')
+  await heading('Opportunity scanner')
+  await group.close()
+  check('Group link opens signup, preserves agreements and skips the approval queue')
+
   // Review mode uses the real signup form directly, without opening a mail client.
   const queue = await context({ viewport: { width: 360, height: 800 } })
   await queue.route('**/api/auth/config', async (route) => {
@@ -746,7 +785,7 @@ try {
   await control({ action: 'confirm', email: guest })
   await login(guest)
   await heading('Opportunity scanner')
-  assert.equal((await control()).acknowledgements, 2)
+  assert.equal((await control()).acknowledgements, 3)
   await nav('Crypto')
   await heading('Crypto overview')
   await button('30D').click()
