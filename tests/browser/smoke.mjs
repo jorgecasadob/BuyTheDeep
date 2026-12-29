@@ -683,6 +683,40 @@ try {
   await login(owner, newPassword)
   await heading('Opportunity scanner')
   check('Password-reset request, simulated recovery link, new password and re-login')
+  const paying = await context({ viewport: { width: 360, height: 800 } })
+  let plan = 'eligible'
+  await paying.route('**/api/account', async (route) => {
+    const response = await route.fetch()
+    await route.fulfill({
+      response,
+      json: {
+        ...(await response.json()),
+        tipsEnabled: true,
+        premium: { state: plan, trialEnd: '2099-01-01T00:00:00Z' },
+      },
+    })
+  })
+  await paying.route('**/api/billing/trial', async (route) => {
+    plan = 'trial'
+    await route.fulfill({ json: { state: plan } })
+  })
+  await open(paying)
+  await login(owner, newPassword)
+  await heading('Buy The Deep Premium')
+  await assertMobileFits()
+  assert.equal(await button('Scanner').count(), 0)
+  await button('Support').click()
+  await button('Account settings').click()
+  await button('Start 24-hour free trial').click()
+  await heading('Opportunity scanner')
+  await nav('Support')
+  await button('Tip US$5').waitFor()
+  plan = 'locked'
+  await page.goto(origin + '/?billing=return')
+  await button('Subscribe').waitFor()
+  assert.equal(await button('Start 24-hour free trial').count(), 0)
+  await paying.close()
+  check('24-hour trial, tip, locked return and account access')
   const group = await context({ viewport: { width: 360, height: 800 } })
   await group.route('**/api/auth/config', async (route) => {
     const response = await route.fetch()

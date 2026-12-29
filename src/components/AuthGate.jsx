@@ -9,6 +9,7 @@ import EmailOptions from './EmailOptions.jsx'
 import { useLanguage } from '../lib/language-context.js'
 import { LanguageSwitch } from './Language.jsx'
 import { ThemeSwitch } from './Theme.jsx'
+import PremiumGate from './Premium.jsx'
 import Brand from './Brand.jsx'
 import { versions } from '../lib/signup.js'
 import SignupAgreements from './SignupAgreements.jsx'
@@ -87,6 +88,7 @@ export function AuthForm({
   initialError = '',
   onLoginComplete,
   applications = false,
+  premium = false,
   groupInvite = '',
   betaMode,
   privacy,
@@ -193,7 +195,7 @@ export function AuthForm({
         if (!data.session) {
           setMode('login')
           setNotice(
-            applications && !groupInvite
+            applications && !groupInvite && !premium
               ? 'Check your email to confirm your address. Once approved, simply sign in.'
               : 'Check your email for a confirmation link, then return to sign in.',
           )
@@ -278,13 +280,19 @@ export function AuthForm({
               ? t(
                   'Group invitation · Register and confirm your email for instant access. You must be 18 or older.',
                 )
-              : applications
-                ? t(
-                    'Register once and confirm your email. We will email you when approved. You must be 18 or older.',
-                  )
-                : betaMode === 'invited'
-                  ? t('Use the exact email address you were invited with. You must be 18 or older.')
-                  : t('Join the private beta. You must be 18 or older.')
+              : premium
+                ? locale.startsWith('es')
+                  ? 'Confirma tu correo para probar Premium 24 horas sin tarjeta. Después, 10 USD al mes si te suscribes. Solo mayores de 18 años.'
+                  : 'Confirm your email to try Premium free for 24 hours without a card. Then US$10/month if you subscribe. Ages 18+.'
+                : applications
+                  ? t(
+                      'Register once and confirm your email. We will email you when approved. You must be 18 or older.',
+                    )
+                  : betaMode === 'invited'
+                    ? t(
+                        'Use the exact email address you were invited with. You must be 18 or older.',
+                      )
+                    : t('Join the private beta. You must be 18 or older.')
           : isForgot
             ? t('Enter the email address associated with your account.')
             : isReset
@@ -591,6 +599,7 @@ export default function AuthGate({ children }) {
         setClient(supabase)
         setRegistrationEnabled(config.registrationEnabled === true)
         setBetaConfig({
+          premium: config.premium === true,
           applications: config.applications === true,
           betaMode: config.betaMode,
           privacy: config.privacy,
@@ -784,6 +793,7 @@ export default function AuthGate({ children }) {
         key="recover"
         client={client}
         applications={betaConfig?.applications}
+        premium={betaConfig?.premium}
         betaMode={betaConfig?.betaMode}
         privacy={betaConfig?.privacy}
         recovering
@@ -803,6 +813,7 @@ export default function AuthGate({ children }) {
         }
         client={client}
         applications={betaConfig?.applications}
+        premium={betaConfig?.premium}
         betaMode={betaConfig?.betaMode}
         privacy={betaConfig?.privacy}
         registrationEnabled={registrationEnabled}
@@ -862,7 +873,7 @@ export default function AuthGate({ children }) {
         </div>
       </Shell>
     )
-  return children({
+  const props = {
     account,
     privacy: betaConfig?.privacy,
     onSignOut: logout,
@@ -873,5 +884,11 @@ export default function AuthGate({ children }) {
           ? { ...previous, account: { ...previous.account, ...profile } }
           : previous,
       ),
-  })
+  }
+  if (!account.premium) return children(props)
+  return (
+    <PremiumGate key={userId} {...props} renderLocked={(content) => <Shell wide>{content}</Shell>}>
+      {(plan) => children({ ...props, account: { ...account, premium: plan } })}
+    </PremiumGate>
+  )
 }

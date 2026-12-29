@@ -18,6 +18,7 @@ import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import OpportunityScanner from './components/OpportunityScanner.jsx'
 import CompanyAnalysis from './components/CompanyAnalysis.jsx'
 import QuoteTest from './components/QuoteTest.jsx'
+import { Subscription, Tip } from './components/Premium.jsx'
 import Metric from './components/Metric.jsx'
 
 // Load secondary pages only when they are opened.
@@ -85,7 +86,16 @@ export default function App({ account, privacy, onSignOut, logoutError, onProfil
   const [results, setResults] = useState({})
   const [status, setStatus] = useState('Unverified')
   const [lastUpdated, setLastUpdated] = useState(null)
-  const [route, setRoute] = useState({ tab: 'scanner', lesson: null })
+  const [route, setRoute] = useState(() => ({
+    tab:
+      account?.tipsEnabled && new URLSearchParams(location.search).has('tip')
+        ? 'support'
+        : account?.premium && new URLSearchParams(location.search).has('billing')
+          ? 'account'
+          : 'scanner',
+    lesson: null,
+  }))
+  const initialRoute = useRef(route.tab)
   const activeTab = route.tab
   const [quotesOpen, setQuotesOpen] = useState(false)
   const [researchVisit, setResearchVisit] = useState(0)
@@ -99,7 +109,14 @@ export default function App({ account, privacy, onSignOut, logoutError, onProfil
     const previousScrollMode = history.scrollRestoration
     history.scrollRestoration = 'manual'
     // A fresh dashboard still opens on Scanner, including after a new sign-in.
-    history.replaceState({ ...history.state, buyDeep: { tab: 'scanner', lesson: null } }, '')
+    const url = new URL(window.location.href)
+    url.searchParams.delete('billing')
+    url.searchParams.delete('tip')
+    history.replaceState(
+      { ...history.state, buyDeep: { tab: initialRoute.current, lesson: null } },
+      '',
+      url,
+    )
     function restore(event) {
       const entry = event.state?.buyDeep
       if (!entry || !(Object.hasOwn(sectionIcons, entry.tab) || entry.tab === 'account')) return
@@ -493,6 +510,7 @@ export default function App({ account, privacy, onSignOut, logoutError, onProfil
               }
             >
               <Support onNavigate={switchTab} whatsappNumber={account.whatsappNumber} />
+              {account.tipsEnabled && <Tip />}
             </Suspense>
           )}
           {activeTab === 'account' && (
@@ -503,6 +521,7 @@ export default function App({ account, privacy, onSignOut, logoutError, onProfil
                 </p>
               }
             >
+              {account.premium && <Subscription plan={account.premium} />}
               <AccountSettings key={account.id} account={account} onProfileSaved={onProfileSaved} />
             </Suspense>
           )}

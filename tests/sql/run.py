@@ -46,6 +46,10 @@ with tempfile.TemporaryDirectory(prefix="buy-db-", dir="/tmp") as directory:
             str(Path(__file__).resolve().parents[2] / "supabase" / "012_group_invite.sql"),
             "-f",
             str(Path(__file__).with_name("group_invite.sql")),
+            "-f",
+            str(Path(__file__).resolve().parents[2] / "supabase" / "013_premium.sql"),
+            "-f",
+            str(Path(__file__).with_name("premium.sql")),
         )
     finally:
         run("pg_ctl", "-D", data, "-m", "fast", "-w", "stop")
