@@ -54,6 +54,7 @@ def test_send(auth, client, monkeypatch, language, status):
         assert url == "https://api.brevo.com/v3/smtp/email"
         assert json["to"] == [{"email": "guest@example.test"}]
         assert ("Iniciar sesión" if language == "es" else "Sign in") in json["textContent"]
+        assert "https://buythedeep.app/" in json["textContent"].splitlines()
         footer = json["textContent"].split("Caroni Trading LLC\nMiami, Florida\n\n")[1]
         assert footer.splitlines() == [
             "Síguenos" if language == "es" else "Follow us",
