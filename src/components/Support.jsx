@@ -74,7 +74,7 @@ function WhatsAppFeedback({ number }) {
   )
 }
 
-export default function Support({ onNavigate, whatsappNumber }) {
+export default function Support({ onNavigate, whatsappNumber, locked = false }) {
   const { t, language } = useLanguage()
   const help = supportMailto(t('Account help'), t('Tell us how we can help:'))
   const issue = supportMailto(
@@ -165,21 +165,23 @@ export default function Support({ onNavigate, whatsappNumber }) {
           />
         </div>
       </section>
-      <section className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-brand-line bg-brand-panel p-5">
-        <div className="min-w-0">
-          <h2 className="font-semibold">{t('Not sure where to start?')}</h2>
-          <p className="mt-1 text-sm text-neutral-400">
-            {t('Our user guide explains the strategy and how to use each view.')}
-          </p>
-        </div>
-        <button
-          type="button"
-          className="glass-secondary min-h-11 px-4 py-2 text-sm font-semibold text-brand-emerald-soft"
-          onClick={() => onNavigate('guide')}
-        >
-          {t('Read the user guide')}
-        </button>
-      </section>
+      {!locked && (
+        <section className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-brand-line bg-brand-panel p-5">
+          <div className="min-w-0">
+            <h2 className="font-semibold">{t('Not sure where to start?')}</h2>
+            <p className="mt-1 text-sm text-neutral-400">
+              {t('Our user guide explains the strategy and how to use each view.')}
+            </p>
+          </div>
+          <button
+            type="button"
+            className="glass-secondary min-h-11 px-4 py-2 text-sm font-semibold text-brand-emerald-soft"
+            onClick={() => onNavigate('guide')}
+          >
+            {t('Read the user guide')}
+          </button>
+        </section>
+      )}
       <p className="text-xs leading-relaxed text-brand-muted">
         {t(
           'Please never send passwords, verification codes, API keys or sensitive financial information. Support is for the app, not individual investment recommendations.',

@@ -17,6 +17,7 @@ from .beta import hosted_beta_config, privacy_from_env
 from .common import ApiError, AuthError
 from .fmp import FmpClient
 from .news import Bulletin
+from .premium import ACTIONS, Premium
 from .research import ResearchService
 from .reviews import register_reviews, rpc
 from .scanner import MarketScanner
@@ -65,6 +66,12 @@ def create_app(
     app.config["MAX_CONTENT_LENGTH"] = 2048
     app.extensions["scanner"] = scanner
 
+    premium = (
+        Premium(auth) if beta and beta.invited and os.getenv("BUY_PREMIUM") == "live" else None
+    )
+    if premium:
+        premium.register(app)
+
     def api_request():
         return request.path == "/api" or request.path.startswith("/api/")
 
@@ -102,7 +109,20 @@ def create_app(
             g.account = auth.verify(header, fresh=request.path == "/api/account")
             if demo:
                 g.beta_owner = beta.is_owner(g.account)
-                if not g.beta_owner and (
+                if premium and not g.beta_owner:
+                    row = premium.access()
+                    if row["state"] == "blocked":
+                        return error_response(403, "BETA_PRIVATE", "Access unavailable.")
+                    if row["state"] != "invited":
+                        g.premium = row
+                        if row["state"] not in ("paid", "trial") and request.path not in ACTIONS | {
+                            "/api/account",
+                            "/api/account/risk-disclosure",
+                        }:
+                            return error_response(
+                                402, "PREMIUM_REQUIRED", "Premium access required."
+                            )
+                elif not g.beta_owner and (
                     not beta.invited or auth.is_beta_member(header) is not True
                 ):
                     if (
@@ -191,11 +211,14 @@ def create_app(
         }
         if beta.invited:
             result["privacy"] = beta.privacy
-            if ready and os.getenv("BREVO_API_KEY"):
+            if ready and (premium or os.getenv("BREVO_API_KEY")):
                 try:
                     result["applications"] = rpc(auth, "buy_review_open", {}) is True
                 except Exception:
                     result["registrationEnabled"] = False
+        if premium:
+            result["premium"] = True
+            result["registrationEnabled"] = result.get("applications") is True
         return jsonify(result)
 
     def account_response(account):
@@ -203,6 +226,22 @@ def create_app(
             return {**account, "dataMode": "demo", "betaMode": "local"}
         if not demo:
             return account
+        if premium:
+            account = {**account, "tipsEnabled": True}
+        if hasattr(g, "premium"):
+            row = g.premium
+            return {
+                **account,
+                "dataMode": "demo",
+                "betaMode": "invited",
+                "emailChangeEnabled": True,
+                "premium": {
+                    "state": row["state"],
+                    "trialEnd": row.get("trialEnd"),
+                    "portal": bool(row.get("customer")),
+                    "unavailable": bool(row.get("unavailable")),
+                },
+            }
         # Keep the optional beta contact out of public config and pre-consent responses.
         number = re.sub(r"[ ()-]", "", os.getenv("BETA_WHATSAPP_NUMBER", "").strip()).removeprefix(
             "+"
@@ -219,7 +258,7 @@ def create_app(
             "betaMode": "invited" if beta.invited else "owner",
             **(
                 {"reviewer": True}
-                if g.beta_owner and beta.invited and os.getenv("BREVO_API_KEY")
+                if not premium and g.beta_owner and beta.invited and os.getenv("BREVO_API_KEY")
                 else {}
             ),
             "emailChangeEnabled": bool(beta.owner_id) or not g.beta_owner,
