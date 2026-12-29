@@ -239,6 +239,7 @@ test('registration records only Male or Female when supplied, with no inferred v
     countryCode: 'ES',
     email: 'test@example.test',
     password: 'unique test password',
+    passwordConfirm: 'unique test password',
   }
   for (const value of ['male', 'female'])
     assert.equal(registrationFields({ ...base, sex: value }).metadata.sex, value)

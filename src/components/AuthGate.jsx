@@ -114,6 +114,9 @@ export function AuthForm({
   const draft = requesting && review && agreed ? betaRequest(form, checked, t, locale) : null
   const isForgot = activeMode === 'forgot'
   const isReset = activeMode === 'reset'
+  const creatingAccount = isRegister && !requesting
+  const mismatch =
+    creatingAccount && form.passwordConfirm !== '' && form.password !== form.passwordConfirm
   function change(field, value) {
     setReview(false)
     if (isRegister && (requesting || field === 'email')) setChecked({})
@@ -467,9 +470,11 @@ export function AuthForm({
               </div>
             </div>
           )}
-          {isReset && (
+          {(isReset || creatingAccount) && (
             <Input
-              label={t('Confirm new password')}
+              label={isReset ? t('Confirm new password') : t('Confirm password')}
+              aria-invalid={mismatch || undefined}
+              aria-describedby={mismatch ? 'password-mismatch' : undefined}
               id="passwordConfirm"
               type={showPassword ? 'text' : 'password'}
               autoComplete="new-password"
@@ -480,6 +485,11 @@ export function AuthForm({
               value={form.passwordConfirm}
               onChange={(e) => change('passwordConfirm', e.target.value)}
             />
+          )}
+          {mismatch && (
+            <p role="status" id="password-mismatch" className="text-xs text-rose-300">
+              {t('The passwords do not match.')}
+            </p>
           )}
           {error && (
             <p
@@ -505,7 +515,11 @@ export function AuthForm({
               onChange={setChecked}
             />
           )}
-          <button type="submit" className={actionClass} disabled={busy || (isRegister && !agreed)}>
+          <button
+            type="submit"
+            className={actionClass}
+            disabled={busy || mismatch || (isRegister && !agreed)}
+          >
             {busy
               ? t('Please wait…')
               : isRegister

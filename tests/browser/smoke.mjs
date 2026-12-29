@@ -706,11 +706,29 @@ try {
     await doc.locator('summary').first().click()
     await doc.getByRole('checkbox').check()
   }
+  const confirmPassword = input('passwordConfirm')
+  assert(
+    await confirmPassword.evaluate(
+      (field) => field.required && field.autocomplete === 'new-password',
+    ),
+  )
+  await confirmPassword.fill(password + 'x')
+  await waitText('The passwords do not match.')
+  assert(await button('Create account').isDisabled())
+  await button('Español').click()
+  await waitText('Confirmar contraseña')
+  await waitText('Las contraseñas no coinciden.')
+  await assertMobileFits()
+  await button('English').click()
+  await confirmPassword.fill(password)
+  assert(await button('Create account').isEnabled())
+  check('Group registration catches mismatched passwords in both languages')
   const sent = page.waitForRequest(
     (r) => r.method() === 'POST' && r.url().includes('/auth/v1/signup'),
   )
   await button('Create account').click()
   const payload = (await sent).postDataJSON()
+  assert(!('passwordConfirm' in payload || 'passwordConfirm' in payload.data))
   assert.equal(payload.data.group_invite, token)
   assert.equal(payload.data.application, undefined)
   await waitText('Check your email for a confirmation link, then return to sign in.')
@@ -804,6 +822,7 @@ try {
   await input('country').selectOption('ES')
   await input('sex').selectOption('female')
   await input('password').fill(password)
+  await input('passwordConfirm').fill(password)
   await button('Create account').click()
   await page.getByRole('alert').waitFor()
   assert(!(await control()).profiles.some((p) => p.username === 'beta_tester'))

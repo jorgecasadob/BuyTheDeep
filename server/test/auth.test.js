@@ -16,6 +16,7 @@ const valid = {
   countryCode: 'es',
   email: 'george@example.test',
   password: 'unique test password',
+  passwordConfirm: 'unique test password',
 }
 const token = (expires) =>
   'a.' + Buffer.from(JSON.stringify({ exp: expires / 1000 })).toString('base64url') + '.c'
@@ -71,6 +72,19 @@ describe('Account registration', () => {
     })
     assert.equal(result.password, valid.password)
     assert.ok(!JSON.stringify(result.metadata).includes(valid.password))
+  })
+  it('requires an exact confirmation without sending it to Auth', () => {
+    for (const passwordConfirm of [
+      undefined,
+      '',
+      valid.password + ' ',
+      valid.password.toUpperCase(),
+    ])
+      assert.throws(
+        () => registrationFields({ ...valid, passwordConfirm }),
+        /passwords do not match/,
+      )
+    assert.ok(!('passwordConfirm' in registrationFields(valid)))
   })
   it('rejects underage, invalid usernames, empty names, invalid email and weak passwords', () => {
     for (const override of [

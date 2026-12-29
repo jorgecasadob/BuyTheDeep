@@ -51,6 +51,7 @@ export function registrationFields(form) {
   const password = String(form.password ?? '')
   if (password.length < 12 || password.length > 128)
     throw new Error('Choose a password with 12–128 characters.')
+  if (password !== form.passwordConfirm) throw new Error('The passwords do not match.')
   const { sex, ...metadata } = profile
   return { email, password, metadata: { ...metadata, ...(sex ? { sex } : {}) } }
 }

@@ -329,6 +329,7 @@ export const spanish = Object.freeze({
   'Show password': 'Mostrar contraseña',
   'Forgot password?': '¿Olvidaste tu contraseña?',
   '12+ characters': '12 caracteres o más',
+  'Confirm password': 'Confirmar contraseña',
   'Confirm new password': 'Confirmar nueva contraseña',
   'Please wait…': 'Espera, por favor…',
   'Create account': 'Crear cuenta',
