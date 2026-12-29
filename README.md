@@ -5,7 +5,8 @@
 <h1 align="center">Buy The Deep</h1>
 <p align="center"><em>Find value in the dip.</em></p>
 <p align="center">
-  <a href="https://buy-the-deep.onrender.com/">Open the private beta</a> ·
+  <a href="https://buythedeep.app/">Open the private beta</a> ·
+  <a href="https://buy-the-deep.onrender.com/">Backup URL</a> ·
   <a href="docs/code-map.md">Developer guide</a> ·
   <a href="mailto:caroni.financials@gmail.com">Contact support</a>
 </p>

@@ -37,7 +37,7 @@ def welcome(item):
             "sender": {"name": "Buy The Deep", "email": "caroni.financials@gmail.com"},
             "to": [{"email": item["email"]}],
             "subject": subject,
-            "textContent": message + "\nhttps://buy-the-deep.onrender.com/\n\n" + footer,
+            "textContent": message + "\nhttps://buythedeep.app/\n\n" + footer,
         },
         timeout=10,
         follow_redirects=False,
