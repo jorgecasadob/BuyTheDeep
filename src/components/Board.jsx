@@ -117,8 +117,8 @@ export default function Board() {
       <div className="flex items-center justify-between gap-3 flex-wrap">
         <p className="text-sm text-neutral-300">
           {es
-            ? 'Selección manual de operaciones propias. Puede haber conflictos de interés. No es una recomendación ni se copian órdenes.'
-            : 'Selected positions we hold. We have a financial interest in these assets. No advice or automatic copying.'}
+            ? 'Posiciones reales declaradas por Caroni Trading. Actualización manual, sin conexión al bróker. Puede haber conflictos de interés. No es una recomendación ni se copian órdenes.'
+            : 'Real positions reported by Caroni Trading. We update these manually without a broker feed. We have a financial interest in these assets. No advice or automatic copying.'}
         </p>
         <button className="glass-secondary p-3 text-sm" disabled={busy} onClick={refresh}>
           {es ? 'Actualizar cartera' : 'Refresh holdings'}
@@ -174,17 +174,20 @@ export default function Board() {
                       </p>
                     )}
                     <p className="text-sm">
-                      {row.before
+                      {row.before || !row.opened
                         ? es
-                          ? 'Abierta antes del'
-                          : 'Open before'
+                          ? 'Fecha exacta pendiente'
+                          : 'Exact opening date unknown'
                         : es
                           ? 'Apertura'
-                          : 'Opened'}{' '}
-                      ·{' '}
-                      {new Date((row.before || row.opened) + 'T00:00:00').toLocaleDateString(
-                        locale,
-                      )}
+                          : 'Opened'}
+                      {row.before && (es ? ' · Abierta antes del ' : ' · Open before ')}
+                      {!row.before && row.opened && ' · '}
+                      {(row.before || row.opened) &&
+                        new Date((row.before || row.opened) + 'T00:00:00').toLocaleDateString(
+                          locale,
+                          { dateStyle: 'medium' },
+                        )}
                     </p>
                     <p className="text-sm text-brand-muted">
                       {row.published

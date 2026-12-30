@@ -5,6 +5,8 @@
  * forwards selected stocks to research or the journal.
  */
 
+import ResearchIdeas from './ResearchIdeas.jsx'
+import Alignment from './Alignment.jsx'
 import { useLanguage } from '../lib/language-context.js'
 import { apiFetch } from '../lib/auth-client.js'
 import { useEffect, useState } from 'react'
@@ -21,7 +23,7 @@ async function snapshot(method, signal) {
 }
 
 // One ranked candidate card: metrics, qualification state and navigation actions.
-function Opportunity({ row, index, onViewReport, onLogPosition }) {
+function Opportunity({ row, index, horizon, onViewReport, onLogPosition }) {
   const { t, locale, company } = useLanguage()
   const fmt = new Intl.NumberFormat(locale, { maximumFractionDigits: 2 })
   const compact = new Intl.NumberFormat(locale, { notation: 'compact', maximumFractionDigits: 1 })
@@ -110,6 +112,12 @@ function Opportunity({ row, index, onViewReport, onLogPosition }) {
           </button>
         </div>
       </div>
+      {horizon && (
+        <p className="mt-3 text-xs font-semibold text-brand-emerald-soft">
+          {locale.startsWith('es') ? 'Mi propuesta' : 'My idea'} · {horizon}
+        </p>
+      )}
+      <Alignment score={score} compact />
     </article>
   )
 }
@@ -120,7 +128,14 @@ export default function OpportunityScanner({
   onLogPosition,
   onConnection,
 }) {
-  const { t, locale, errorText, reason } = useLanguage()
+  const { t, locale, errorText, reason, language } = useLanguage()
+  const es = language === 'es'
+  const horizons = {
+    short: es ? 'Swing corto · hasta 4 semanas' : 'Short swing · up to 4 weeks',
+    long: es ? 'Swing largo · más de 4 semanas a 6 meses' : 'Long swing · over 4 weeks to 6 months',
+    hold: es ? 'Mantener · más de 6 meses' : 'Hold · over 6 months',
+  }
+  const [queue, setQueue] = useState(null)
   const [scan, setScan] = useState(null)
   const [count, setCount] = useState(10)
   const [error, setError] = useState('')
@@ -301,6 +316,30 @@ export default function OpportunityScanner({
           })}
         </p>
       </div>
+      <p className="text-sm leading-relaxed text-neutral-300">
+        {es
+          ? 'El algoritmo selecciona y ordena los candidatos de una lista de empresas elegida por Caroni. '
+          : 'An algorithm screens and ranks stocks from a list curated by Caroni. '}
+        {demo
+          ? es
+            ? 'Repetir el análisis usa el mismo cierre histórico del 20 de diciembre de 2024. '
+            : 'Each scan uses the same historical close from 20 December 2024. '
+          : es
+            ? 'El análisis se actualiza a diario. '
+            : 'The scan refreshes daily. '}
+        {es
+          ? 'Primero exige una capitalización de al menos 10.000 millones de USD y una caída mínima del 15 % desde el máximo de 52 semanas. Analiza hasta 20 de las mayores caídas, excluye los incumplimientos conocidos y ordena por estado de verificación y luego por puntos.'
+          : 'Stocks need a market cap of at least $10B and a drop of at least 15% from the 52-week high. The scanner assesses up to 20 of the largest drops, removes known failures and ranks by verification status, then points.'}
+      </p>
+      {demo && (
+        <ResearchIdeas
+          rows={rows}
+          busy={busy}
+          queue={queue}
+          setQueue={setQueue}
+          horizons={horizons}
+        />
+      )}
       {candidates.length ? (
         <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
           {candidates.slice(0, count).map((row, i) => (
@@ -308,6 +347,11 @@ export default function OpportunityScanner({
               key={row.symbol}
               row={row}
               index={i}
+              horizon={
+                demo &&
+                !queue?.manager &&
+                horizons[queue?.ideas.find((item) => item.symbol === row.symbol)?.horizon]
+              }
               onViewReport={onViewReport}
               onLogPosition={onLogPosition}
             />

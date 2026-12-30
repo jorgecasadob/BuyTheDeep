@@ -34,6 +34,9 @@ flowchart TD
 | `components/AuthGate.jsx` | Sign-in, registration, recovery and access workflow. |
 | `components/AccountSettings.jsx` | Editing account settings and email. |
 | `components/OpportunityScanner.jsx` | Automatic market scan, ranked results and research actions. |
+| `components/Alignment.jsx` | Shows assessed points and maxima from the server report. Missing inputs contribute to neither total. |
+| `components/ResearchIdeas.jsx` | Private archive proposals. Members choose their own horizon and the designated reviewer sees aggregate counts. |
+| `components/Learn.jsx`, `Crypto.jsx` | Guided topics, the AMD example and simulated crypto charts. |
 | `components/QuoteTest.jsx`, `QuotePanel.jsx` | Company lookup and price metrics. |
 | `components/CompanyAnalysis.jsx`, `PriceHistory.jsx` | Financial comparisons, strategy checks and historical price chart. |
 | `components/TradingLog.jsx`, `TradingPerformance.jsx` | Open and closed positions, reported returns, period filters and performance summaries. |
@@ -131,3 +134,9 @@ For operational details, see [Deployment](deployment.md), [Authentication](authe
 - `supabase/011_caroni_exits.sql` upgrades an existing company board with exit_plans and caroni_history. Apply before deploying the client. A fresh database also needs the earlier private company setup.
 - `caroni_record_exit` locks the plan and checks the prior fill count. Enter the original swing quantity excluding tracking shares, then record fills in date order. The first sale fixes the opening date and quantity. Final closure consumes the balance and writes one weighted gross USD return. No brokerage order is sent.
 - `CaroniHistory.jsx` shows six statement months. Owner statistics cover all calculated rows. Guest history shows only explicitly shared closures. `CaroniGrowth.jsx` is visible only to the manager and uses the latest 21 calculated exits and separate owner-entered account snapshots.
+
+## Private research ideas
+
+Apply `supabase/014_research_ideas.sql` after 013 before releasing this UI. The hosted historical scanner opens the queue on demand. A member can submit a ticker once. Only the reviewer configured in `buy_admin.review_config` can mark a group reviewed. No ideas are published. The selected horizon describes the member’s plan and appears on matching cards after loading the queue.
+
+The database allowlist covers the 20 December 2024 sample only. Recompute it with `backend.scanner.initial_screen` if the archive or rules change. Run `tests/python/test_archive.py` for parity and `tests/sql/run.py` against a disposable cluster for permissions and isolation. Missing fundamentals still need review. Live feeds require separate validation before enabling proposals.

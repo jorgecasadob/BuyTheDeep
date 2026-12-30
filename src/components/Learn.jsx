@@ -9,6 +9,12 @@ import Brokers from './Brokers.jsx'
 
 const lessons = [
   [
+    'How to read a scanner score',
+    'Cómo interpretar la puntuación del escáner',
+    'In the 20 December 2024 sample, AMD earns 15 points for its decline from the high, 10 for proximity to the low, 7.65 for distance below the 21-day moving average and 10 for volatility. That gives 42.65 out of 45. The remaining 55 points lack data. Check the missing requirements before comparing it with a more complete report.',
+    'En la muestra del 20 de diciembre de 2024, AMD suma 15 puntos por la caída desde el máximo, 10 por la cercanía al mínimo, 7,65 por la distancia bajo la media exponencial de 21 sesiones y 10 por volatilidad. Son 42,65 de 45. Faltan datos para los otros 55 puntos. Revisa los requisitos pendientes antes de compararla con un informe más completo.',
+  ],
+  [
     'From a first order to a swing trade',
     'De la primera orden al swing trading',
     'A swing trade aims to capture a move over days or weeks. In a cash account, check the ticker, exchange, currency and share quantity. Choose shares without leverage, review fees and confirm the order. A buy limit caps the price. After a fill at $50, a 10% target means a sell limit of $55 before costs. It may fill only partly or never. Check expiry. This app never sends orders.',
@@ -60,14 +66,14 @@ function Contents() {
       <h2 id="learn-index" tabIndex={-1} className="text-lg font-bold">
         {es ? 'Índice' : 'Jump to a topic'}
       </h2>
-      <div className="grid gap-2 grid-cols-2 md:grid-cols-4">
+      <div className="grid gap-x-6 sm:grid-cols-2">
         {topics.map(([id, en, spanish]) => (
           <button
             key={id}
             type="button"
             aria-controls={id}
             onClick={() => jump(id)}
-            className="glass-secondary flex min-h-12 min-w-0 items-center justify-between gap-1 px-3 py-2 text-left text-xs sm:text-sm font-semibold"
+            className="border-b border-brand-line flex min-h-11 min-w-0 hover:text-brand-emerald-soft items-center justify-between gap-1 px-3 py-2 text-left text-xs sm:text-sm font-semibold"
           >
             <span className="min-w-0 [overflow-wrap:anywhere]">{es ? spanish : en}</span>
             <span className="text-brand-emerald-soft" aria-hidden="true">
@@ -346,35 +352,38 @@ export default function Learn({ reading = null, onOpen, onBack }) {
       {reading === 'markets' && <Markets onBack={onBack} />}
       {reading === 'crypto-basics' && <CryptoBasics onBack={onBack} />}
       <div hidden={!!reading}>
-        <section className="grid lg:grid-cols-2 items-start gap-4 mt-5">
-          {guides.map(([id, label, title, description]) => (
-            <button
-              key={id}
-              id={id + '-open'}
-              type="button"
-              onClick={() => onOpen(id)}
-              className="self-stretch flex items-center justify-between gap-4 rounded-2xl border border-brand-line bg-brand-panel p-5 text-left hover:border-brand-emerald-soft"
-            >
-              <span>
-                <span className="block text-xs font-bold uppercase tracking-widest text-brand-emerald-soft">
-                  {label}
-                </span>
-                <span className="block text-xl font-bold mt-1">{title}</span>
-                <span className="block text-sm text-neutral-300 mt-1">{description}</span>
-              </span>
-              <span
-                aria-hidden="true"
-                className="glass-secondary grid size-11 shrink-0 place-items-center text-xl text-brand-emerald-soft"
+        <section className="mx-auto max-w-4xl space-y-6 mt-5">
+          <h2 className="text-xl font-bold">{es ? 'Empieza aquí' : 'Start here'}</h2>
+          <div className="grid gap-3 sm:grid-cols-2">
+            {guides.map(([id, label, title, description]) => (
+              <button
+                key={id}
+                id={id + '-open'}
+                type="button"
+                onClick={() => onOpen(id)}
+                className="self-stretch flex items-center justify-between gap-4 rounded-2xl border border-brand-line bg-brand-panel p-5 text-left hover:border-brand-emerald-soft"
               >
-                →
-              </span>
-            </button>
-          ))}
+                <span>
+                  <span className="block text-xs font-bold uppercase tracking-widest text-brand-emerald-soft">
+                    {label}
+                  </span>
+                  <span className="block text-xl font-bold mt-1">{title}</span>
+                  <span className="block text-sm text-neutral-300 mt-1">{description}</span>
+                </span>
+                <span
+                  aria-hidden="true"
+                  className="glass-secondary grid size-11 shrink-0 place-items-center text-xl text-brand-emerald-soft"
+                >
+                  →
+                </span>
+              </button>
+            ))}
+          </div>
           <Contents />
           <div className="lg:col-span-2 min-w-0">
             <SwingBasics />
           </div>
-          <Playbook />
+
           <div className="space-y-4 min-w-0">
             <article className={panel}>
               <h2 tabIndex={-1} id="getting-started" className="text-xl font-bold">
@@ -400,6 +409,7 @@ export default function Learn({ reading = null, onOpen, onBack }) {
                 Investor.gov · {es ? 'Tipos de órdenes (inglés)' : 'Order types'} ↗
               </a>
             </article>
+            <Playbook />
             <Brokers />
           </div>
           <Calculator />

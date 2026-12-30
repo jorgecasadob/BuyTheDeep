@@ -131,6 +131,7 @@ function Trend({ asset, days }) {
 
 export default function Crypto() {
   const { t, locale, language } = useLanguage()
+  const [expanded, setExpanded] = useState(false)
   const [days, setDays] = useState(90)
   const pct = new Intl.NumberFormat(locale, {
     style: 'percent',
@@ -161,14 +162,17 @@ export default function Crypto() {
           ))}
         </div>
       </div>
-      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-        {assets.map((asset) => (
+      <div className="grid gap-4 md:grid-cols-2">
+        {(expanded ? assets : assets.slice(0, 4)).map((asset) => (
           <article
             key={asset.symbol}
             className="space-y-3 rounded-2xl border border-brand-line bg-brand-panel p-4 sm:p-5 tabular-nums min-w-0"
           >
-            <h2 className="font-bold flex items-center gap-2">
+            <h2 className="font-bold flex flex-wrap items-center gap-2">
               {asset.symbol}
+              <span className="text-xs font-medium text-brand-gold-soft">
+                {language === 'es' ? 'Simulación' : 'Simulated'}
+              </span>
               <span className="text-xs text-brand-muted">/ USD</span>
               <span className="ml-auto text-sm font-normal text-brand-muted">{asset.name}</span>
             </h2>
@@ -188,6 +192,20 @@ export default function Crypto() {
           </article>
         ))}
       </div>
+      <button
+        type="button"
+        className="glass-secondary min-h-11 px-4 text-sm"
+        aria-expanded={expanded}
+        onClick={() => setExpanded(!expanded)}
+      >
+        {language === 'es'
+          ? expanded
+            ? 'Ver solo las cuatro primeras'
+            : 'Ver también BNB'
+          : expanded
+            ? 'Show first four only'
+            : 'Also show BNB'}
+      </button>
     </section>
   )
 }

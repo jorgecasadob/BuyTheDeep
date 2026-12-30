@@ -5,6 +5,7 @@
  * the analysis endpoint. Missing data remains visibly unavailable.
  */
 
+import Alignment from './Alignment.jsx'
 import { useLanguage } from '../lib/language-context.js'
 import PriceHistory from './PriceHistory.jsx'
 
@@ -86,6 +87,7 @@ function Points({ score, showOwnership }) {
               : t('Criteria passed')}
         </span>
       </div>
+      <Alignment score={score} />
       <div className="mt-5 space-y-3">
         {visibleParts.map((part) => (
           <div key={part.label}>

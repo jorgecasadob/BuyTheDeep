@@ -158,6 +158,13 @@ class Fixture:
         if path == "/auth/v1/logout":
             self.tokens.pop(token, None)
             return 204, None
+        if path == "/rest/v1/rpc/research_ideas":
+            ideas = user.setdefault("ideas_fixture", [])
+            if body["action"] == "submit":
+                ideas.append(
+                    {"symbol": body["symbol"], "horizon": body["timeframe"], "reviewed": False}
+                )
+            return 200, {"manager": False, "ideas": ideas}
         if path == "/rest/v1/rpc/caroni_board":
             return 200, {"manager": False, "positions": []}
         if path == "/rest/v1/rpc/caroni_history":

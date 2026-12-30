@@ -50,6 +50,10 @@ with tempfile.TemporaryDirectory(prefix="buy-db-", dir="/tmp") as directory:
             str(Path(__file__).resolve().parents[2] / "supabase" / "013_premium.sql"),
             "-f",
             str(Path(__file__).with_name("premium.sql")),
+            "-f",
+            str(Path(__file__).resolve().parents[2] / "supabase" / "014_research_ideas.sql"),
+            "-f",
+            str(Path(__file__).with_name("research_ideas.sql")),
         )
     finally:
         run("pg_ctl", "-D", data, "-m", "fast", "-w", "stop")
