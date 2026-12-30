@@ -889,6 +889,7 @@ try {
   assert.equal((await control()).acknowledgements, 3)
   await nav('Crypto')
   await heading('Crypto overview')
+  await waitText('Simulated')
   assert.equal(await page.getByText('Simulated', { exact: true }).count(), 4)
   await button('Also show BNB').click()
   assert.equal(await page.getByText('Simulated', { exact: true }).count(), 5)
