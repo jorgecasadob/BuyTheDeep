@@ -53,7 +53,8 @@ test('Learn entry, six topics and both contact areas render in both languages', 
       assert.equal(learn.split(strategy).length - 1, 2)
       assert.ok(!learn.includes(ownership))
       const section = learn.split('id="getting-started"')[1].split('</article>')[0]
-      assert.equal(section.match(/<summary/g).length, 3)
+      assert.equal(section.match(/<summary/g).length, 4)
+      assert.ok(section.includes(language === 'es' ? '42,65 de 45' : '42.65 out of 45'))
       assert.ok(
         section.includes(
           language === 'es'

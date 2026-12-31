@@ -36,3 +36,24 @@ def test_no_fabricated_fundamentals_or_unknown_tickers():
     assert report["score"]["state"] == "incomplete"
     assert report["metrics"]["ema21"] > 0 and report["metrics"]["atr14"] > 0
     assert sum(q["price"] <= q["yearHigh"] * 0.85 for q in map(client.quote, STOCKS)) >= 20
+
+
+def test_research_ideas_match_archive_screen_and_amd_example():
+    import re
+    from pathlib import Path
+
+    from backend.config import SCAN_SETTINGS
+    from backend.scanner import initial_screen
+
+    client = ArchiveClient()
+    sql = (Path(__file__).parents[2] / "supabase" / "014_research_ideas.sql").read_text()
+    allowed = set(
+        re.findall(r"'([A-Z.]+)'", sql.split("symbol not in")[1].split("or timeframe")[0])
+    )
+    assert allowed == {
+        symbol
+        for symbol in STOCKS
+        if initial_screen(client.quote(symbol), SCAN_SETTINGS)["status"] == "shortlisted"
+    }
+    score = ResearchService(client).analyse("AMD")["score"]
+    assert (score["earnedPoints"], score["availablePoints"]) == (42.65, 45)
