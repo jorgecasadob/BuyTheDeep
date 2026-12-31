@@ -124,7 +124,30 @@ async function closeTrade(symbol, result) {
   await button('Save closing result', row).click()
   await page.getByLabel(symbol + ' closed position', { exact: true }).waitFor()
 }
+// A focused text field smaller than 16px can trigger persistent Safari zoom.
+// Chromium mobile emulation cannot simulate that Safari behavior, but the
+// computed font threshold and visual viewport are portable regression checks.
+async function assertPhoneViewport() {
+  const fields = await page
+    .locator(
+      'input:visible:not([type="checkbox"], [type="radio"], [type="range"], [type="button"], [type="submit"], [type="reset"], [type="color"], [type="file"], [type="image"]), select:visible, textarea:visible',
+    )
+    .evaluateAll((nodes) =>
+      nodes
+        .filter((el) => parseFloat(getComputedStyle(el).fontSize) < 16)
+        .map((el) => ({ id: el.id, name: el.name, size: getComputedStyle(el).fontSize })),
+    )
+  assert.deepEqual(fields, [], 'Mobile editable fields must be at least 16px')
+  const { width, viewport, scale } = await page.evaluate(() => ({
+    width: document.documentElement.scrollWidth,
+    viewport: document.documentElement.clientWidth,
+    scale: window.visualViewport?.scale ?? 1,
+  }))
+  assert(width <= viewport + 1, `Page overflows: ${width}px > ${viewport}px`)
+  assert(Math.abs(scale - 1) < 0.01, `Unexpected initial or focus-induced zoom: ${scale}`)
+}
 async function assertMobileFits() {
+  await assertPhoneViewport()
   const mismatches = await page
     .locator('.glass-primary:visible, .glass-secondary:visible, .glass-segment:visible')
     .evaluateAll((nodes) =>
@@ -851,7 +874,29 @@ try {
     hasTouch: true,
   })
   await open(mobile)
+  await heading('Welcome back')
+  // Verify a fresh login at compact, standard and large phone widths,
+  // including landscape, before entering any credentials.
+  for (const [width, height] of [
+    [320, 720],
+    [390, 844],
+    [430, 932],
+    [844, 390],
+  ]) {
+    await page.setViewportSize({ width, height })
+    await assertPhoneViewport()
+    await input('email').focus()
+    await assertPhoneViewport()
+    await input('password').focus()
+    await assertPhoneViewport()
+  }
+  await page.setViewportSize({ width: 390, height: 844 })
+  await button('Español').click()
+  await heading('Bienvenido de nuevo')
+  await assertPhoneViewport()
+  await button('English').click()
   await button('Register').click()
+  await assertPhoneViewport()
   await button('Need an invitation? Request beta access').click()
   assert.equal(await input('password').count(), 0)
   await button('Already invited? Create account').click()
