@@ -236,8 +236,8 @@ export default function OpportunityScanner({
         )}
         <p className="mt-3 text-sm text-neutral-300">
           {es
-            ? 'Buscamos posibles rebotes en empresas estadounidenses de gran capitalización. Elige una acción para ver su análisis.'
-            : 'We look for potential rebounds in large US companies. Select a stock to see our analysis.'}
+            ? 'Buscamos posibles rebotes en empresas de gran capitalización cotizadas en EE. UU.. Elige una acción para ver su análisis.'
+            : 'We look for potential rebounds in large US-listed companies. Select a stock to see our analysis.'}
         </p>
         {visibleCandidates.length > 0 ? (
           <ul className="mt-2 list-disc pl-5 sm:columns-2 sm:gap-6">
