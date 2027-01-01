@@ -53,7 +53,7 @@ export default function ResearchIdeas({ rows, busy, queue, setQueue, horizons })
       }}
     >
       <summary className="cursor-pointer font-semibold text-brand-emerald-soft">
-        {es ? 'Propuestas de la comunidad' : 'Community research ideas'}
+        {es ? 'Propuestas privadas de investigación' : 'Private research ideas'}
       </summary>
       <p className="mt-3 text-neutral-300">
         {es

@@ -57,3 +57,23 @@ def test_research_ideas_match_archive_screen_and_amd_example():
     }
     score = ResearchService(client).analyse("AMD")["score"]
     assert (score["earnedPoints"], score["availablePoints"]) == (42.65, 45)
+
+
+def test_community_picks_match_archive_screen():
+    import re
+    from pathlib import Path
+
+    from backend.config import SCAN_SETTINGS
+    from backend.scanner import initial_screen
+
+    client = ArchiveClient()
+    sql = (Path(__file__).parents[2] / "supabase" / "015_community_picks.sql").read_text()
+    expected = {
+        symbol
+        for symbol in STOCKS
+        if initial_screen(client.quote(symbol), SCAN_SETTINGS)["status"] == "shortlisted"
+    }
+    # Both the storage constraint and the RPC mutation allowlist must match.
+    table_allowed = set(re.findall(r"'([A-Z.]+)'", sql.split("ticker in")[1].split(");")[0]))
+    rpc_allowed = set(re.findall(r"'([A-Z.]+)'", sql.split("symbol not in")[1].split("then")[0]))
+    assert table_allowed == rpc_allowed == expected

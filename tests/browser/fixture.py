@@ -9,6 +9,7 @@ import base64
 import json
 import os
 import time
+from collections import Counter
 from datetime import datetime, timezone
 from threading import RLock
 from uuid import uuid4
@@ -38,6 +39,7 @@ class Fixture:
         self.profiles, self.risks, self.trades = {}, {}, {}
         self.mail = []
         self.pending_emails = {}
+        self.community_votes = {}
         self.invites = {"guest@example.test"}
         self.members = set()
         self.add_user(
@@ -158,6 +160,35 @@ class Fixture:
         if path == "/auth/v1/logout":
             self.tokens.pop(token, None)
             return 204, None
+        if path == "/rest/v1/rpc/community_picks":
+            if (
+                not user["email_confirmed_at"]
+                or (user_id != OWNER_ID and user_id not in self.members)
+                or (user_id, "2026-12-16.1") not in self.risks
+            ):
+                return self.error("42501", "Insufficient privilege", 403)
+            period = datetime.now(timezone.utc).strftime("%Y-%m")
+            votes = self.community_votes.setdefault(period, {})
+            own = votes.setdefault(user_id, set())
+            action, symbol = body.get("action"), body.get("symbol")
+            if action not in {"list", "like", "unlike"}:
+                return self.error("22023", "Invalid action")
+            if action != "list":
+                if body.get("expected_period") != period or not symbol:
+                    return self.error("22023", "Invalid period or symbol")
+                if action == "like":
+                    if symbol not in own and len(own) >= 3:
+                        return self.error("23514", "Community pick limit reached")
+                    own.add(symbol)
+                else:
+                    own.discard(symbol)
+            totals = Counter(ticker for member_votes in votes.values() for ticker in member_votes)
+            leaders = [
+                {"symbol": ticker, "count": count}
+                for ticker, count in sorted(totals.items(), key=lambda row: (-row[1], row[0]))
+                if count >= 3
+            ]
+            return 200, {"period": period, "myLikes": sorted(own), "leaders": leaders}
         if path == "/rest/v1/rpc/research_ideas":
             ideas = user.setdefault("ideas_fixture", [])
             if body["action"] == "submit":
