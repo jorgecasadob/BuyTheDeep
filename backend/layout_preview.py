@@ -16,10 +16,14 @@ from backend.app import create_hosted_app
 from backend.auth import SupabaseAuth
 
 OWNER_ID = "10000000-0000-4000-8000-000000000001"
-OWNER_EMAIL = "reviewer@example.test"
+# Configured only on the disposable preview service; never put credentials in Git.
+OWNER_EMAIL = os.environ.get("LAYOUT_PREVIEW_EMAIL", "reviewer@example.test").strip().lower()
 PASSWORD = os.environ["LAYOUT_PREVIEW_PASSWORD"]
-if len(PASSWORD) < 20:
-    raise ValueError("A strong layout review password is required.")
+if not OWNER_EMAIL or "@" not in OWNER_EMAIL:
+    raise ValueError("A valid layout review email is required.")
+# The preview contains synthetic data only. Production Auth rules are unchanged.
+if len(PASSWORD) < 16:
+    raise ValueError("A layout review password of at least 16 characters is required.")
 PROVIDER_URL = "https://fixture.supabase.co"
 PUBLISHABLE_KEY = "sb_publishable_fixture"
 NOW = "2026-01-01T00:00:00Z"
