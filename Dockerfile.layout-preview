@@ -1,3 +1,15 @@
+# Release QA: real PostgreSQL in a throwaway build stage; no production DB or credentials.
+FROM postgres:16-bookworm AS vote_sql_qa
+USER postgres
+WORKDIR /tmp
+COPY supabase/015_community_picks.sql /tmp/015_community_picks.sql
+COPY tests/sql/015_community_picks_test.sql /tmp/test_community_picks.sql
+RUN initdb -D /tmp/qa-db --auth-local=trust --auth-host=reject \
+    && pg_ctl -D /tmp/qa-db -o "-c listen_addresses='' -k /tmp" -w start \
+    && psql -h /tmp -U postgres -d postgres -v ON_ERROR_STOP=1 -f /tmp/test_community_picks.sql \
+    && pg_ctl -D /tmp/qa-db -m fast -w stop \
+    && touch /tmp/community-picks-sql-qa-passed
+
 # Build only the React frontend with Node.
 FROM node:24-bookworm-slim AS frontend
 WORKDIR /app
@@ -16,6 +28,7 @@ COPY requirements.txt ./
 RUN python -m pip install --no-cache-dir -r requirements.txt
 COPY backend/ backend/
 COPY --from=frontend /app/dist/ dist/
+COPY --from=vote_sql_qa /tmp/community-picks-sql-qa-passed /app/community-picks-sql-qa-passed
 RUN useradd --system --uid 10001 --no-create-home buythedeep
 USER buythedeep
 EXPOSE 3001
