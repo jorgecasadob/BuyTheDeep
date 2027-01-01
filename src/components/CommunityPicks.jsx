@@ -1,5 +1,5 @@
 /**
- * Community picks — an optional monthly research poll, separate from private ideas and trades.
+ * Community picks — an optional monthly swing-trade poll, separate from private ideas and trades.
  * The RPC returns the member's own likes and thresholded aggregate counts only.
  */
 import { useEffect, useRef, useState } from 'react'
@@ -87,8 +87,8 @@ export default function CommunityPicks({ candidates, busy }) {
       </div>
       <p className="mt-2 text-sm text-neutral-300">
         {es
-          ? '¿Qué empresas investigarías este mes? Elige hasta tres de la muestra histórica.'
-          : 'Which companies would you research this month? Choose up to three from the historical sample.'}
+          ? '¿En qué acciones de nuestro Top 10 o Top 20 invertirías este mes para hacer swing trading? Elige hasta tres.'
+          : 'Which of the stocks in our Top 10 or Top 20 would you invest in this month for a swing trade? Choose up to three.'}
       </p>
       <p className="mt-2 text-xs text-brand-muted">
         {es
