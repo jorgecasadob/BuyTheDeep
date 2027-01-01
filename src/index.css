@@ -452,6 +452,9 @@ body {
   text-wrap: balance;
 }
 .section-tabs {
+  position: sticky;
+  top: max(0.35rem, env(safe-area-inset-top, 0px));
+  z-index: 20;
   display: flex;
   width: 100%;
   padding: 5px;
@@ -510,17 +513,24 @@ body {
     padding-inline: 10px;
   }
   .section-tabs {
-    margin-top: 14px;
-    gap: 1px;
-    padding: 3px;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 3px;
+    padding: 4px;
   }
   .section-tabs button {
-    flex-direction: column;
-    gap: 5px;
+    min-height: 44px;
+    flex-direction: row;
+    gap: 4px;
     font-size: 0.6875rem;
     line-height: 1.15;
-    padding: 8px 1px;
+    padding: 5px 2px;
     overflow-wrap: anywhere;
+  }
+  .section-tabs button svg {
+    width: 15px;
+    height: 15px;
+    flex-shrink: 0;
   }
   .dashboard header .brand-mark {
     width: 46px;
@@ -562,16 +572,6 @@ body {
     margin-top: 16px;
   }
 }
-@media (max-width: 359px) {
-  .section-tabs {
-    display: grid;
-    grid-template-columns: repeat(6, minmax(0, 1fr));
-  }
-  .section-tabs button {
-    flex-direction: row;
-    min-height: 44px;
-  }
-}
 @media (prefers-reduced-motion: reduce) {
   .brand-home,
   .brand-home:active {
@@ -579,13 +579,6 @@ body {
     transition: none;
   }
 }
-/* Reserve room for “Diario de operaciones” without splitting a word. */
-@media (min-width: 360px) and (max-width: 639px) {
-  :lang(es).section-tabs button:nth-child(3) {
-    flex-grow: 1.42;
-  }
-}
-
 /* Keep light glass on the existing palette. Floating menus retain solid
    backgrounds, and reduced transparency keeps the original surfaces. */
 @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
@@ -638,5 +631,38 @@ body {
         inset 0 -2px 2px rgb(40 62 46 / 16%),
         var(--glass-lift);
     }
+  }
+}
+
+/* Short labels fit the sticky navigation without sacrificing the accessible full names. */
+.section-tab-short {
+  display: none;
+}
+.section-tabs button span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+:root[data-theme='light'] .section-tabs {
+  /* Do not let scrolling text leak through the floating navigation. */
+  background-color: var(--color-brand-panel);
+}
+.candidate-card {
+  scroll-margin-top: 6rem;
+}
+.candidate-card:focus {
+  outline: 2px solid var(--color-brand-emerald-soft);
+  outline-offset: 3px;
+}
+@media (max-width: 1023px) {
+  .section-tab-full {
+    display: none;
+  }
+  .section-tab-short {
+    display: inline;
+  }
+}
+@media (max-width: 639px) {
+  .candidate-card {
+    scroll-margin-top: calc(8rem + env(safe-area-inset-top, 0px));
   }
 }
