@@ -12,8 +12,9 @@
 !public/**
 !backend/
 !backend/**
-# Include only the reviewed migration and its isolated SQL test in the preview build.
+# Include only the reviewed migrations and their isolated SQL test in the preview build.
 !supabase/
+!supabase/014_research_ideas.sql
 !supabase/015_community_picks.sql
 !tests/
 !tests/sql/
