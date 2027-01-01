@@ -28,8 +28,91 @@ insert into buy_admin.test_members values
  ('00000000-0000-4000-8000-000000000007');
 insert into buy_admin.review_config values(true,'00000000-0000-4000-8000-000000000004',true);
 
--- Exact checked-in migration, not a rewritten approximation.
+-- Exact checked-in migrations in dependency order, not rewritten approximations.
+\ir 014_research_ideas.sql
 \ir 015_community_picks.sql
+
+-- 014: reviewers see aggregate queue; members see only their own submissions.
+do $ begin
+  if has_table_privilege('anon','buy_admin.research_ideas','select')
+    or has_table_privilege('authenticated','buy_admin.research_ideas','select')
+    or has_table_privilege('authenticated','buy_admin.research_ideas','insert')
+    or has_table_privilege('authenticated','buy_admin.research_ideas','update')
+    or has_function_privilege('anon','public.research_ideas(text,text,text)','execute')
+    or not has_function_privilege('authenticated','public.research_ideas(text,text,text)','execute')
+    or not (select relrowsecurity from pg_class where oid='buy_admin.research_ideas'::regclass)
+    then raise exception '014 ACL/RLS failure'; end if;
+end $;
+
+set role anon;
+do $ begin
+  begin perform public.research_ideas(); raise exception '014 anonymous execute permitted';
+  exception when insufficient_privilege then null; end;
+end $;
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub','',false);
+do $ begin
+  begin perform public.research_ideas(); raise exception '014 missing identity permitted';
+  exception when insufficient_privilege then null; end;
+end $;
+do $ declare id uuid; begin
+  foreach id in array array['00000000-0000-4000-8000-000000000005'::uuid,
+    '00000000-0000-4000-8000-000000000006'::uuid,'00000000-0000-4000-8000-000000000007'::uuid] loop
+    perform set_config('request.jwt.claim.sub',id::text,false);
+    begin perform public.research_ideas(); raise exception '014 ineligible member list permitted';
+    exception when insufficient_privilege then null; end;
+    begin perform public.research_ideas('submit','AMD','short'); raise exception '014 ineligible member submit permitted';
+    exception when insufficient_privilege then null; end;
+  end loop;
+end $;
+
+select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000001',false);
+do $ declare result jsonb; begin
+  result := public.research_ideas('submit','AMD','short');
+  if result is distinct from '{"manager":false,"ideas":[{"symbol":"AMD","horizon":"short","count":1,"reviewed":false}]}'::jsonb
+    then raise exception '014 member submit/own view'; end if;
+  result := public.research_ideas('submit','AMD','short');
+  if (result->'ideas'->0->>'count')::int <> 1 then raise exception '014 duplicate vote'; end if;
+  begin perform public.research_ideas('review','AMD','short'); raise exception '014 member review permitted';
+  exception when insufficient_privilege then null; end;
+  begin perform public.research_ideas('submit','FAKE','short'); raise exception '014 invalid ticker permitted';
+  exception when invalid_parameter_value then null; end;
+  begin perform count(*) from buy_admin.research_ideas; raise exception '014 raw ideas readable';
+  exception when insufficient_privilege then null; end;
+end $;
+
+select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000002',false);
+do $ declare result jsonb; begin
+  result := public.research_ideas();
+  if result is distinct from '{"manager":false,"ideas":[]}'::jsonb then raise exception '014 member saw other member inputs'; end if;
+  result := public.research_ideas('submit','AMD','short');
+  if result is distinct from '{"manager":false,"ideas":[{"symbol":"AMD","horizon":"short","count":1,"reviewed":false}]}'::jsonb
+    then raise exception '014 second member submit/own view'; end if;
+end $;
+
+select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000004',false);
+do $ declare result jsonb; begin
+  result := public.research_ideas();
+  if result is distinct from '{"manager":true,"ideas":[{"symbol":"AMD","horizon":"short","count":2,"reviewed":false}]}'::jsonb
+    then raise exception '014 reviewer aggregate or identity disclosure'; end if;
+  result := public.research_ideas('review','AMD','short');
+  if result is distinct from '{"manager":true,"ideas":[]}'::jsonb then raise exception '014 reviewer mark reviewed'; end if;
+  begin perform count(*) from buy_admin.research_ideas; raise exception '014 reviewer raw ideas readable';
+  exception when insufficient_privilege then null; end;
+end $;
+
+select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000001',false);
+do $ declare result jsonb; begin
+  result := public.research_ideas();
+  if result is distinct from '{"manager":false,"ideas":[{"symbol":"AMD","horizon":"short","count":1,"reviewed":true}]}'::jsonb
+    then raise exception '014 reviewed status missing'; end if;
+end $;
+
+reset role;
+select 'RESEARCH IDEAS SQL QA PASSED' as result;
+
+
 
 do $$ begin
   if has_table_privilege('anon','buy_admin.community_pick_votes','select')
