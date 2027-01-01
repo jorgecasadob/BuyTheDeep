@@ -398,6 +398,21 @@ export default function App({ account, privacy, onSignOut, logoutError, onProfil
           )}
           {/* Keep scanner and research mounted to preserve their session state. */}
           <div hidden={activeTab !== 'scanner'}>
+            <div className="strategy-card mt-5 grid gap-5 rounded-2xl border border-brand-gold/30 bg-linear-to-br from-brand-panel to-brand-intro-end p-5 shadow-brand-intro sm:p-6 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:items-center lg:gap-6">
+              <p className="text-sm leading-relaxed text-neutral-200 sm:text-base">
+                {t(
+                  'We help you spot quality companies trading at a discount, explore their financials and track your investments. All while staying true to the timeless philosophy of buying low and selling high.',
+                )}
+              </p>
+              <div className="strategy-quote border-t border-brand-gold/20 pt-4 lg:border-l lg:border-t-0 lg:pl-6 lg:pt-0">
+                <p className="text-xs font-semibold text-brand-gold-soft">
+                  {t('Our philosophy is simple:')}
+                </p>
+                <p className="mt-2 text-xl font-bold leading-tight tracking-tight text-brand-emerald-soft sm:text-2xl">
+                  {t('Buy stocks in trouble, not companies in trouble.')}
+                </p>
+              </div>
+            </div>
             <OpportunityScanner
               demo={demo}
               marketOpen={demo && quotesOpen}
@@ -407,21 +422,6 @@ export default function App({ account, privacy, onSignOut, logoutError, onProfil
             >
               {activeTab === 'scanner' && (
                 <>
-                  <div className="strategy-card mt-5 grid gap-5 rounded-2xl border border-brand-gold/30 bg-linear-to-br from-brand-panel to-brand-intro-end p-5 shadow-brand-intro sm:p-6 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:items-center lg:gap-6">
-                    <p className="text-sm leading-relaxed text-neutral-200 sm:text-base">
-                      {t(
-                        'We help you spot quality companies trading at a discount, explore their financials and track your investments. All while staying true to the timeless philosophy of buying low and selling high.',
-                      )}
-                    </p>
-                    <div className="strategy-quote border-t border-brand-gold/20 pt-4 lg:border-l lg:border-t-0 lg:pl-6 lg:pt-0">
-                      <p className="text-xs font-semibold text-brand-gold-soft">
-                        {t('Our philosophy is simple:')}
-                      </p>
-                      <p className="mt-2 text-xl font-bold leading-tight tracking-tight text-brand-emerald-soft sm:text-2xl">
-                        {t('Buy stocks in trouble, not companies in trouble.')}
-                      </p>
-                    </div>
-                  </div>
                   <NewsRibbon />
                   {demo && (
                     <MarketSnapshot open={quotesOpen} setOpen={setQuotesOpen} crypto={false} />
