@@ -12,6 +12,12 @@
 !public/**
 !backend/
 !backend/**
+# Include only the reviewed migration and its isolated SQL test in the preview build.
+!supabase/
+!supabase/015_community_picks.sql
+!tests/
+!tests/sql/
+!tests/sql/015_community_picks_test.sql
 **/.env*
 **/__pycache__/
 **/*.py[cod]
