@@ -83,12 +83,22 @@ export default function CommunityPicks({ candidates, busy }) {
         <h2 id="community-picks-title" className="text-xl font-semibold">
           {es ? 'Favoritas de la comunidad' : 'Community picks'}
         </h2>
-        {month && <span className="text-sm text-brand-muted">{month}</span>}
+        {month && (
+          <span className="text-sm text-brand-muted">
+            {es ? 'Periodo de votación: ' : 'Voting period: '}
+            {month}
+          </span>
+        )}
       </div>
       <p className="mt-2 text-sm text-neutral-300">
         {es
-          ? '¿En qué acciones de nuestro Top 10 o Top 20 invertirías este mes para hacer swing trading? Elige hasta tres.'
-          : 'Which of the stocks in our Top 10 or Top 20 would you invest in this month for a swing trade? Choose up to three.'}
+          ? '¿Qué acciones de nuestro Top 10 o Top 20 histórico habrías elegido para hacer swing trading? Elige hasta tres.'
+          : 'Which of the stocks in our historical Top 10 or Top 20 would you have chosen for a swing trade? Choose up to three.'}
+      </p>
+      <p role="note" className="mt-2 text-xs font-medium text-brand-muted">
+        {es
+          ? 'Ejercicio con precios del 20 de diciembre de 2024, no una encuesta sobre cotizaciones actuales.'
+          : 'Practice using prices from 20 December 2024, not a poll about current prices.'}
       </p>
       <p className="mt-2 text-xs text-brand-muted">
         {es
