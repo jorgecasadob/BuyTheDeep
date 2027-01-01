@@ -20,6 +20,9 @@ createRoot(document.getElementById('root')).render(
   <StrictMode>
     <ThemeProvider>
       <LanguageProvider>
+        <div role="note" style={{ textAlign: 'center', padding: '7px 12px', fontSize: '12px', background: '#183f37', color: '#f0fdf4' }}>
+          Layout review · Synthetic account and votes · Do not enter real information
+        </div>
         <AuthGate>{(props) => <Dashboard {...props} />}</AuthGate>
         <CompanyFooter />
       </LanguageProvider>
