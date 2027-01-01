@@ -350,7 +350,9 @@ try {
   const dockTop = (await dock.boundingBox()).y
   assert(dockTop >= 0 && dockTop < 20)
   await page.evaluate(() => window.scrollTo(0, 0))
-  const shortlist = page.getByRole('region', { name: 'Your research shortlist' })
+  const shortlist = page.getByRole('region', { name: 'Caroni Trading’s best picks for this month’s swing trades' })
+  await waitText('Why these picks?', shortlist)
+  await waitText('Historical demo · Prices as of 20 December 2024; these are not current-market picks.', shortlist)
   async function checkShortlist(limit) {
     const symbols = await shortlist.locator('li strong').allTextContents()
     const cardSymbols = await page.locator('.candidate-card').evaluateAll((nodes) =>
