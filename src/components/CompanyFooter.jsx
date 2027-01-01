@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import InstallApp from './InstallApp.jsx'
+import LegalDocuments from './LegalDocuments.jsx'
 import { useLanguage } from '../lib/language-context.js'
 
 // Shared by the signed-out screens and every dashboard view.
@@ -9,6 +10,7 @@ export default function CompanyFooter() {
   return (
     <footer className="border-t border-brand-line bg-brand-base px-4 pt-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] text-center text-xs leading-relaxed text-brand-muted">
       <InstallApp />
+      <LegalDocuments />
       <p className="flex flex-wrap items-center justify-center gap-x-2">
         <span className="font-semibold text-brand-gold-soft">Buy The Deep™</span>
         <span>{t('Miami, Florida, USA')}</span>
