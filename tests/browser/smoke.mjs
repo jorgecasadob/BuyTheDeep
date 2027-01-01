@@ -352,6 +352,18 @@ try {
   await page.evaluate(() => window.scrollTo(0, 0))
   const shortlist = page.getByRole('region', { name: 'Caroni Trading’s best picks for this month’s swing trades' })
   await waitText('Why these picks?', shortlist)
+  const philosophy = page.locator('.strategy-card')
+  await waitText('Buy stocks in trouble, not companies in trouble.', philosophy)
+  assert.equal(await philosophy.count(), 1, 'Display the philosophy once')
+  assert(
+    await philosophy.evaluate((node) =>
+      Boolean(
+        node.compareDocumentPosition(document.getElementById('candidate-shortlist-title')) &
+          Node.DOCUMENT_POSITION_FOLLOWING,
+      ),
+    ),
+    'Philosophy must precede the Top Picks card',
+  )
   await waitText('Historical demo · Prices as of 20 December 2024; these are not current-market picks.', shortlist)
   async function checkShortlist(limit) {
     const symbols = await shortlist.locator('li strong').allTextContents()
