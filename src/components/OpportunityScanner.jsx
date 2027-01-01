@@ -202,12 +202,14 @@ export default function OpportunityScanner({
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <h2 id="candidate-shortlist-title" className="text-xl font-semibold">
-              {es ? 'Tus candidatos de investigación' : 'Your research shortlist'}
+              {es
+                ? 'Las mejores selecciones de Caroni Trading para swing trading este mes'
+                : 'Caroni Trading’s best picks for this month’s swing trades'}
             </h2>
             <p className="mt-1 text-sm text-neutral-400">
               {es
-                ? `${visibleCandidates.length} de ${count} candidatos solicitados`
-                : `${visibleCandidates.length} of ${count} requested candidates`}
+                ? `${visibleCandidates.length} de ${count} selecciones disponibles`
+                : `${visibleCandidates.length} of ${count} picks available`}
             </p>
           </div>
           <div className="flex self-start rounded-full border border-brand-line bg-neutral-950 p-1 text-xs font-medium">
@@ -225,10 +227,17 @@ export default function OpportunityScanner({
             ))}
           </div>
         </div>
+        {demo && (
+          <p role="note" className="mt-3 text-xs font-medium text-brand-muted">
+            {es
+              ? 'Demostración histórica · Precios del 20 de diciembre de 2024; no son selecciones actuales.'
+              : 'Historical demo · Prices as of 20 December 2024; these are not current-market picks.'}
+          </p>
+        )}
         <p className="mt-3 text-sm text-neutral-300">
           {es
-            ? 'Elige una empresa para saltar a su ficha y ver por qué aparece en la lista.'
-            : 'Select a company to jump to its card and see why it made the list.'}
+            ? 'Buscamos posibles rebotes en empresas estadounidenses de gran capitalización. Elige una acción para ver su análisis.'
+            : 'We look for potential rebounds in large US companies. Select a stock to see our analysis.'}
         </p>
         {visibleCandidates.length > 0 ? (
           <ul className="mt-2 list-disc pl-5 sm:columns-2 sm:gap-6">
@@ -262,15 +271,19 @@ export default function OpportunityScanner({
                 : 'No assessed candidates available.'}
           </p>
         )}
-        <p className="mt-3 text-xs text-brand-muted">
-          {demo
-            ? es
-              ? 'Muestra histórica del 20 de diciembre de 2024. No son recomendaciones de compra.'
-              : 'Historical sample from 20 December 2024. These are not buy recommendations.'
-            : es
-              ? 'Candidatos para investigar, no recomendaciones de compra.'
-              : 'Candidates for further research, not buy recommendations.'}
-        </p>
+        <div className="mt-4 border-t border-brand-line pt-3">
+          <h3 className="text-sm font-semibold">{es ? '¿Por qué estas selecciones?' : 'Why these picks?'}</h3>
+          <p className="mt-2 text-sm text-neutral-300">
+            {es
+              ? 'Filtramos empresas valoradas en al menos 10.000 millones de USD que cotizan un 15% o más por debajo de su máximo de 52 semanas. Evaluamos su cercanía a los mínimos, valoración, salud financiera, tendencia y volatilidad.'
+              : 'We screen companies worth at least $10 billion that trade 15% or more below their 52-week high. We assess proximity to lows, valuation, financial health, trend and volatility.'}
+          </p>
+          <p className="mt-2 text-xs text-brand-muted">
+            {es
+              ? 'Priorizamos las que pasan los filtros de la estrategia y después las ordenamos por puntos obtenidos y descuento. Si faltan datos, la selección es provisional. No son recomendaciones de compra ni garantizan un rebote.'
+              : 'Stocks passing the strategy checks rank first, then by points earned and discount. Missing data keeps a pick provisional. These are not buy recommendations and a rebound is not guaranteed.'}
+          </p>
+        </div>
       </section>
       {demo && !marketOpen && <CommunityPicks candidates={visibleCandidates} busy={busy} />}
       {children}
