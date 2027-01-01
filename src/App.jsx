@@ -55,7 +55,6 @@ const criteria = [
 export default function App({ account, privacy, onSignOut, logoutError, onProfileSaved }) {
   const { t, locale, errorText, language } = useLanguage()
   const es = language === 'es'
-  const compactTab = (tab) => tab === 'board' || (es && (tab === 'log' || tab === 'guide'))
   const demo = account?.dataMode === 'demo'
   const accountMenu = useRef(null)
 
@@ -133,7 +132,10 @@ export default function App({ account, privacy, onSignOut, logoutError, onProfil
   }, [])
 
   function switchTab(tab, lesson = null) {
-    if (tab === activeTab && lesson === route.lesson) return
+    if (tab === activeTab && lesson === route.lesson) {
+      window.scrollTo({ top: 0, behavior: 'auto' })
+      return
+    }
     const next = { tab, lesson }
     window.history.pushState({ buyDeep: next }, '')
     setQuotesOpen(false)
@@ -171,7 +173,7 @@ export default function App({ account, privacy, onSignOut, logoutError, onProfil
   }
   return (
     <div className="dashboard min-h-dvh bg-brand-base text-neutral-100">
-      <header className="border-b border-brand-line bg-brand-base">
+      <header className="relative z-30 border-b border-brand-line bg-brand-base">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-4 gap-y-3 px-4 py-4 sm:px-8 sm:py-5">
           <Brand onHome={goHome} homeLabel={t('Buy the Deep — Back to home')} />
           <div className="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-2 sm:gap-4">
@@ -237,6 +239,47 @@ export default function App({ account, privacy, onSignOut, logoutError, onProfil
         )}
       </header>
       <main className="mx-auto max-w-6xl px-4 py-5 sm:px-8 sm:py-8">
+        {/* Keep all section destinations in reach while reading or scrolling. */}
+        <nav
+          aria-label={t('Buy the Deep sections')}
+          className="section-tabs mb-5 gap-1 rounded-2xl border border-brand-line p-1"
+        >
+          {[
+            ['scanner', t('Scanner'), t('Scanner')],
+            ['research', t('Research'), t('Research')],
+            ['log', t('Trading log'), es ? 'Diario' : 'Journal'],
+            ['crypto', t('Crypto'), t('Crypto')],
+            ['board', 'Caroni Trading', 'Caroni'],
+            ['learn', es ? 'Aprende' : 'Learn', es ? 'Aprende' : 'Learn'],
+            ['guide', t('User guide'), es ? 'Guía' : 'Guide'],
+            ['support', t('Support'), t('Support')],
+          ].map(([tab, label, shortLabel]) => (
+            <button
+              key={tab}
+              type="button"
+              aria-label={label}
+              aria-current={activeTab === tab ? 'page' : undefined}
+              onClick={() => switchTab(tab)}
+              className="glass-segment min-h-11 px-1 py-2.5 text-xs font-semibold text-neutral-300 sm:text-sm"
+            >
+              <svg
+                aria-hidden="true"
+                width="18"
+                height="18"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.7"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <path d={sectionIcons[tab]} />
+              </svg>
+              <span className="section-tab-full">{label}</span>
+              <span className="section-tab-short">{shortLabel}</span>
+            </button>
+          ))}
+        </nav>
         {account?.reviewer && <Reviews key={account.id} />}
         {demo && (
           <div role="note" className="demo-note mb-5 rounded-xl border px-4 py-3 text-sm">
@@ -325,64 +368,6 @@ export default function App({ account, privacy, onSignOut, logoutError, onProfil
                               : t('US equities · Historical close')
                             : t('US equities · Provisional research')}
           </p>
-          {/* The strategy introduction belongs on the scanner home page only. */}
-          {activeTab === 'scanner' && (
-            <div className="strategy-card mt-5 grid gap-5 rounded-2xl border border-brand-gold/30 bg-linear-to-br from-brand-panel to-brand-intro-end p-5 shadow-brand-intro sm:p-6 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:items-center lg:gap-6">
-              <p className="text-sm leading-relaxed text-neutral-200 sm:text-base">
-                {t(
-                  'We help you spot quality companies trading at a discount, explore their financials and track your investments. All while staying true to the timeless philosophy of buying low and selling high.',
-                )}
-              </p>
-              <div className="strategy-quote border-t border-brand-gold/20 pt-4 lg:border-l lg:border-t-0 lg:pl-6 lg:pt-0">
-                <p className="text-xs font-semibold text-brand-gold-soft">
-                  {t('Our philosophy is simple:')}
-                </p>
-                <p className="mt-2 text-xl font-bold leading-tight tracking-tight text-brand-emerald-soft sm:text-2xl">
-                  {t('Buy stocks in trouble, not companies in trouble.')}
-                </p>
-              </div>
-            </div>
-          )}
-          {/* Main navigation and persistent research views. */}
-          <nav
-            aria-label={t('Buy the Deep sections')}
-            className="section-tabs mt-5 gap-1 rounded-2xl border border-brand-line bg-neutral-950 p-1 sm:rounded-full"
-          >
-            {[
-              ['scanner', t('Scanner')],
-              ['research', t('Research')],
-              ['log', t('Trading log')],
-              ['crypto', t('Crypto')],
-              ['board', 'Caroni Trading'],
-              ['learn', es ? 'Aprende' : 'Learn'],
-              ['guide', t('User guide')],
-              ['support', t('Support')],
-            ].map(([tab, label]) => (
-              <button
-                key={tab}
-                type="button"
-                aria-current={activeTab === tab ? 'page' : undefined}
-                onClick={() => switchTab(tab)}
-                style={compactTab(tab) ? { gap: 5 } : undefined}
-                className="glass-segment min-h-11 px-1 py-2.5 text-xs font-semibold text-neutral-300 sm:px-6 sm:text-sm"
-              >
-                <svg
-                  aria-hidden="true"
-                  width="18"
-                  height="18"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.7"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                >
-                  <path d={sectionIcons[tab]} />
-                </svg>
-                {compactTab(tab) ? <span className="min-[1071px]:w-min">{label}</span> : label}
-              </button>
-            ))}
-          </nav>
           {activeTab === 'learn' && (
             <Suspense fallback="…">
               <Learn
@@ -397,8 +382,8 @@ export default function App({ account, privacy, onSignOut, logoutError, onProfil
               <Board key={account.id} />
             </Suspense>
           )}
-          {['scanner', 'research', 'crypto'].includes(activeTab) && <NewsRibbon />}
-          {demo && ['scanner', 'crypto'].includes(activeTab) && (
+          {['research', 'crypto'].includes(activeTab) && <NewsRibbon />}
+          {demo && activeTab === 'crypto' && (
             <MarketSnapshot
               open={quotesOpen}
               setOpen={setQuotesOpen}
@@ -412,13 +397,38 @@ export default function App({ account, privacy, onSignOut, logoutError, onProfil
             </Suspense>
           )}
           {/* Keep scanner and research mounted to preserve their session state. */}
-          <div hidden={activeTab !== 'scanner' || (demo && quotesOpen)}>
+          <div hidden={activeTab !== 'scanner'}>
             <OpportunityScanner
               demo={demo}
+              marketOpen={demo && quotesOpen}
               onViewReport={viewReport}
               onLogPosition={(quote) => logPosition(quote, 'scanner')}
               onConnection={onScannerConnection}
-            />
+            >
+              {activeTab === 'scanner' && (
+                <>
+                  <div className="strategy-card mt-5 grid gap-5 rounded-2xl border border-brand-gold/30 bg-linear-to-br from-brand-panel to-brand-intro-end p-5 shadow-brand-intro sm:p-6 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:items-center lg:gap-6">
+                    <p className="text-sm leading-relaxed text-neutral-200 sm:text-base">
+                      {t(
+                        'We help you spot quality companies trading at a discount, explore their financials and track your investments. All while staying true to the timeless philosophy of buying low and selling high.',
+                      )}
+                    </p>
+                    <div className="strategy-quote border-t border-brand-gold/20 pt-4 lg:border-l lg:border-t-0 lg:pl-6 lg:pt-0">
+                      <p className="text-xs font-semibold text-brand-gold-soft">
+                        {t('Our philosophy is simple:')}
+                      </p>
+                      <p className="mt-2 text-xl font-bold leading-tight tracking-tight text-brand-emerald-soft sm:text-2xl">
+                        {t('Buy stocks in trouble, not companies in trouble.')}
+                      </p>
+                    </div>
+                  </div>
+                  <NewsRibbon />
+                  {demo && (
+                    <MarketSnapshot open={quotesOpen} setOpen={setQuotesOpen} crypto={false} />
+                  )}
+                </>
+              )}
+            </OpportunityScanner>
           </div>
           <div hidden={activeTab !== 'research'}>
             <dl className="mt-7 grid grid-cols-1 gap-3 sm:grid-cols-3">
