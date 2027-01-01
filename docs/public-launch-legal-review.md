@@ -1,0 +1,24 @@
+# Public launch — legal and market-data review, 2 January 2027
+
+**DRAFT. Do not merge or open public registration on this PR.** The new shared footer opens four EN/ES documents without signing in; the risk document reuses the unchanged existing versioned text plus draft archive/editorial notes. The documents are clearly marked unapproved. No existing beta receipts, risk versions, signup/RPC behavior, environment, pricing or provider access changes.
+
+## Decisions and counsel review
+
+- Confirm contracting entity/controller, exact registered address, registration/tax details, GDPR representative/DPO if applicable, and rights/support contact. Current footer identifies Caroni Trading LLC (Miami); proposed Spain billing is not proof of a Spanish controller.
+- Confirm lawful bases, necessity of age/country and optional sex statistics, processing and transfer arrangements (Supabase, Render, Brevo, TradingView), retention (including security logs, backups and account deletion), privacy-request process, and whether assessments are needed. Reconcile actual features and any existing promises. No optional use of journal data or community likes beyond approved scopes.
+- Confirm consumer legal notice, terms, mandatory rights, jurisdiction, complaints, cancellation and future subscription terms. Subscriptions are a separate test-only milestone.
+- Consent/storage: audit site and third-party requests in clean browser and PWA with no action, after opening/hiding optional TradingView quotes, and when signing out. Existing preferences: buy-the-deep-language, buy-the-deep-theme. Supabase persists authentication. Existing TradingView panel is opt-in by click; inspect actual provider storage and implement explicit consent/withdrawal as required before public launch. No new tracking tags.
+- Counsel sources: GDPR Art. 13 https://eur-lex.europa.eu/eli/reg/2016/679/oj/eng/ ; LSSI Arts. 10 and 22 https://www.boe.es/buscar/act.php?id=BOE-A-2002-13758 ; AEPD cookies guide https://www.aepd.es/guias/guia-cookies.pdf ; ESMA recommendation guidance https://www.esma.europa.eu/press-news/esma-news/requirements-when-posting-investments-recommendations-social-media . These are review questions, not legal clearance.
+- After George and counsel approve: remove draft label, archive signed-off EN/ES copies with version/effective date, reconcile SignupAgreements, versions in src/lib/signup.js, DB trigger and backend risk version as needed. Plan staging-first migration, controlled rollout, records of new terms and required re-acknowledgement; do NOT silently substitute current receipts. Existing sign-ins must remain intact.
+
+## Market freshness
+
+Hosted ArchiveClient uses fixed AS_OF 2024-12-20 (Larxel sample) and marks dataType archive, marketDate actual historical day. It does not retrieve present-day quotes for rankings. No current market-data entitlement or new licensed feed is verified. Optional TradingView frames are real quotes that may be delayed but are separate and do not update rankings. Change demo heading and poll into unambiguous historical practice, distinguish calendar voting period from market date, preserve 10/20 controls, short-list links and scoring. On a validated live data path, restore George's approved monthly picks/poll wording only when ranking data, provider licensing, period allowlists, conflicts and editorial approval are actually current. Avoid claims of current opportunities on historical data, even with disclaimers.
+
+## Account / staging QA gate
+
+- Existing production and staging signup receipt functions match frontend policy 2026-12-21.1 and risk 2026-12-16.1 (read-only metadata check 2 Jan). Review and signup RPCs exist in both. No production auth users accessed or modified. 
+- Staging has signups disabled; no public mode or real emails until explicitly authorised. Existing layout preview is synthetic, not a real staging Auth environment. Missing 009/010 and dependent 011 prevent full schema parity; recover schema-only DDL before complete QA.
+- Confirm admission policy: initial manual approval + verified email recommended; no bypass of membership, invitation, confirmed email, profile, risk or role checks. Preserve revoked-user restrictions.
+- Isolated real staging web endpoint, exact auth Site URL/redirects and safe mail delivery. Use controlled synthetic inboxes with explicit permission. Test 18+ checks, duplicates, valid registration, pending account blocked, confirmed/approved account login, wrong password, recovery link on originating device and alternate browser, replay/expiry/wrong account, fresh login after reset, sign-out, revoked account, existing member without new signup, legal access in both languages and iPhone PWA.
+- Verify provider grant/RLS review and safe throttling; public release remains gated. Production exists and must not be changed without George's explicit authorisation.
