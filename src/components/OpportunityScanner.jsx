@@ -34,7 +34,12 @@ function Opportunity({ row, index, horizon, onViewReport, onLogPosition }) {
   const { metrics, score } = analysis
   const confirmed = score.state === 'passes-gates'
   return (
-    <article className="min-w-0 rounded-xl border border-brand-line bg-brand-panel p-4 sm:p-5">
+    <article
+      id={`candidate-${row.symbol}`}
+      tabIndex={-1}
+      aria-labelledby={`candidate-title-${row.symbol}`}
+      className="candidate-card min-w-0 rounded-xl border border-brand-line bg-brand-panel p-4 sm:p-5"
+    >
       <div className="flex items-start justify-between gap-3">
         <div className="flex min-w-0 items-start gap-3">
           <span
@@ -44,7 +49,9 @@ function Opportunity({ row, index, horizon, onViewReport, onLogPosition }) {
             {String(index + 1).padStart(2, '0')}
           </span>
           <div className="min-w-0">
-            <h3 className="font-bold text-lg leading-tight">{row.symbol}</h3>
+            <h3 id={`candidate-title-${row.symbol}`} className="font-bold text-lg leading-tight">
+              {row.symbol}
+            </h3>
             <p className="text-xs text-neutral-400 truncate">
               {company(analysis.profile.name || quote.name)}
             </p>
@@ -128,7 +135,7 @@ export default function OpportunityScanner({
   onLogPosition,
   onConnection,
 }) {
-  const { t, locale, errorText, reason, language } = useLanguage()
+  const { t, locale, errorText, reason, language, company } = useLanguage()
   const es = language === 'es'
   const horizons = {
     short: es ? 'Swing corto · hasta 4 semanas' : 'Short swing · up to 4 weeks',
@@ -172,6 +179,7 @@ export default function OpportunityScanner({
   const candidates = rows.filter(
     (r) => r.analysis && ['incomplete', 'passes-gates'].includes(r.analysis.score.state),
   )
+  const visibleCandidates = candidates.slice(0, count)
   const covered = rows.filter((r) => r.quote && r.status !== 'unavailable').length
   const unavailable = rows.filter((r) => ['error', 'unavailable'].includes(r.status)).length
   const shortlisted = rows.filter((r) =>
@@ -182,15 +190,20 @@ export default function OpportunityScanner({
   const failed = rows.filter((r) => r.analysis?.score.state === 'fails-gates').length
   return (
     <section className="mt-6 space-y-5">
-      <div className="rounded-xl border border-brand-line bg-brand-panel p-5">
-        <div className="flex flex-wrap justify-between gap-3">
+      {/* The shortlist is the entry point; the same ranked rows drive the full cards below. */}
+      <section
+        aria-labelledby="candidate-shortlist-title"
+        className="rounded-xl border border-brand-line bg-brand-panel p-4 sm:p-5"
+      >
+        <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <h2 className="text-lg font-semibold">{t('Large-cap universe')}</h2>
+            <h2 id="candidate-shortlist-title" className="text-xl font-semibold">
+              {es ? 'Tus candidatos de investigación' : 'Your research shortlist'}
+            </h2>
             <p className="mt-1 text-sm text-neutral-400">
-              {universeSize}{' '}
-              {demo
-                ? t('US stocks · 20 Dec 2024 close')
-                : t('curated US-listed companies · Automatic daily scan')}
+              {es
+                ? `${visibleCandidates.length} de ${count} candidatos solicitados`
+                : `${visibleCandidates.length} of ${count} requested candidates`}
             </p>
           </div>
           <div className="flex self-start rounded-full border border-brand-line bg-neutral-950 p-1 text-xs font-medium">
@@ -206,6 +219,65 @@ export default function OpportunityScanner({
                 {v}
               </button>
             ))}
+          </div>
+        </div>
+        <p className="mt-3 text-sm text-neutral-300">
+          {es
+            ? 'Elige una empresa para saltar a su ficha y ver por qué aparece en la lista.'
+            : 'Select a company to jump to its card and see why it made the list.'}
+        </p>
+        {visibleCandidates.length > 0 ? (
+          <ul className="mt-2 list-disc pl-5 sm:columns-2 sm:gap-6">
+            {visibleCandidates.map((row) => (
+              <li key={row.symbol} className="break-inside-avoid">
+                <button
+                  type="button"
+                  className="min-h-11 w-full text-left text-sm text-brand-emerald-soft underline underline-offset-4"
+                  onClick={() => {
+                    // Do not change the URL fragment: Supabase owns authentication fragments.
+                    const card = document.getElementById(`candidate-${row.symbol}`)
+                    card?.focus({ preventScroll: true })
+                    card?.scrollIntoView({ block: 'start' })
+                  }}
+                >
+                  <strong>{row.symbol}</strong>
+                  {' · '}
+                  <span>{company(row.analysis.profile.name || row.quote.name)}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p role="status" className="mt-3 text-sm text-neutral-400">
+            {busy
+              ? es
+                ? 'Buscando candidatos…'
+                : 'Finding candidates…'
+              : es
+                ? 'Ninguna empresa evaluada disponible.'
+                : 'No assessed candidates available.'}
+          </p>
+        )}
+        <p className="mt-3 text-xs text-brand-muted">
+          {demo
+            ? es
+              ? 'Muestra histórica del 20 de diciembre de 2024. No son recomendaciones de compra.'
+              : 'Historical sample from 20 December 2024. These are not buy recommendations.'
+            : es
+              ? 'Candidatos para investigar, no recomendaciones de compra.'
+              : 'Candidates for further research, not buy recommendations.'}
+        </p>
+      </section>
+      <div className="rounded-xl border border-brand-line bg-brand-panel p-5">
+        <div className="flex flex-wrap justify-between gap-3">
+          <div>
+            <h2 className="text-lg font-semibold">{t('Large-cap universe')}</h2>
+            <p className="mt-1 text-sm text-neutral-400">
+              {universeSize}{' '}
+              {demo
+                ? t('US stocks · 20 Dec 2024 close')
+                : t('curated US-listed companies · Automatic daily scan')}
+            </p>
           </div>
         </div>
         <div className="scan-metrics mt-5 grid grid-cols-2 sm:grid-cols-4 gap-3">
@@ -311,7 +383,7 @@ export default function OpportunityScanner({
         <h2 className="text-lg font-semibold">{t('Strategy candidates')}</h2>
         <p className="text-xs text-neutral-400">
           {t('{count} of {total} assessed candidates', {
-            count: Math.min(count, candidates.length),
+            count: visibleCandidates.length,
             total: candidates.length,
           })}
         </p>
@@ -342,7 +414,7 @@ export default function OpportunityScanner({
       )}
       {candidates.length ? (
         <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
-          {candidates.slice(0, count).map((row, i) => (
+          {visibleCandidates.map((row, i) => (
             <Opportunity
               key={row.symbol}
               row={row}
