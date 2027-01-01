@@ -350,11 +350,27 @@ try {
   const dockTop = (await dock.boundingBox()).y
   assert(dockTop >= 0 && dockTop < 20)
   await page.evaluate(() => window.scrollTo(0, 0))
-  const top10 = await page.locator('[aria-label^="Rank "]').count()
-  assert(top10 <= 10)
+  const shortlist = page.getByRole('region', { name: 'Your research shortlist' })
+  async function checkShortlist(limit) {
+    const symbols = await shortlist.locator('li strong').allTextContents()
+    const cardSymbols = await page.locator('.candidate-card').evaluateAll((nodes) =>
+      nodes.map((node) => node.id.replace('candidate-', '')),
+    )
+    assert.deepEqual(symbols, cardSymbols, 'Shortlist and cards must use the same order')
+    assert(symbols.length > 0 && symbols.length <= limit)
+    return symbols
+  }
+  const top10 = (await checkShortlist(10)).length
+  const firstSymbol = (await checkShortlist(10))[0]
+  await shortlist.locator('li button').first().click()
+  assert.equal(await page.evaluate(() => document.activeElement?.id), 'candidate-' + firstSymbol)
+  const cardBox = await page.locator('.candidate-card').first().boundingBox()
+  const dockBox = await dock.boundingBox()
+  assert(cardBox.y >= dockBox.y + dockBox.height - 2, 'Card must not hide beneath navigation')
+  await nav('Scanner')
   await button('Top 20').click()
-  const top20 = await page.locator('[aria-label^="Rank "]').count()
-  assert(top20 >= top10 && top20 <= 20)
+  const top20 = (await checkShortlist(20)).length
+  assert(top20 >= top10)
   await button('Check latest scan').click()
   await scanComplete()
   check('Automated scanner, top 10/20 controls, completion and refresh')
@@ -1036,6 +1052,13 @@ try {
   await assertMobileFits()
   await nav('Buscador')
   await assertMobileFits()
+  await page.getByRole('region', { name: 'Tus candidatos de investigación' }).waitFor()
+  await page.evaluate(() => window.scrollTo(0, 900))
+  const mobileDock = await page.locator('.section-tabs').boundingBox()
+  assert(mobileDock.y >= 0 && mobileDock.y < 20, 'Mobile navigation stays in reach')
+  await nav('Aprende')
+  await heading('Aprende a invertir')
+  await nav('Buscador')
   await page.setViewportSize({ width: 320, height: 720 })
   await assertMobileFits()
   await page.setViewportSize({ width: 390, height: 844 })
