@@ -6,6 +6,7 @@
  */
 
 import ResearchIdeas from './ResearchIdeas.jsx'
+import CommunityPicks from './CommunityPicks.jsx'
 import Alignment from './Alignment.jsx'
 import { useLanguage } from '../lib/language-context.js'
 import { apiFetch } from '../lib/auth-client.js'
@@ -271,6 +272,7 @@ export default function OpportunityScanner({
               : 'Candidates for further research, not buy recommendations.'}
         </p>
       </section>
+      {demo && !marketOpen && <CommunityPicks candidates={visibleCandidates} busy={busy} />}
       {children}
       <div hidden={marketOpen} className="space-y-5">
         <div className="rounded-xl border border-brand-line bg-brand-panel p-5">
