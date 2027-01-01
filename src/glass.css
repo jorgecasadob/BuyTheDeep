@@ -85,7 +85,7 @@
 .dashboard .section-tabs {
   position: sticky;
   top: calc(8px + env(safe-area-inset-top, 0px));
-  z-index: 9;
+  z-index: 20;
 }
 .dashboard .section-tabs button {
   border-radius: 19px;
@@ -142,11 +142,6 @@
     background-color: var(--color-brand-emerald-wash);
   }
 }
-@media (max-height: 500px), (max-width: 359px) {
-  .dashboard .section-tabs {
-    position: static;
-  }
-}
 @media (prefers-reduced-transparency: reduce), (forced-colors: active) {
   .dashboard .section-tabs,
   .dashboard .account-menu > div,
@@ -170,18 +165,6 @@
   }
 }
 
-/* Six destinations stay thumb-sized on narrow phones. */
-@media (max-width: 639px) {
-  .dashboard .section-tabs {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    position: static;
-  }
-  .dashboard .section-tabs button {
-    grid-column: span 1;
-    flex-direction: column;
-  }
-}
 @media (min-width: 640px) and (max-width: 900px) {
   .dashboard .section-tabs button {
     flex-direction: column;
@@ -208,16 +191,26 @@
   }
 }
 
-/* Two even rows on phones. Stack icons on narrower tablets. */
+/* Keep every destination reachable while scrolling, including on narrow phones. */
 @media (max-width: 639px) {
   .dashboard .section-tabs {
+    display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
+    position: sticky;
+    gap: 4px;
+    background: var(--color-brand-panel);
   }
   .dashboard .section-tabs button {
+    grid-column: span 1;
+    flex-direction: row;
+    min-height: 44px;
     font-size: clamp(10px, 2.9vw, 12px);
     white-space: normal;
     overflow-wrap: anywhere;
     line-height: 1.2;
+  }
+  .dashboard main :is(button, input, select, textarea, a, [tabindex]) {
+    scroll-margin-top: calc(128px + env(safe-area-inset-top, 0px));
   }
 }
 @media (min-width: 640px) and (max-width: 1070px) {
