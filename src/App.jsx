@@ -58,25 +58,41 @@ export default function App({ account, privacy, onSignOut, logoutError, onProfil
   const demo = account?.dataMode === 'demo'
   const accountMenu = useRef(null)
 
-  // Keep the native disclosure keyboard behaviour. Outside gestures pass through
-  // to their original target, so switching sections still takes just one tap.
+  // The account panel is in flow so it never covers the sticky navigation.
+  // Dismiss after a complete pointer gesture, not while its target can still move.
   useEffect(() => {
     const menu = accountMenu.current
     if (!menu) return
+    let pointerActive = false
+    function beginPointer() {
+      pointerActive = true
+    }
+    function endPointer() {
+      pointerActive = false
+    }
     function dismissOutside(event) {
       if (menu.open && !menu.contains(event.target)) menu.open = false
+    }
+    function dismissOnFocus(event) {
+      if (!pointerActive) dismissOutside(event)
     }
     function dismissOnEscape(event) {
       if (event.key !== 'Escape' || !menu.open) return
       menu.open = false
       menu.querySelector('summary').focus()
     }
-    document.addEventListener('pointerdown', dismissOutside, true)
-    document.addEventListener('focusin', dismissOutside, true)
+    document.addEventListener('pointerdown', beginPointer, true)
+    document.addEventListener('pointerup', endPointer, true)
+    document.addEventListener('pointercancel', endPointer, true)
+    document.addEventListener('click', dismissOutside, true)
+    document.addEventListener('focusin', dismissOnFocus, true)
     document.addEventListener('keydown', dismissOnEscape)
     return () => {
-      document.removeEventListener('pointerdown', dismissOutside, true)
-      document.removeEventListener('focusin', dismissOutside, true)
+      document.removeEventListener('pointerdown', beginPointer, true)
+      document.removeEventListener('pointerup', endPointer, true)
+      document.removeEventListener('pointercancel', endPointer, true)
+      document.removeEventListener('click', dismissOutside, true)
+      document.removeEventListener('focusin', dismissOnFocus, true)
       document.removeEventListener('keydown', dismissOnEscape)
     }
   }, [account?.id])
@@ -174,9 +190,9 @@ export default function App({ account, privacy, onSignOut, logoutError, onProfil
   return (
     <div className="dashboard min-h-dvh bg-brand-base text-neutral-100">
       <header className="relative z-30 border-b border-brand-line bg-brand-base">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-4 gap-y-3 px-4 py-4 sm:px-8 sm:py-5">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-start justify-between gap-x-4 gap-y-3 px-4 py-4 sm:px-8 sm:py-5">
           <Brand onHome={goHome} homeLabel={t('Buy the Deep — Back to home')} />
-          <div className="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-2 sm:gap-4">
+          <div className="ml-auto flex min-w-0 flex-wrap items-start justify-end gap-2 sm:gap-4">
             <LanguageSwitch />
             <ThemeSwitch />
             <div
@@ -193,14 +209,14 @@ export default function App({ account, privacy, onSignOut, logoutError, onProfil
                     : t('Provider unverified')}
             </div>
             {account && (
-              <details ref={accountMenu} className="account-menu relative">
-                <summary className="glass-secondary max-w-[150px] sm:max-w-[220px] cursor-pointer list-none truncate px-4 py-2.5 text-xs font-semibold text-neutral-200 [&::-webkit-details-marker]:hidden">
+              <details ref={accountMenu} className="account-menu min-w-0 max-w-full">
+                <summary className="glass-secondary ml-auto w-fit max-w-[150px] sm:max-w-[220px] cursor-pointer list-none truncate px-4 py-2.5 text-xs font-semibold text-neutral-200 [&::-webkit-details-marker]:hidden">
                   @{account.username}{' '}
                   <span aria-hidden="true" className="ml-1 text-brand-gold">
                     ▾
                   </span>
                 </summary>
-                <div className="absolute right-0 z-10 mt-2 w-64 max-w-[80vw] space-y-3 rounded-xl border border-neutral-700 bg-brand-panel p-4 shadow-xl">
+                <div className="mt-2 w-64 max-w-[80vw] space-y-3 rounded-xl border border-neutral-700 bg-brand-panel p-4 shadow-xl">
                   <div>
                     <p className="break-words text-sm font-bold">
                       {account.firstName} {account.lastName}
