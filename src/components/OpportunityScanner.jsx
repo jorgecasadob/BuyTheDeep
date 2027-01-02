@@ -202,9 +202,13 @@ export default function OpportunityScanner({
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <h2 id="candidate-shortlist-title" className="text-xl font-semibold">
-              {es
-                ? 'Las mejores selecciones de Caroni Trading para swing trading este mes'
-                : 'Caroni Trading’s best picks for this month’s swing trades'}
+              {demo
+                ? es
+                  ? 'Selecciones históricas de Caroni Trading para swing trading'
+                  : 'Caroni Trading’s historical swing-trade picks'
+                : es
+                  ? 'Las mejores selecciones de Caroni Trading para swing trading este mes'
+                  : 'Caroni Trading’s best picks for this month’s swing trades'}
             </h2>
             <p className="mt-1 text-sm text-neutral-400">
               {es
