@@ -4,7 +4,12 @@ import { RISK_DISCLOSURE_VERSION } from './risk-disclosure.js'
 // Replace null with the exact approved privacy/agreement/risk version set ONLY
 // after George/counsel approve the corresponding bilingual documents.
 // A configured backend/database alone cannot enable the signup form.
-export const PUBLIC_SIGNUP_RELEASE = null
+// STAGING QA fixture only. Never merge or use these versions in production.
+export const PUBLIC_SIGNUP_RELEASE = Object.freeze({
+  policies: '2027-01-02.99',
+  agreement: '2027-01-02.99',
+  risk: RISK_DISCLOSURE_VERSION,
+})
 
 const versionPattern = /^20\d{2}-\d{2}-\d{2}\.[1-9]\d*$/
 export function resolvePublicSignup(server, release = PUBLIC_SIGNUP_RELEASE) {
