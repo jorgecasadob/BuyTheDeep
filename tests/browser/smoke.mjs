@@ -1109,7 +1109,9 @@ try {
   await assertMobileFits()
   await nav('Buscador')
   await assertMobileFits()
-  await page.getByRole('region', { name: 'Tus candidatos de investigación' }).waitFor()
+  await page
+    .getByRole('region', { name: 'Selecciones históricas de Caroni Trading para swing trading' })
+    .waitFor()
   await page.evaluate(() => window.scrollTo(0, 900))
   const mobileDock = await page.locator('.section-tabs').boundingBox()
   assert(mobileDock.y >= 0 && mobileDock.y < 20, 'Mobile navigation stays in reach')

@@ -1,0 +1,56 @@
+name: Launch technical QA
+on:
+  push:
+    branches:
+      - feature/launch-technical-qa
+permissions:
+  contents: read
+concurrency:
+  group: launch-technical-qa
+  cancel-in-progress: true
+jobs:
+  release-checks:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: '3.12'
+      - name: Install locked dependencies
+        run: |
+          npm ci --include=dev --include=optional
+          python -m venv .venv
+          .venv/bin/python -m pip install -r requirements-dev.txt
+      - name: Frontend lint
+        run: npm run lint
+      - name: Python lint
+        if: always()
+        run: npm run lint:python
+      - name: Reference and backend tests
+        if: always()
+        run: npm test
+      - name: Production dependency security audit
+        if: always()
+        run: npm audit --omit=dev --audit-level=high
+      - name: Python production dependency security audit
+        if: always()
+        uses: pypa/gh-action-pip-audit@1220774d901786e6f652ae159f7b6bc8fea6d266 # v1.1.0
+        with:
+          inputs: requirements.txt
+          no-deps: true
+      - name: Browser release smoke
+        if: always()
+        run: |
+          npx playwright install --with-deps chromium
+          npm run test:browser
+      - name: Isolated SQL regression tests
+        if: always()
+        run: |
+          export PATH="$(pg_config --bindir):$PATH"
+          python tests/sql/run.py
