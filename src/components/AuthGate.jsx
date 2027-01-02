@@ -13,6 +13,9 @@ import PremiumGate from './Premium.jsx'
 import Brand from './Brand.jsx'
 import { versions } from '../lib/signup.js'
 import SignupAgreements from './SignupAgreements.jsx'
+import PublicSignupAgreements from './PublicSignupAgreements.jsx'
+import { publicSignupMetadata, resolvePublicSignup } from '../lib/public-signup.js'
+import { legalDocuments } from '../lib/legal-documents.js'
 import { betaRequest, SUPPORT_EMAIL, supportMailto } from '../lib/support.js'
 import SupportLink from './SupportLink.jsx'
 import BetaPrivacy from './BetaPrivacy.jsx'
@@ -90,6 +93,7 @@ export function AuthForm({
   applications = false,
   premium = false,
   groupInvite = '',
+  publicSignup = null,
   betaMode,
   privacy,
 }) {
@@ -104,13 +108,15 @@ export function AuthForm({
   const [requestOnly, setRequestOnly] = useState(false)
   const [review, setReview] = useState(false)
   const [checked, setChecked] = useState({})
+  const [legacySignup, setLegacySignup] = useState(false)
+  const publicRoute = !!publicSignup && !groupInvite && !legacySignup && !premium
   const canRegister =
-    registrationEnabled &&
+    (registrationEnabled || publicRoute) &&
     [privacy?.controller, privacy?.mailProvider, privacy?.contact].every(
       (value) => typeof value === 'string' && value.trim(),
     ) &&
     /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(privacy?.contact)
-  const agreed = Object.keys(versions).every((k) => checked[k] === true)
+  const agreed = Object.keys(publicRoute ? publicSignup : versions).every((k) => checked[k] === true)
   const isRegister = activeMode === 'register'
   const requesting = isRegister && (!canRegister || requestOnly)
   const draft = requesting && review && agreed ? betaRequest(form, checked, t, locale) : null
@@ -168,13 +174,18 @@ export function AuthForm({
           options: {
             data: {
               ...fields.metadata,
-              acknowledgements: versions,
-              // Never turn a failed group invite into a pending application.
-              ...(groupInvite
-                ? { group_invite: groupInvite }
-                : applications
-                  ? { application: 'v1', language: locale.startsWith('es') ? 'es' : 'en' }
-                  : {}),
+              // Public enrolment has its own server-authorised receipt and never enters
+              // the beta application queue or receives complimentary invited status.
+              ...(publicRoute
+                ? publicSignupMetadata(publicSignup)
+                : {
+                    acknowledgements: versions,
+                    ...(groupInvite
+                      ? { group_invite: groupInvite }
+                      : applications
+                        ? { application: 'v1', language: locale.startsWith('es') ? 'es' : 'en' }
+                        : {}),
+                  }),
             },
             emailRedirectTo: window.location.origin,
           },
@@ -195,7 +206,7 @@ export function AuthForm({
         if (!data.session) {
           setMode('login')
           setNotice(
-            applications && !groupInvite && !premium
+            applications && !groupInvite && !premium && !publicRoute
               ? 'Check your email to confirm your address. Once approved, simply sign in.'
               : 'Check your email for a confirmation link, then return to sign in.',
           )
@@ -276,23 +287,27 @@ export function AuthForm({
             ? t(
                 'Enter your details and review all three documents. You can check the email before sending it. No account is created yet.',
               )
-            : groupInvite
-              ? t(
-                  'Group invitation · Register and confirm your email for instant access. You must be 18 or older.',
-                )
-              : premium
-                ? locale.startsWith('es')
-                  ? 'Confirma tu correo para probar Premium 24 horas sin tarjeta. Después, 10 USD al mes si te suscribes. Solo mayores de 18 años.'
-                  : 'Confirm your email to try Premium free for 24 hours without a card. Then US$10/month if you subscribe. Ages 18+.'
-                : applications
-                  ? t(
-                      'Register once and confirm your email. We will email you when approved. You must be 18 or older.',
-                    )
-                  : betaMode === 'invited'
+            : publicRoute
+              ? locale.startsWith('es')
+                ? 'Crea tu cuenta y confirma tu correo para acceder sin aprobación manual. Solo mayores de 18 años.'
+                : 'Create your account and verify your email for access without manual approval. Ages 18+.'
+              : groupInvite
+                ? t(
+                    'Group invitation · Register and confirm your email for instant access. You must be 18 or older.',
+                  )
+                : premium
+                  ? locale.startsWith('es')
+                    ? 'Confirma tu correo para probar Premium 24 horas sin tarjeta. Después, 10 USD al mes si te suscribes. Solo mayores de 18 años.'
+                    : 'Confirm your email to try Premium free for 24 hours without a card. Then US$10/month if you subscribe. Ages 18+.'
+                  : applications
                     ? t(
-                        'Use the exact email address you were invited with. You must be 18 or older.',
+                        'Register once and confirm your email. We will email you when approved. You must be 18 or older.',
                       )
-                    : t('Join the private beta. You must be 18 or older.')
+                    : betaMode === 'invited'
+                      ? t(
+                          'Use the exact email address you were invited with. You must be 18 or older.',
+                        )
+                      : t('Join the private beta. You must be 18 or older.')
           : isForgot
             ? t('Enter the email address associated with your account.')
             : isReset
@@ -304,7 +319,26 @@ export function AuthForm({
           <BetaPrivacy privacy={privacy} />
         </div>
       )}
-      {isRegister && canRegister && !applications && !draft && (
+      {isRegister && publicSignup && !groupInvite && registrationEnabled && !premium && (
+        <button
+          type="button"
+          className="mb-5 text-sm text-brand-gold-soft underline"
+          disabled={busy}
+          onClick={() => {
+            switchMode('register')
+            setLegacySignup(!legacySignup)
+          }}
+        >
+          {publicRoute
+            ? locale.startsWith('es')
+              ? 'Tengo una invitación a la beta'
+              : 'I have a beta invitation'
+            : locale.startsWith('es')
+              ? 'Registrarme sin invitación'
+              : 'Register without an invitation'}
+        </button>
+      )}
+      {isRegister && canRegister && !publicRoute && !applications && !draft && (
         <button
           type="button"
           className="mb-5 text-sm text-brand-gold-soft underline"
@@ -515,14 +549,21 @@ export function AuthForm({
               {t(notice)}
             </p>
           )}
-          {isRegister && (
-            <SignupAgreements
-              requesting={requesting}
-              privacy={privacy}
-              checked={checked}
-              onChange={setChecked}
-            />
-          )}
+          {isRegister &&
+            (publicRoute && !requesting ? (
+              <PublicSignupAgreements
+                release={publicSignup}
+                checked={checked}
+                onChange={setChecked}
+              />
+            ) : (
+              <SignupAgreements
+                requesting={requesting}
+                privacy={privacy}
+                checked={checked}
+                onChange={setChecked}
+              />
+            ))}
           <button
             type="submit"
             className={actionClass}
@@ -603,6 +644,10 @@ export default function AuthGate({ children }) {
           applications: config.applications === true,
           betaMode: config.betaMode,
           privacy: config.privacy,
+          publicSignup:
+            legalDocuments.en.review || legalDocuments.es.review
+              ? null
+              : resolvePublicSignup(config.publicRegistrationDocuments),
         })
         subscription = supabase.auth.onAuthStateChange((event, nextSession) => {
           if (!active) return
@@ -817,6 +862,7 @@ export default function AuthGate({ children }) {
         betaMode={betaConfig?.betaMode}
         privacy={betaConfig?.privacy}
         registrationEnabled={registrationEnabled}
+        publicSignup={betaConfig?.publicSignup}
         initialError={linkError}
         initialNotice={loginNotice}
         onLoginComplete={() => {
