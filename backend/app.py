@@ -219,6 +219,20 @@ def create_app(
         if premium:
             result["premium"] = True
             result["registrationEnabled"] = result.get("applications") is True
+        # Public enrollment is a separate, default-off release path. The DB owns
+        # the gate and exact accepted versions; never advertise this alongside the
+        # legacy live-billing gate. The client also requires approved document copy.
+        if beta.invited and not premium and os.getenv("BUY_PUBLIC_REGISTRATION") == "enabled":
+            try:
+                documents = rpc(auth, "buy_public_signup_documents", {})
+                if (
+                    isinstance(documents, dict)
+                    and set(documents) == {"policies", "agreement", "risk"}
+                    and all(isinstance(value, str) and value for value in documents.values())
+                ):
+                    result["publicRegistrationDocuments"] = documents
+            except Exception:
+                pass  # Fail closed without disrupting existing sign-in.
         return jsonify(result)
 
     def account_response(account):
