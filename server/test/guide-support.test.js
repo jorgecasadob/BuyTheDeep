@@ -26,8 +26,8 @@ test('guide and support are independent sections, with shortcuts to the existing
     guide = read('src/components/Guide.jsx'),
     support = read('src/components/Support.jsx'),
     auth = read('src/components/AuthGate.jsx')
-  assert.match(app, /\['guide',\s*t\(['"]User guide['"]\)\]/)
-  assert.match(app, /\['support',\s*t\(['"]Support['"]\)\]/)
+  assert.match(app, /\['guide',\s*t\(['"]User guide['"]\),/)
+  assert.match(app, /\['support',\s*t\(['"]Support['"]\),/)
   assert.match(
     app,
     /activeTab\s*===\s*'guide'\s*&&[\s\S]*?<Guide\s+demo=\{demo\}\s+onNavigate=\{switchTab\}\s*\/>/,
