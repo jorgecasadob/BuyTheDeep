@@ -250,3 +250,35 @@ def test_whatsapp_only_for_verified_beta_members(auth, monkeypatch):
     denied = client.get("/api/account", headers=OTHER)
     assert denied.status_code == 403
     assert "whatsappNumber" not in denied.json
+
+
+def test_public_registration_config_defaults_off_and_fails_closed(auth, monkeypatch):
+    docs = {
+        "policies": "2027-01-02.99",
+        "agreement": "2027-01-02.99",
+        "risk": RISK_DISCLOSURE_VERSION,
+    }
+    calls = []
+
+    def fixture_rpc(_auth, name, _payload, token=None):
+        calls.append(name)
+        return docs if name == "buy_public_signup_documents" else False
+
+    monkeypatch.delenv("BUY_PUBLIC_REGISTRATION", raising=False)
+    monkeypatch.delenv("BUY_PREMIUM", raising=False)
+    monkeypatch.delenv("BREVO_API_KEY", raising=False)
+    monkeypatch.setattr("backend.app.rpc", fixture_rpc)
+    client = create_app(
+        demo=True, auth=auth, owner_id=OWNER_ID, beta_mode="invited", privacy=PRIVACY
+    ).test_client()
+    assert "publicRegistrationDocuments" not in client.get("/api/auth/config").json
+    assert "buy_public_signup_documents" not in calls
+    monkeypatch.setenv("BUY_PUBLIC_REGISTRATION", "enabled")
+    assert client.get("/api/auth/config").json["publicRegistrationDocuments"] == docs
+
+    def missing_rpc(_auth, _name, _payload, token=None):
+        raise ValueError("unavailable")
+
+    monkeypatch.setattr("backend.app.rpc", missing_rpc)
+    assert "publicRegistrationDocuments" not in client.get("/api/auth/config").json
+    assert client.get("/api/account", headers=OWNER).status_code == 200
